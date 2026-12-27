@@ -1,43 +1,301 @@
 import SpotlightCarousel from "@/components/display/carausel";
 import TopTen from "@/components/display/TopTen";
 import HomeDisplay from "@/components/display/HomeDisplay";
+import HomeCards from "@/components/display/HomeCard";
+import ContinueWatching from "@/components/continuewatching";
+import RecommendedMovies from "@/components/recommended";
 import AdblockerModal from "@/components/adblockmodel";
-import { getTrendingAll } from "@/lib/tmdb";
+import HomepageClientShell from "@/components/display/HomepageClientShell";
+import { getTrendingAll, getTopRatedMovies, tmdbFetch } from "@/lib/tmdb";
 import { getSiteConfig } from "@/lib/site-config";
 
+function applyContentOverrides(items, overrides = {}, hiddenIds = new Set()) {
+  return (items || [])
+    .filter((item) => {
+      const idStr = String(item.id);
+      if (hiddenIds.has(idStr)) return false;
+      const mt = item.media_type === "tv" ? "tv" : "movie";
+      const ov = overrides[`${mt}:${idStr}`];
+      if (ov && (ov.status === "hidden" || ov.status === "draft")) {
+        return false;
+      }
+      return true;
+    })
+    .map((item) => {
+      const idStr = String(item.id);
+      const mt = item.media_type === "tv" ? "tv" : "movie";
+      const ov = overrides[`${mt}:${idStr}`];
+      if (!ov) return item;
+      return {
+        ...item,
+        title: ov.customTitle || item.title,
+        name: ov.customTitle || item.name,
+        overview: ov.customOverview || item.overview,
+        poster_path: ov.customPoster || item.poster_path,
+        backdrop_path: ov.customBackdrop || item.backdrop_path,
+      };
+    });
+}
+
+async function fetchCuratedIds(entries = []) {
+  if (!Array.isArray(entries) || entries.length === 0) return [];
+  const results = await Promise.all(
+    entries.slice(0, 15).map(async (entry) => {
+      const mediaType = entry.mediaType === "tv" ? "tv" : "movie";
+      const id = String(entry.id || "").replace(/[^0-9]/g, "");
+      if (!id) return null;
+      try {
+        const data = await tmdbFetch(`/${mediaType}/${id}`, {}, 3600);
+        return { ...data, media_type: mediaType };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return results.filter(Boolean);
+}
+
+function parseCollectionTokens(str) {
+  return String(str || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((token) => {
+      if (token.includes(":")) {
+        const [mt, id] = token.split(":");
+        return {
+          mediaType: mt.trim() === "tv" ? "tv" : "movie",
+          id: id.trim(),
+        };
+      }
+      return { mediaType: "movie", id: token };
+    })
+    .filter((e) => /^\d+$/.test(e.id));
+}
+
 export default async function Home() {
-  const [siteConfig, trending] = await Promise.all([
+  const [siteConfig, trending, topRatedRaw] = await Promise.all([
     getSiteConfig(),
     getTrendingAll("day", 1),
+    getTopRatedMovies(1).catch(() => []),
   ]);
 
+  const homepage = siteConfig?.homepage || {};
+  const features = homepage.features || {};
+  const overrides = homepage.contentOverrides || {};
   const hiddenIds = new Set(
-    (siteConfig?.homepage?.hiddenTmdbIds || []).map((id) => String(id)),
-  );
-  const filteredTrending = (trending || []).filter(
-    (item) => !hiddenIds.has(String(item.id)),
+    (homepage.hiddenTmdbIds || []).map((id) => String(id)),
   );
 
-  const sections = siteConfig?.homepage?.sections || [];
-  const isSectionVisible = (type, fallback = true) => {
-    const found = sections.find((s) => s.type === type);
-    return found ? found.visible !== false : fallback;
+  const filteredTrending = applyContentOverrides(
+    trending || [],
+    overrides,
+    hiddenIds,
+  );
+  const filteredTopRated = applyContentOverrides(
+    (topRatedRaw || []).map((m) => ({ ...m, media_type: "movie" })),
+    overrides,
+    hiddenIds,
+  );
+
+  const sections = (homepage.sections || []).filter((s) => s.visible !== false);
+
+  const hasSpotlightSection = sections.some((s) => s.type === "spotlight");
+  const spotlightIds = homepage.spotlightIds || [];
+  let initialSpotlights = null;
+  if (hasSpotlightSection && spotlightIds.length > 0) {
+    const fetched = await fetchCuratedIds(spotlightIds);
+    const overridden = applyContentOverrides(fetched, overrides, hiddenIds);
+    if (overridden.length > 0) {
+      initialSpotlights = overridden;
+    }
+  }
+
+  const collectionMap = new Map();
+  const manualCollections = homepage.manualCollections || [];
+  const collectionSections = sections.filter(
+    (s) => s.type === "collection" && s.collectionId,
+  );
+  if (collectionSections.length > 0) {
+    await Promise.all(
+      collectionSections.map(async (sec) => {
+        const col = manualCollections.find((c) => c.id === sec.collectionId);
+        if (!col) return;
+        const tokens = parseCollectionTokens(col.tmdbIds);
+        const items = await fetchCuratedIds(tokens);
+        collectionMap.set(
+          sec.id,
+          applyContentOverrides(items, overrides, hiddenIds).slice(
+            0,
+            sec.itemLimit || 12,
+          ),
+        );
+      }),
+    );
+  }
+
+  const enableContinueWatching =
+    siteConfig?.general?.featureFlags?.enableContinueWatching !== false;
+  const enableAdNotice =
+    siteConfig?.general?.featureFlags?.enableAdNotice !== false;
+
+  const trendingIndex = sections.findIndex((s) => s.type === "trending_grid");
+
+  const renderSection = (section) => {
+    switch (section.type) {
+      case "spotlight":
+        return (
+          <SpotlightCarousel
+            key={section.id}
+            initialSpotlights={
+              initialSpotlights
+                ? initialSpotlights.slice(0, section.itemLimit || 10)
+                : null
+            }
+          />
+        );
+
+      case "topten":
+        return (
+          <TopTen
+            key={section.id}
+            initialData={filteredTrending}
+            title={section.title}
+            description={section.description}
+            itemLimit={section.itemLimit || 5}
+            showRatings={features.showRatings !== false}
+          />
+        );
+
+      case "continue_watching":
+        if (!enableContinueWatching) return null;
+        return (
+          <div key={section.id} className="w-full px-4 sm:px-6 md:px-12">
+            <ContinueWatching />
+          </div>
+        );
+
+      case "trending_grid":
+        return (
+          <div
+            key={section.id}
+            className="w-full flex px-0 sm:px-4 justify-center items-center"
+          >
+            <HomeDisplay
+              initialData={filteredTrending.slice(0, section.itemLimit || 20)}
+              hideContinueWatching={true}
+              defaultBrowseMode={homepage.browseMode || "pagination"}
+              allowBrowseModeSwitch={homepage.allowBrowseModeSwitch !== false}
+            />
+          </div>
+        );
+
+      case "collection": {
+        const items = collectionMap.get(section.id) || [];
+        if (items.length === 0) return null;
+        return (
+          <section
+            key={section.id}
+            className="w-full py-10 px-4 sm:px-6 md:px-12 lg:px-16"
+          >
+            <div className="mb-6">
+              {section.description && (
+                <p className="text-xs font-bold uppercase tracking-widest text-primary/80">
+                  {section.description}
+                </p>
+              )}
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+                {section.title}
+              </h2>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+              {items.map((item) => (
+                <HomeCards
+                  key={`${item.media_type}-${item.id}`}
+                  MovieCard={item}
+                  showRating={features.showRatings !== false}
+                />
+              ))}
+            </div>
+          </section>
+        );
+      }
+
+      default:
+        return null;
+    }
   };
 
-  const showSpotlight = isSectionVisible("spotlight", true);
-  const showTopTen = isSectionVisible("topten", true);
-  const showTrending = isSectionVisible("trending_grid", true);
-  const enableAdNotice = siteConfig?.general?.featureFlags?.enableAdNotice !== false;
+  const beforeTrendingSections =
+    trendingIndex >= 0
+      ? sections.slice(0, trendingIndex).map(renderSection)
+      : sections.map(renderSection);
+
+  const trendingSection =
+    trendingIndex >= 0 ? renderSection(sections[trendingIndex]) : null;
+
+  const afterTrendingSections = (
+    <>
+      {trendingIndex >= 0 &&
+        sections.slice(trendingIndex + 1).map(renderSection)}
+
+      {features.showTopRatedRow !== false && filteredTopRated.length > 0 && (
+        <section className="w-full py-10 px-4 sm:px-6 md:px-12 lg:px-16">
+          <div className="mb-6">
+            <p className="text-xs font-bold uppercase tracking-widest text-primary/80">
+              Critically Acclaimed
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+              Top Rated Movies
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+            {filteredTopRated.slice(0, 12).map((item) => (
+              <HomeCards
+                key={`top-${item.id}`}
+                MovieCard={item}
+                showRating={features.showRatings !== false}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  );
+
+  const editorialCollections = collectionSections
+    .map((sec) => ({
+      id: sec.id,
+      title: sec.title,
+      description: sec.description,
+      items: collectionMap.get(sec.id) || [],
+    }))
+    .filter((c) => c.items.length > 0);
 
   return (
-    <div className=" m-0 bg-background text-foreground h-auto">
-      {showSpotlight && <SpotlightCarousel />}
-      {showTopTen && <TopTen />}
-      {showTrending && (
-        <div className="w-full flex px-0 sm:px-4  justify-center items-center">
-          <HomeDisplay initialData={filteredTrending} />
-        </div>
-      )}
+    <div className="m-0 bg-background text-foreground h-auto">
+      <HomepageClientShell
+        defaultLayout={homepage.defaultLayout || "default"}
+        allowLayoutSwitch={homepage.allowLayoutSwitch !== false}
+        defaultBrowseMode={homepage.browseMode || "pagination"}
+        allowBrowseModeSwitch={homepage.allowBrowseModeSwitch !== false}
+        defaultBeforeTrending={beforeTrendingSections}
+        defaultTrendingSection={trendingSection}
+        defaultAfterTrending={afterTrendingSections}
+        editorialProps={{
+          heroItems:
+            initialSpotlights && initialSpotlights.length > 0
+              ? initialSpotlights
+              : filteredTrending.slice(0, 5),
+          trendingItems: filteredTrending,
+          topRatedItems: filteredTopRated.slice(0, 18),
+          collections: editorialCollections,
+          features,
+          enableContinueWatching,
+          defaultBrowseMode: homepage.browseMode || "pagination",
+          allowBrowseModeSwitch: homepage.allowBrowseModeSwitch !== false,
+        }}
+      />
       {enableAdNotice && <AdblockerModal />}
     </div>
   );

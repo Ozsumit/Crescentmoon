@@ -1,20 +1,25 @@
 "use server";
 
 import { sql } from "@/lib/db";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin-auth";
-import { saveSiteConfig } from "@/lib/site-config";
+import { getSiteConfig, saveSiteConfig } from "@/lib/site-config";
 import { getMetricsSnapshot } from "@/lib/metrics";
-import { getTmdbApiKey } from "@/lib/tmdb";
+import { getTmdbApiKey, searchMulti, tmdbFetch } from "@/lib/tmdb";
 import {
-  getVideoSources as libGetVideoSources,
+  getAllVideoSources as libGetAllVideoSources,
   saveVideoSource as libSaveVideoSource,
-  deleteVideoSource as libDeleteVideoSource
+  deleteVideoSource as libDeleteVideoSource,
 } from "@/lib/video-sources";
-
-const TIMEZONE = process.env.ANALYTICS_TIMEZONE || "Asia/Kathmandu";
+import {
+  getAdminActivityLogs,
+  recordAdminActivity,
+} from "@/lib/activity-log";
+import { syncSnapshotToKv } from "@/lib/kv-sync";
+import { getKvNamespace } from "@/lib/kv-cache";
 
 export async function getFeedback(limit = 100) {
+  await requireAdmin();
   try {
     const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 500);
     return await sql`
@@ -25,7 +30,7 @@ export async function getFeedback(limit = 100) {
     `;
   } catch (error) {
     console.error("Error fetching feedback:", error);
-    throw new Error("Could not retrieve feedback data.");
+    return [];
   }
 }
 
@@ -41,20 +46,31 @@ export async function deleteFeedback(id) {
       WHERE id = ${id}
     `;
 
+    await recordAdminActivity({
+      action: "delete",
+      entityType: "feedback",
+      entityId: String(id),
+      summary: `Deleted feedback entry ${id}`,
+    });
+
     revalidatePath("/abmin");
     return { success: true };
   } catch (error) {
     console.error("Error deleting feedback:", error);
-    return { success: false, error: error.message || "Could not execute deletion query." };
+    return {
+      success: false,
+      error: error.message || "Could not delete feedback entry.",
+    };
   }
 }
 
 export async function getVideoSources(type) {
+  await requireAdmin();
   try {
-    return await libGetVideoSources(type);
+    return await libGetAllVideoSources(type);
   } catch (error) {
     console.error("Error fetching video sources:", error);
-    throw new Error("Could not retrieve video sources list.");
+    return [];
   }
 }
 
@@ -62,10 +78,10 @@ export async function saveVideoSource(data) {
   try {
     await requireAdmin();
     if (!data || typeof data !== "object") {
-      return { success: false, error: "Invalid database payload." };
+      return { success: false, error: "Invalid source payload." };
     }
 
-    const id = data.id;
+    const id = data.id || null;
     const name = data.name?.trim() || "Unnamed Source";
     const url = data.url?.trim() || "";
     const params = data.params?.trim() || null;
@@ -73,7 +89,7 @@ export async function saveVideoSource(data) {
     const priority = Number.isInteger(Number(data.priority))
       ? Number(data.priority)
       : 0;
-    const active = data.active !== false; // defaults to true
+    const active = data.active !== false;
     const icon = data.icon?.trim() || "Play";
     const description = data.description?.trim() || null;
     const download = !!data.download;
@@ -87,7 +103,6 @@ export async function saveVideoSource(data) {
       ? data.paramStyle
       : "query";
 
-    // Standardize features extraction
     let featuresArray = [];
     if (Array.isArray(data.features)) {
       featuresArray = data.features.filter(
@@ -100,7 +115,11 @@ export async function saveVideoSource(data) {
         .filter(Boolean);
     }
 
-    const formattedData = {
+    if (!url) {
+      return { success: false, error: "Base player URL is required." };
+    }
+
+    await libSaveVideoSource({
       id,
       name,
       url,
@@ -113,18 +132,26 @@ export async function saveVideoSource(data) {
       download,
       parseUrl,
       paramStyle,
-      features: featuresArray
-    };
+      features: featuresArray,
+    });
 
-    if (!url) {
-      return { success: false, error: "Base player URL is required." };
-    }
+    await recordAdminActivity({
+      action: id ? "update" : "create",
+      entityType: "video_source",
+      entityId: id || name,
+      summary: `${id ? "Updated" : "Created"} ${type} source "${name}"`,
+      details: { type, active, priority, paramStyle },
+    });
 
-    await libSaveVideoSource(formattedData);
-    return { success: true };
+    await syncSnapshotToKv();
+    const sources = await libGetAllVideoSources();
+    return { success: true, sources };
   } catch (error) {
     console.error("Error saving video source:", error);
-    return { success: false, error: "Database operation transaction failed." };
+    return {
+      success: false,
+      error: error.message || "Database operation failed.",
+    };
   }
 }
 
@@ -136,20 +163,79 @@ export async function deleteVideoSource(id) {
   try {
     await requireAdmin();
     await libDeleteVideoSource(id);
-    return { success: true };
+
+    await recordAdminActivity({
+      action: "delete",
+      entityType: "video_source",
+      entityId: String(id),
+      summary: `Deleted video source ${id}`,
+    });
+
+    await syncSnapshotToKv();
+    const sources = await libGetAllVideoSources();
+    return { success: true, sources };
   } catch (error) {
     console.error("Error deleting video source:", error);
-    return { success: false, error: error.message || "Could not execute deletion query." };
+    return {
+      success: false,
+      error: error.message || "Could not delete video source.",
+    };
   }
 }
 
-export async function saveAdminConfig(nextConfig) {
+export async function bulkToggleVideoSources(ids, active) {
+  try {
+    await requireAdmin();
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return { success: false, error: "No sources selected." };
+    }
+
+    const safeIds = ids.map((id) => String(id)).slice(0, 100);
+    await sql`
+      UPDATE "VideoSource"
+      SET active = ${Boolean(active)}, "updatedAt" = NOW()
+      WHERE id = ANY(${safeIds}::text[])
+    `;
+
+    revalidatePath("/abmin");
+    revalidatePath("/", "layout");
+    revalidateTag("video-sources");
+
+    await recordAdminActivity({
+      action: "bulk_update",
+      entityType: "video_source",
+      summary: `${active ? "Enabled" : "Disabled"} ${safeIds.length} video source(s)`,
+      details: { count: safeIds.length, active: Boolean(active) },
+    });
+
+    await syncSnapshotToKv();
+    const sources = await libGetAllVideoSources();
+    return { success: true, sources };
+  } catch (error) {
+    console.error("Bulk toggle error:", error);
+    return {
+      success: false,
+      error: error.message || "Could not update selected sources.",
+    };
+  }
+}
+
+export async function saveAdminConfig(nextConfig, summaryText = "") {
   try {
     await requireAdmin();
     if (!nextConfig || typeof nextConfig !== "object") {
       return { success: false, error: "Invalid configuration payload." };
     }
     const saved = await saveSiteConfig(nextConfig);
+    await syncSnapshotToKv(saved);
+
+    await recordAdminActivity({
+      action: "update",
+      entityType: "site_config",
+      entityId: "default",
+      summary: summaryText || "Updated site configuration",
+    });
+
     return { success: true, config: saved };
   } catch (error) {
     console.error("Error saving site configuration:", error);
@@ -161,19 +247,320 @@ export async function saveAdminConfig(nextConfig) {
 }
 
 export async function getAdminOverview() {
+  await requireAdmin();
   let dbConnected = false;
+  let sourceStats = { total: 0, active: 0, movies: 0, tv: 0 };
+  let feedbackCount = 0;
+
   try {
     if (process.env.DATABASE_URL) {
       await sql`SELECT 1`;
       dbConnected = true;
+
+      const [srcAgg, fbAgg] = await Promise.all([
+        sql`
+          SELECT
+            COUNT(*)::int AS total,
+            COUNT(*) FILTER (WHERE active = true)::int AS active,
+            COUNT(*) FILTER (WHERE type = 'movie')::int AS movies,
+            COUNT(*) FILTER (WHERE type = 'tv')::int AS tv
+          FROM "VideoSource"
+        `.catch(() => [{ total: 0, active: 0, movies: 0, tv: 0 }]),
+        sql`SELECT COUNT(*)::int AS count FROM "Feedback"`.catch(() => [
+          { count: 0 },
+        ]),
+      ]);
+
+      if (srcAgg?.[0]) sourceStats = srcAgg[0];
+      if (fbAgg?.[0]) feedbackCount = fbAgg[0].count;
     }
   } catch {
     dbConnected = false;
   }
 
+  const kv = await getKvNamespace();
+
   return {
     dbConnected,
     tmdbConfigured: Boolean(getTmdbApiKey()),
+    blobConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+    kvConfigured: Boolean(kv),
+    adminConfigured: Boolean(process.env.ADMIN_PASSWORD),
+    dbStats: {
+      sources: sourceStats,
+      feedbackCount,
+    },
     metrics: getMetricsSnapshot(),
+    runtime: {
+      nodeEnv: process.env.NODE_ENV || "development",
+      platform: process.env.VERCEL ? "Vercel" : "Cloudflare / Node",
+    },
   };
+}
+
+export async function searchTmdbAdmin(query, type = "multi", page = 1) {
+  await requireAdmin();
+  const cleanQuery = String(query || "").trim().slice(0, 100);
+  if (!cleanQuery) {
+    return { success: true, results: [], total_pages: 0 };
+  }
+
+  try {
+    if (type === "movie" || type === "tv") {
+      const data = await tmdbFetch(
+        `/search/${type}`,
+        { query: cleanQuery, page: Math.max(1, Number(page) || 1) },
+        300,
+      );
+      return {
+        success: true,
+        results: (data.results || []).map((item) => ({
+          ...item,
+          media_type: type,
+        })),
+        total_pages: data.total_pages || 1,
+      };
+    }
+
+    const data = await searchMulti(cleanQuery, Math.max(1, Number(page) || 1));
+    const filtered = (data.results || []).filter(
+      (item) => item.media_type === "movie" || item.media_type === "tv",
+    );
+    return {
+      success: true,
+      results: filtered,
+      total_pages: data.total_pages || 1,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message || "TMDB search failed.",
+      results: [],
+    };
+  }
+}
+
+export async function getTmdbItemDetailsAdmin(mediaType, id) {
+  await requireAdmin();
+  const cleanType = mediaType === "tv" ? "tv" : "movie";
+  const cleanId = String(id || "").replace(/[^0-9]/g, "");
+  if (!cleanId) {
+    return { success: false, error: "Invalid TMDB ID." };
+  }
+
+  try {
+    const data = await tmdbFetch(`/${cleanType}/${cleanId}`, {}, 600);
+    return { success: true, item: { ...data, media_type: cleanType } };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message || "Could not fetch TMDB item.",
+    };
+  }
+}
+
+export async function refreshContentOverrideMetadata(mediaType, id) {
+  try {
+    await requireAdmin();
+    const cleanType = mediaType === "tv" ? "tv" : "movie";
+    const cleanId = String(id || "").replace(/[^0-9]/g, "");
+    if (!cleanId) {
+      return { success: false, error: "Invalid TMDB ID." };
+    }
+
+    const tmdbData = await tmdbFetch(`/${cleanType}/${cleanId}`, {}, 60);
+    const currentConfig = await getSiteConfig();
+    const key = `${cleanType}:${cleanId}`;
+    const existing = currentConfig.homepage?.contentOverrides?.[key] || {};
+
+    // Preserve manual custom fields; only update TMDB-sourced reference fields
+    const nextOverride = {
+      ...existing,
+      id: cleanId,
+      mediaType: cleanType,
+      tmdbTitle: tmdbData.title || tmdbData.name || existing.tmdbTitle || "",
+      posterPath: tmdbData.poster_path || existing.posterPath || "",
+      backdropPath: tmdbData.backdrop_path || existing.backdropPath || "",
+      releaseDate:
+        tmdbData.release_date ||
+        tmdbData.first_air_date ||
+        existing.releaseDate ||
+        "",
+      voteAverage: Number(tmdbData.vote_average) || 0,
+      syncedAt: new Date().toISOString(),
+    };
+
+    const nextConfig = {
+      ...currentConfig,
+      homepage: {
+        ...currentConfig.homepage,
+        contentOverrides: {
+          ...(currentConfig.homepage?.contentOverrides || {}),
+          [key]: nextOverride,
+        },
+      },
+    };
+
+    const saved = await saveSiteConfig(nextConfig);
+    await syncSnapshotToKv(saved);
+
+    await recordAdminActivity({
+      action: "sync",
+      entityType: "content",
+      entityId: key,
+      summary: `Synced TMDB metadata for ${key} (${nextOverride.tmdbTitle})`,
+    });
+
+    return { success: true, config: saved, override: nextOverride };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message || "Metadata sync failed.",
+    };
+  }
+}
+
+export async function listBlobMedia() {
+  await requireAdmin();
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    return {
+      success: false,
+      configured: false,
+      blobs: [],
+      error: "BLOB_READ_WRITE_TOKEN is not configured.",
+    };
+  }
+
+  try {
+    const { list } = await import("@vercel/blob");
+    const result = await list({ limit: 100 });
+    return {
+      success: true,
+      configured: true,
+      blobs: (result.blobs || []).map((b) => ({
+        url: b.url,
+        pathname: b.pathname,
+        size: b.size,
+        uploadedAt: b.uploadedAt,
+      })),
+    };
+  } catch (error) {
+    return {
+      success: false,
+      configured: true,
+      blobs: [],
+      error: error.message || "Failed to list Vercel Blob media.",
+    };
+  }
+}
+
+export async function uploadBlobMedia(formData) {
+  try {
+    await requireAdmin();
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+      return {
+        success: false,
+        error: "BLOB_READ_WRITE_TOKEN is not configured.",
+      };
+    }
+
+    const file = formData?.get("file");
+    if (!file || typeof file === "string") {
+      return { success: false, error: "No file provided." };
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      return { success: false, error: "File exceeds 10 MB limit." };
+    }
+
+    const safeName = String(file.name || "upload")
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .slice(0, 120);
+
+    const { put } = await import("@vercel/blob");
+    const blob = await put(`admin/${Date.now()}-${safeName}`, file, {
+      access: "public",
+    });
+
+    await recordAdminActivity({
+      action: "upload",
+      entityType: "media",
+      entityId: blob.pathname,
+      summary: `Uploaded media file "${safeName}"`,
+      details: { url: blob.url, size: file.size },
+    });
+
+    return { success: true, blob };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message || "Upload failed.",
+    };
+  }
+}
+
+export async function deleteBlobMedia(url) {
+  try {
+    await requireAdmin();
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+      return {
+        success: false,
+        error: "BLOB_READ_WRITE_TOKEN is not configured.",
+      };
+    }
+    if (!url || typeof url !== "string") {
+      return { success: false, error: "Blob URL is required." };
+    }
+
+    const { del } = await import("@vercel/blob");
+    await del(url);
+
+    await recordAdminActivity({
+      action: "delete",
+      entityType: "media",
+      entityId: url,
+      summary: `Deleted media asset`,
+      details: { url },
+    });
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message || "Failed to delete media asset.",
+    };
+  }
+}
+
+export async function invalidateSystemCaches(target = "all") {
+  try {
+    await requireAdmin();
+    await syncSnapshotToKv();
+    if (target === "site-config" || target === "all") {
+      revalidateTag("site-config");
+    }
+    if (target === "video-sources" || target === "all") {
+      revalidateTag("video-sources");
+    }
+    revalidatePath("/", "layout");
+    revalidatePath("/abmin");
+
+    await recordAdminActivity({
+      action: "cache_invalidate",
+      entityType: "system",
+      summary: `Invalidated cache target: ${target}`,
+    });
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message || "Failed to invalidate caches.",
+    };
+  }
+}
+
+export async function getActivityLogs(entityType = "all", limit = 50) {
+  await requireAdmin();
+  return await getAdminActivityLogs({ entityType, limit });
 }

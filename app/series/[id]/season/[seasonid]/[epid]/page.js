@@ -1,5 +1,4 @@
 import EpisodeInfo from "@/components/info/EpisodeInfo";
-import { getVideoSources } from "@/lib/video-sources";
 import { getEpisodeBundle } from "@/lib/tmdb";
 
 const BASE_URL =
@@ -131,10 +130,7 @@ export default async function EpisodeDetailsPage({ params }) {
   const { id, seasonid, epid } = resolvedParams;
 
   try {
-    const [data, videoSources] = await Promise.all([
-      fetchEpisodeData(id, seasonid, epid),
-      getVideoSources("tv"),
-    ]);
+    const data = await fetchEpisodeData(id, seasonid, epid);
 
     const jsonLd = generateEpisodeSchema(
       data.episodeData,
@@ -160,7 +156,6 @@ export default async function EpisodeDetailsPage({ params }) {
             seriesId={id}
             seasonData={data.seasonData}
             seriesData={data.seriesData}
-            videoSources={videoSources}
             cast={data.episodeData.credits?.cast || []}
             recommendations={data.recommendations?.slice(0, 10) || []}
           />

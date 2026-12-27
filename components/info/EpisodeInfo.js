@@ -63,17 +63,31 @@ const EpisodeInfo = ({
   seasonData,
   seriesData,
   videoSources = [],
+  adminDefaultServer = "",
   cast: initialCast = [],
   recommendations: initialRecommendations = [],
 }) => {
+  const {
+    defaultTvServer,
+    tvServerUserSet,
+    adminDefaultTvServer,
+    cachedTvSources,
+    syncWithDatabase,
+    setDefaultTvServer,
+    showAdNotice,
+  } = useSettingsStore();
+
   // Memoize sources to prevent unnecessary re-runs of the initialization effect
   const sources = useMemo(() => {
-    const activeSources = videoSources.filter((s) => s.active);
+    const baseList =
+      videoSources.length > 0
+        ? videoSources
+        : cachedTvSources && cachedTvSources.length > 0
+          ? cachedTvSources
+          : [];
+    const activeSources = baseList.filter((s) => s.active !== false);
     return activeSources.length > 0 ? activeSources : DEFAULT_TV_SOURCES;
-  }, [videoSources]);
-
-  const { defaultTvServer, setDefaultTvServer, showAdNotice } =
-    useSettingsStore();
+  }, [videoSources, cachedTvSources]);
 
   const [isMounted, setIsMounted] = useState(false);
   const [selectedServer, setSelectedServer] = useState(sources[0]);
@@ -104,12 +118,16 @@ const EpisodeInfo = ({
   // --- HYDRATION & INITIALIZATION ---
   useEffect(() => {
     setIsMounted(true);
+    syncWithDatabase(false).catch(() => {});
     const dismissed = sessionStorage.getItem("adblockerNoticeDismissed");
     if (dismissed !== "true" && showAdNotice) setShowAdPopup(true);
 
-    // Resolve saved configurations with fallback options
-    const savedDefault =
-      defaultTvServer || localStorage.getItem("defaultTvServerName") || "";
+    // Resolve saved configurations with admin default unless user explicitly overrode
+    const effectiveAdminDefault =
+      adminDefaultServer || adminDefaultTvServer || "";
+    const savedDefault = tvServerUserSet
+      ? defaultTvServer || localStorage.getItem("defaultTvServerName") || ""
+      : effectiveAdminDefault || defaultTvServer || "";
     const savedSession = sessionStorage.getItem("sessionTvServerName");
 
     if (savedDefault) {
@@ -124,7 +142,15 @@ const EpisodeInfo = ({
     if (initialServer) {
       setSelectedServer(initialServer);
     }
-  }, [sources, defaultTvServer, showAdNotice]);
+  }, [
+    sources,
+    defaultTvServer,
+    tvServerUserSet,
+    adminDefaultServer,
+    adminDefaultTvServer,
+    showAdNotice,
+    syncWithDatabase,
+  ]);
 
   // Click outside listener for dropdown
   useEffect(() => {

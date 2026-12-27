@@ -12,11 +12,27 @@ import {
 } from "lucide-react";
 import { StaticDeveloperFeedback } from "@/components/feedback";
 
-const Footer = () => {
+const Footer = ({ siteConfig = null }) => {
+  const siteName = siteConfig?.general?.siteName || "Crescent Moon";
+  const footerTagline =
+    siteConfig?.visual?.footerTagline ||
+    "The new standard for digital cinema exploration.";
+  const enableFeedback =
+    siteConfig?.general?.featureFlags?.enableFeedback !== false;
   const [movieOfTheDay, setMovieOfTheDay] = useState(null);
   const currentYear = new Date().getFullYear();
 
   useEffect(() => {
+    try {
+      const cached = sessionStorage.getItem("cmoon_footer_pick");
+      if (cached) {
+        setMovieOfTheDay(JSON.parse(cached));
+        return;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
     const fetchMovie = async () => {
       try {
         const resp = await fetch(`/api/tmdb/discover?mode=top_rated&page=1`);
@@ -25,7 +41,13 @@ const Footer = () => {
         const data = await resp.json();
         const movies = data.results || [];
         if (movies.length > 0) {
-          setMovieOfTheDay(movies[Math.floor(Math.random() * movies.length)]);
+          const picked = movies[Math.floor(Math.random() * movies.length)];
+          setMovieOfTheDay(picked);
+          try {
+            sessionStorage.setItem("cmoon_footer_pick", JSON.stringify(picked));
+          } catch {
+            // Ignore storage errors
+          }
         }
       } catch (error) {
         console.error(error);
@@ -78,26 +100,26 @@ const Footer = () => {
           {/* Brand Identity */}
           <div className="p-8 md:p-12 lg:p-16 border-b lg:border-b-0 lg:border-r border-border flex flex-col justify-between h-full">
             <div>
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-primary text-primary-foreground rounded-lg flex items-center justify-center">
-                  <span className="font-black text-xl">C</span>
+              <div className="flex items-center gap-2 mb-6">
+                <div className="w-8 h-8 bg-none text-primary-foreground rounded-lg flex items-center justify-center">
+                  <Image src="/logo.svg" alt="alt" width={50} height={50} />
                 </div>
-                <span className="text-xl font-bold tracking-tight text-foreground">
-                  Crescent Moon
+                <span className="text-2xl font-sans font-bold tracking-tight leading-10  text-foreground">
+                  {siteName}
                 </span>
               </div>
               <h2 className="text-3xl md:text-5xl font-medium tracking-tight leading-[1.1] max-w-md">
-                The new standard for{" "}
-                <span className="text-muted-foreground">digital cinema</span>{" "}
-                exploration.
+                {footerTagline}
               </h2>
             </div>
           </div>
 
           {/* Inline Developer Feedback Form */}
-          <div className="p-8 md:p-12 lg:p-16 flex flex-col justify-center bg-foreground/[0.01]">
-            <StaticDeveloperFeedback />
-          </div>
+          {enableFeedback && (
+            <div className="p-8 md:p-12 lg:p-16 flex flex-col justify-center bg-foreground/[0.01]">
+              <StaticDeveloperFeedback />
+            </div>
+          )}
         </div>
 
         {/* --- ROW 2: LINKS & MOVIE PICK --- */}
@@ -134,9 +156,9 @@ const Footer = () => {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2 text-xs font-mono uppercase text-muted-foreground">
                   <Clapperboard size={14} />
-                  <span>Curator's Pick</span>
+                  <span>Creator's Pick</span>
                 </div>
-                <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                {/* <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" /> */}
               </div>
 
               {movieOfTheDay ? (
@@ -175,7 +197,7 @@ const Footer = () => {
         {/* --- ROW 3: FOOTER BOTTOM --- */}
         <div className="border-t border-border p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="text-xs text-muted-foreground font-mono">
-            © {currentYear} VASS INC. / OMEGA
+            © {currentYear} VASS INC. / COMSIC
           </div>
           <div className="flex items-center gap-6">
             {[Github, Instagram, Facebook, Mail].map((Icon, i) => (

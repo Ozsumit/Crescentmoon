@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import TvInfo from "@/components/info/TvInfo";
 import { getTvDetails } from "@/lib/tmdb";
 
@@ -128,7 +129,20 @@ const TvDetail = async ({ params }) => {
   const resolvedParams = await params;
   const { id } = resolvedParams;
 
-  const { data, genreArr } = await getTvDetails(id);
+  let result;
+  try {
+    result = await getTvDetails(id);
+  } catch (error) {
+    if (error?.status === 404) {
+      notFound();
+    }
+    throw error;
+  }
+
+  const { data, genreArr } = result;
+  if (!data) {
+    notFound();
+  }
 
   const jsonLd = generateTvSchema(data, id);
 

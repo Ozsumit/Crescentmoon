@@ -4,8 +4,6 @@ import React, { useEffect, useState } from "react";
 import useSettingsStore from "@/components/settings-store";
 import { PageContainer } from "@/components/themewrappr";
 import { SITE_THEMES } from "@/lib/themes";
-// Import the server action directly to call it from the client
-import { getVideoSources } from "@/lib/video-sources";
 import {
   Palette,
   Server,
@@ -18,6 +16,7 @@ import {
   Tv,
   MessageSquare,
   Loader2,
+  RefreshCw,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -39,28 +38,39 @@ const SettingsPage = () => {
   const [movieServers, setMovieServers] = useState([]);
   const [tvServers, setTvServers] = useState([]);
   const [loadingServers, setLoadingServers] = useState(true);
+  const [syncingDb, setSyncingDb] = useState(false);
 
   useEffect(() => {
     setMounted(true);
 
-    // Fetch dynamic video sources from the database on mount
-    const fetchServers = async () => {
+    const loadCachedOrSync = async () => {
       try {
-        const [movies, tv] = await Promise.all([
-          getVideoSources("movie"),
-          getVideoSources("tv"),
-        ]);
-        setMovieServers(movies || []);
-        setTvServers(tv || []);
+        const result = await settings.syncWithDatabase(false);
+        setMovieServers(result.movieSources || []);
+        setTvServers(result.tvSources || []);
       } catch (error) {
-        console.error("Failed to load dynamic video sources:", error);
+        console.error("Failed to load video sources:", error);
       } finally {
         setLoadingServers(false);
       }
     };
 
-    fetchServers();
+    loadCachedOrSync();
   }, []);
+
+  const handleManualSync = async () => {
+    setSyncingDb(true);
+    try {
+      const result = await settings.syncWithDatabase(true);
+      setMovieServers(result.movieSources || []);
+      setTvServers(result.tvSources || []);
+      triggerToast();
+    } catch (error) {
+      console.error("Manual DB sync failed:", error);
+    } finally {
+      setSyncingDb(false);
+    }
+  };
 
   if (!mounted) return null;
 
@@ -153,6 +163,114 @@ const SettingsPage = () => {
           title="Theming"
           description="Customize the visual appearance of Cmoon."
         >
+          {/* Homepage Layout Selector */}
+          <div className="p-6 bg-card border border-border rounded-2xl mb-4">
+            <h3 className="text-sm font-bold text-foreground mb-1 uppercase tracking-wider">
+              Homepage Layout
+            </h3>
+            <p className="text-xs text-muted-foreground mb-4">
+              Choose how the homepage is arranged when you visit.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {[
+                {
+                  id: null,
+                  label: "Site Default",
+                  desc: "Use the admin-configured default",
+                },
+                {
+                  id: "default",
+                  label: "Classic Spotlight",
+                  desc: "Full-screen carousel, Top 10 & filterable grid",
+                },
+                {
+                  id: "editorial",
+                  label: "Editorial Showcase",
+                  desc: "Swiss split hero & curated section grids",
+                },
+              ].map((opt) => {
+                const isActive =
+                  (settings.homepageLayout || null) === opt.id;
+                return (
+                  <button
+                    key={String(opt.id)}
+                    type="button"
+                    onClick={() => {
+                      settings.setHomepageLayout(opt.id);
+                      triggerToast();
+                    }}
+                    className={`p-4 rounded-xl border-2 text-left transition-all ${
+                      isActive
+                        ? "border-primary bg-primary/10"
+                        : "border-border bg-muted/40 hover:border-primary/50"
+                    }`}
+                  >
+                    <p className="text-xs font-bold uppercase tracking-wider text-foreground">
+                      {opt.label}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-1">
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Homepage Browse Mode Selector */}
+          <div className="p-6 bg-card border border-border rounded-2xl mb-4">
+            <h3 className="text-sm font-bold text-foreground mb-1 uppercase tracking-wider">
+              Homepage Browse Mode
+            </h3>
+            <p className="text-xs text-muted-foreground mb-4">
+              Choose between numbered page controls or automatic infinite scroll on the homepage.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {[
+                {
+                  id: null,
+                  label: "Site Default",
+                  desc: "Use the admin-configured mode",
+                },
+                {
+                  id: "pagination",
+                  label: "Paginated Pages",
+                  desc: "Navigate page by page with page dock",
+                },
+                {
+                  id: "infinite",
+                  label: "Infinite Scroll",
+                  desc: "Automatically load more as you scroll",
+                },
+              ].map((opt) => {
+                const isActive =
+                  (settings.homepageBrowseMode || null) === opt.id;
+                return (
+                  <button
+                    key={String(opt.id)}
+                    type="button"
+                    onClick={() => {
+                      settings.setHomepageBrowseMode(opt.id);
+                      triggerToast();
+                    }}
+                    className={`p-4 rounded-xl border-2 text-left transition-all ${
+                      isActive
+                        ? "border-primary bg-primary/10"
+                        : "border-border bg-muted/40 hover:border-primary/50"
+                    }`}
+                  >
+                    <p className="text-xs font-bold uppercase tracking-wider text-foreground">
+                      {opt.label}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-1">
+                      {opt.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Site Theme Selector */}
           <div className="p-6 bg-card border border-border rounded-2xl mb-4">
             <h3 className="text-sm font-bold text-foreground mb-4 uppercase tracking-wider">
@@ -388,8 +506,46 @@ const SettingsPage = () => {
         <SettingSection
           icon={Server}
           title="Servers"
-          description="Choose your preferred streaming sources."
+          description="Defaults to admin selection unless customized. Cached on device for 4 hours."
         >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+            <div className="text-xs text-muted-foreground">
+              <span>Last synced: </span>
+              <span className="font-medium text-foreground">
+                {settings.lastDbSyncAt
+                  ? new Date(settings.lastDbSyncAt).toLocaleString()
+                  : "Never"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {(settings.movieServerUserSet || settings.tvServerUserSet) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    settings.resetToAdminServers();
+                    triggerToast();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent transition-colors"
+                >
+                  <RotateCcw size={12} />
+                  Use Admin Defaults
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleManualSync}
+                disabled={syncingDb}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3.5 py-1.5 text-xs font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+              >
+                <RefreshCw
+                  size={12}
+                  className={syncingDb ? "animate-spin" : ""}
+                />
+                {syncingDb ? "Syncing..." : "Sync with DB"}
+              </button>
+            </div>
+          </div>
+
           <div className="grid sm:grid-cols-2 gap-4">
             {/* Default Movie Server Dropdown */}
             <div className="p-5 bg-card border border-border rounded-2xl relative">

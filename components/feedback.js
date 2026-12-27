@@ -66,9 +66,7 @@ const FeedbackFormCore = ({ isPopup = false, onSuccessfulSubmit }) => {
   };
 
   // --- Dynamic Styles based on Component Type & Theme ---
-  const pulseDotClass = isPopup
-    ? theme.pulse
-    : "bg-primary/20";
+  const pulseDotClass = isPopup ? theme.pulse : "bg-primary/20";
 
   const successContainerClass = isPopup
     ? "flex flex-col items-center justify-center py-8 sm:py-10 text-center"
@@ -84,11 +82,13 @@ const FeedbackFormCore = ({ isPopup = false, onSuccessfulSubmit }) => {
 
   return (
     <>
-      <h3 className={`text-[11px] sm:text-xs font-mono uppercase tracking-widest mb-4 sm:mb-6 flex items-center gap-2 ${isPopup ? theme.text : "text-muted-foreground"}`}>
-        <span
+      <h3
+        className={`text-[11px] sm:text-xs font-mono uppercase tracking-widest mb-4 sm:mb-6 flex items-center gap-2 ${isPopup ? theme.text : "text-muted-foreground"}`}
+      >
+        {/* <span
           className={`w-2 h-2 rounded-full animate-pulse ${pulseDotClass}`}
-        ></span>
-        Developer Uplink
+        ></span> */}
+        Feedback Loop
       </h3>
 
       <div className="relative">
@@ -288,10 +288,14 @@ export function PopupDeveloperFeedback() {
             Swiss Style Container: 
             Thick borders, deep corners, solid off-set shadow 
           */}
-          <div className={`${theme.bg} border-4 ${theme.border} rounded-[2rem] p-6 sm:p-8 flex flex-col gap-6 relative transition-colors duration-500`}>
+          <div
+            className={`${theme.bg} border-4 ${theme.border} rounded-[2rem] p-6 sm:p-8 flex flex-col gap-6 relative transition-colors duration-500`}
+          >
             {/* Header Area */}
             <div className="flex items-start justify-between">
-              <h2 className={`text-3xl font-black uppercase tracking-tighter leading-none ${theme.text}`}>
+              <h2
+                className={`text-3xl font-black uppercase tracking-tighter leading-none ${theme.text}`}
+              >
                 Feedback
                 <br />
                 Loop.

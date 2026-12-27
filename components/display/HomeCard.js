@@ -21,7 +21,7 @@ const formatDate = (dateString) => {
 // ==========================================
 // 1. PURE SWISS MINIMALIST HOME CARD
 // ==========================================
-const HomeCard = memo(({ MovieCard }) => {
+const HomeCard = memo(({ MovieCard, showRating = true }) => {
   const [isFavorite, setIsFavorite] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -32,9 +32,12 @@ const HomeCard = memo(({ MovieCard }) => {
     }
   });
 
-  const isTV =
-    MovieCard.media_type === "tv" || MovieCard.first_air_date !== undefined;
-  const title = isTV ? MovieCard.name : MovieCard.title;
+  const isTV = MovieCard.media_type
+    ? MovieCard.media_type === "tv"
+    : Boolean(MovieCard.first_air_date && !MovieCard.release_date);
+  const title = isTV
+    ? MovieCard.name || MovieCard.title
+    : MovieCard.title || MovieCard.name;
   const linkPath = isTV ? `/series/${MovieCard.id}` : `/movie/${MovieCard.id}`;
   const year = formatDate(MovieCard.release_date || MovieCard.first_air_date);
   const rating = MovieCard.vote_average
@@ -60,7 +63,7 @@ const HomeCard = memo(({ MovieCard }) => {
   );
 
   return (
-    <div className="group relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-card   hover:-translate-y-2 transform-gpu transition-transform duration-500 ease-in-out[content-visibility:auto]  [contain-intrinsic-size:200px_300px]">
+    <div className="group relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-card border border-border/50 hover:-translate-y-1.5 transform-gpu transition-transform duration-300 ease-out [content-visibility:auto] [contain-intrinsic-size:200px_300px]">
       {/* Poster Image & Primary Link */}
       <Link href={linkPath} className="absolute inset-0 block">
         <Image
@@ -92,19 +95,19 @@ const HomeCard = memo(({ MovieCard }) => {
       {/* Bottom: Unadorned Swiss Typography (Directly on Image) */}
       <div className="absolute  text-white bottom-0 inset-x-0 p-4 z-10 pointer-events-none flex flex-col gap-1">
         {/* Bold Swiss Uppercase Title */}
-        <h3 className="font-sans font-black text-xl  dark:text-foreground  tracking-tight line-clamp-2  transition-colors">
+        <h3 className="font-sans font-bold text-base sm:text-lg text-white tracking-tight line-clamp-2 transition-colors">
           {title}
         </h3>
 
         {/* Monospace Alignment Line */}
-        <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground font-semibold">
+        <div className="flex items-center justify-between font-mono text-[11px] text-zinc-300 font-semibold">
           <span>
             {year ? `${year} • ` : ""}
             {isTV ? "SERIES" : "FILM"}
           </span>
 
-          {rating && (
-            <span className="flex items-center gap-1 text-foreground font-bold">
+          {showRating && rating && (
+            <span className="flex items-center gap-1 text-white font-bold">
               <Star size={10} className="fill-primary text-primary" />
               {rating}
             </span>

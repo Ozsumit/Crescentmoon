@@ -1,10 +1,8 @@
-import Header from "@/components/navbar/Header";
 import "./globals.css";
 import Script from "next/script"; // <--- Make sure this line is here!
 import dynamic from "next/dynamic";
 import ThemeWrapper from "@/components/themewrappr";
-import Footer from "@/components/footer/Footer";
-import CookieConsent from "@/components/cookies";
+import PublicChrome from "@/components/PublicChrome";
 import { getSiteConfig } from "@/lib/site-config";
 // import SplashScreen from "@/components/ui/SplashScreen";
 // import LiteModeBanner from "@/components/litemodebanner";
@@ -23,6 +21,25 @@ export async function generateMetadata() {
     siteConfig?.general?.siteDescription ||
     "Stream movies and TV shows online in HD quality on Cmoon. Fast, responsive and entertainment-focused streaming platform.";
   const titleTemplate = siteConfig?.general?.seoTitleTemplate || `%s | ${siteName}`;
+  const ogImage = siteConfig?.seo?.ogImageUrl || `${BASE_URL}/og-banner.jpg`;
+  const faviconUrl = siteConfig?.visual?.faviconUrl || "/favicon.ico";
+  const robotsIndex = siteConfig?.seo?.robotsIndex !== false;
+  const robotsFollow = siteConfig?.seo?.robotsFollow !== false;
+  const keywordsList = siteConfig?.seo?.keywords
+    ? String(siteConfig.seo.keywords)
+        .split(",")
+        .map((k) => k.trim())
+        .filter(Boolean)
+    : [
+        "Cmoon",
+        "Crescent Moon",
+        "watch movies online",
+        "stream tv shows",
+        "HD streaming",
+        "movies online",
+        "anime streaming",
+        "tv series",
+      ];
 
   return {
     metadataBase: new URL(BASE_URL),
@@ -34,34 +51,25 @@ export async function generateMetadata() {
 
     description,
 
-  keywords: [
-    "Cmoon",
-    "Crescent Moon",
-    "watch movies online",
-    "stream tv shows",
-    "HD streaming",
-    "movies online",
-    "anime streaming",
-    "tv series",
-  ],
+  keywords: keywordsList,
 
   authors: [{ name: "Sumit Pokhrel" }],
   creator: "Sumit Pokhrel",
-  publisher: "Cmoon",
+  publisher: siteName,
 
-  applicationName: "Cmoon",
+  applicationName: siteName,
 
   alternates: {
     canonical: BASE_URL,
   },
 
   robots: {
-    index: true,
-    follow: true,
+    index: robotsIndex,
+    follow: robotsFollow,
     nocache: false,
     googleBot: {
-      index: true,
-      follow: true,
+      index: robotsIndex,
+      follow: robotsFollow,
       noimageindex: false,
       "max-video-preview": -1,
       "max-image-preview": "large",
@@ -73,40 +81,38 @@ export async function generateMetadata() {
 
   icons: {
     icon: [
-      { url: "/favicon.ico" },
+      { url: faviconUrl },
       { url: "/icon0.svg", type: "image/svg+xml" },
     ],
-    shortcut: ["/favicon.ico"],
+    shortcut: [faviconUrl],
     apple: [{ url: "/apple-icon.png" }],
   },
 
   manifest: "/manifest.json",
 
   openGraph: {
-    title: "Cmoon - Watch Movies & TV Shows Online",
-    description:
-      "Watch movies, TV shows and anime online in HD quality on Cmoon.",
+    title: fullTitle,
+    description,
     url: BASE_URL,
-    siteName: "Cmoon",
+    siteName,
     locale: "en_US",
     type: "website",
 
     images: [
       {
-        url: `${BASE_URL}/og-banner.jpg`,
+        url: ogImage,
         width: 1200,
         height: 630,
-        alt: "Cmoon",
+        alt: siteName,
       },
     ],
   },
 
   twitter: {
     card: "summary_large_image",
-    title: "Cmoon - Watch Movies & TV Shows Online",
-    description:
-      "Watch movies, TV shows and anime online in HD quality on Cmoon.",
-    images: [`${BASE_URL}/og-banner.jpg`],
+    title: fullTitle,
+    description,
+    images: [ogImage],
   },
 
   appleWebApp: {
@@ -125,9 +131,6 @@ export async function generateMetadata() {
 
 export default async function RootLayout({ children }) {
   const siteConfig = await getSiteConfig();
-  const announcementEnabled = siteConfig?.general?.announcementEnabled;
-  const announcementText = siteConfig?.general?.announcementText;
-  const announcementLink = siteConfig?.general?.announcementLink;
   const enableFeedback = siteConfig?.general?.featureFlags?.enableFeedback !== false;
 
   return (
@@ -213,30 +216,13 @@ export default async function RootLayout({ children }) {
       </head>
 
       <body className="bg-slate-950 text-white antialiased">
-        <ThemeWrapper>
-          {announcementEnabled && announcementText && (
-            <div className="w-full bg-indigo-600/90 text-white text-xs sm:text-sm font-medium py-2 px-4 text-center z-50 relative">
-              {announcementLink ? (
-                <a
-                  href={announcementLink}
-                  className="underline underline-offset-2 hover:opacity-90"
-                >
-                  {announcementText}
-                </a>
-              ) : (
-                <span>{announcementText}</span>
-              )}
-            </div>
-          )}
-          {/* <SplashScreen /> */}
-          <Header />
-          {/* <LiteModeBanner /> */}
-
-          <main>{children}</main>
-          <CookieConsent />
-          {enableFeedback && <PopupDeveloperFeedback />}
-
-          <Footer />
+        <ThemeWrapper defaultSiteConfig={siteConfig}>
+          <PublicChrome
+            siteConfig={siteConfig}
+            feedbackSlot={enableFeedback ? <PopupDeveloperFeedback /> : null}
+          >
+            {children}
+          </PublicChrome>
         </ThemeWrapper>
       </body>
     </html>

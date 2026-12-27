@@ -55,8 +55,10 @@ export async function GET(request) {
         name: item.name || item.title,
         poster_path: item.poster_path,
         backdrop_path: item.backdrop_path,
-        release_date: item.release_date || item.first_air_date,
-        first_air_date: item.first_air_date || item.release_date,
+        release_date:
+          item.media_type === "movie" ? item.release_date : undefined,
+        first_air_date:
+          item.media_type === "tv" ? item.first_air_date : undefined,
         vote_average: item.vote_average,
         popularity: item.popularity,
         overview: item.overview,

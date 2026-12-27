@@ -19,10 +19,12 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import HomeCards from "./HomeCard";
 import useGenreStore from "@/components/zustand";
+import useSettingsStore from "@/components/settings-store";
 import ContinueWatching from "../continuewatching";
 import RecommendedMovies from "../recommended";
 import GenreSelector from "@/components/filter/Filter";
 import HomePagination from "../pagination/HomePagination";
+import { Loader2 } from "lucide-react";
 
 // --- MODULE-LEVEL HELPERS (hoisted out of the component so they aren't
 // re-created on every render) ---
@@ -62,11 +64,23 @@ const ContentGrid = React.memo(({ items }) => (
 ContentGrid.displayName = "ContentGrid";
 
 // --- MAIN COMPONENT ---
-const HomeDisplay = ({ initialData = [] }) => {
+const HomeDisplay = ({
+  initialData = [],
+  hideContinueWatching = false,
+  defaultBrowseMode = "pagination",
+  allowBrowseModeSwitch = true,
+}) => {
   const [isGenreOpen, setIsGenreOpen] = useState(false);
 
   const { activeGenres, toggleGenre, clearGenres, activeProviders } =
     useGenreStore();
+  const { homepageBrowseMode } = useSettingsStore();
+
+  const resolvedBrowseMode =
+    allowBrowseModeSwitch && homepageBrowseMode
+      ? homepageBrowseMode
+      : defaultBrowseMode;
+  const isInfinite = resolvedBrowseMode === "infinite";
 
   const [contentData, setContentData] = useState(() => ({
     movies: (initialData || []).filter(
@@ -80,9 +94,16 @@ const HomeDisplay = ({ initialData = [] }) => {
   const [activeTab, setActiveTab] = useState("all");
   const [pageData, setPageData] = useState({ movies: 1, tvShows: 1 });
   const [loading, setLoading] = useState({ movies: false, tvShows: false });
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
-  const [totalPages, setTotalPages] = useState({ movies: 1, tvShows: 1 });
+  const [totalPages, setTotalPages] = useState(() =>
+    initialData && initialData.length > 0
+      ? { movies: 500, tvShows: 500 }
+      : { movies: 1, tvShows: 1 },
+  );
   const [showTopBtn, setShowTopBtn] = useState(false);
+  const loadMoreRef = useRef(null);
+  const skippedInitialFetchRef = useRef(false);
 
   // In-memory response cache keyed by "type:page-genres-providers", so
   // flipping back to a page/filter combo we've already fetched is instant
@@ -131,105 +152,162 @@ const HomeDisplay = ({ initialData = [] }) => {
     }
   }, [activeGenres, activeProviders]);
 
-  const fetchContent = useCallback(async (type, page, genres, providers) => {
-    const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-    if (!apiKey) {
-      console.error(
-        "[HomeDisplay] NEXT_PUBLIC_TMDB_API_KEY is undefined in the browser — " +
-          "check it's set in .env.local and that you restarted the dev server " +
-          "after adding it (Next.js only inlines NEXT_PUBLIC_ vars at build/start time).",
-      );
-      setError("Missing TMDB API key.");
-      setLoading((prev) => ({ ...prev, [type]: false }));
-      return;
-    }
-
-    const genreString = (genres || []).map((g) => g.id).join(",");
-    const providerString = (providers || []).join("|");
-    const signature = `${type}:${page}-${genreString}-${providerString}`;
-
-    // Serve from cache if we have a fresh entry — no network call at all.
-    const cached = responseCache.current.get(signature);
-    if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
-      setContentData((prev) => ({ ...prev, [type]: cached.results }));
-      setTotalPages((prev) => ({ ...prev, [type]: cached.totalPages }));
-      setLoading((prev) => (prev[type] ? { ...prev, [type]: false } : prev));
-      return;
-    }
-
-    // Debounce: rapid genre clicks shouldn't fire a request per click.
-    if (debounceTimers.current[type]) {
-      clearTimeout(debounceTimers.current[type]);
-    }
-
-    debounceTimers.current[type] = setTimeout(async () => {
-      // Cancel any still-in-flight request of the same type.
-      abortControllers.current[type]?.abort();
-      const controller = new AbortController();
-      abortControllers.current[type] = controller;
-
-      const isMovie = type === "movies";
-      const baseUrl = isMovie ? "movie" : "tv";
-
-      try {
-        setLoading((prev) => ({ ...prev, [type]: true }));
-        setError(null);
-
-        const params = new URLSearchParams({
-          type: baseUrl,
-          page: String(page),
-        });
-        if (genreString) params.set("genres", genreString);
-        if (providerString) params.set("providers", providerString);
-        const url = `/api/tmdb/discover?${params.toString()}`;
-
-        const response = await fetch(url, { signal: controller.signal });
-        if (!response.ok) {
-          let detail = "";
-          try {
-            const body = await response.json();
-            detail = body?.status_message ? ` — ${body.status_message}` : "";
-          } catch {
-            /* response wasn't JSON, ignore */
-          }
-          throw new Error(
-            `Failed to fetch ${type} (${response.status})${detail}`,
-          );
-        }
-        const data = await response.json();
-
-        const processed = (data.results || [])
-          .map((item) => ({
-            ...item,
-            media_type: isMovie ? "movie" : "tv",
-            title: isMovie ? item.title : item.name,
-            release_date: isMovie ? item.release_date : item.first_air_date,
-          }))
-          .filter(isReleased);
-
-        const cappedTotalPages = Math.min(data.total_pages || 1, 500);
-
-        responseCache.current.set(signature, {
-          results: processed,
-          totalPages: cappedTotalPages,
-          timestamp: Date.now(),
-        });
-
-        setContentData((prev) => ({ ...prev, [type]: processed }));
-        setTotalPages((prev) => ({ ...prev, [type]: cappedTotalPages }));
-      } catch (err) {
-        if (err.name === "AbortError") return; // superseded by a newer request
-        console.error(`Error fetching ${type}:`, err);
-        setError(`Unable to load ${type}. Please try again later.`);
-      } finally {
-        if (abortControllers.current[type] === controller) {
-          setLoading((prev) => ({ ...prev, [type]: false }));
-        }
+  const fetchContent = useCallback(
+    async (type, page, genres, providers) => {
+      const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
+      if (!apiKey) {
+        console.error(
+          "[HomeDisplay] NEXT_PUBLIC_TMDB_API_KEY is undefined in the browser — " +
+            "check it's set in .env.local and that you restarted the dev server " +
+            "after adding it (Next.js only inlines NEXT_PUBLIC_ vars at build/start time).",
+        );
+        setError("Missing TMDB API key.");
+        setLoading((prev) => ({ ...prev, [type]: false }));
+        return;
       }
-    }, DEBOUNCE_MS);
-  }, []);
+
+      const genreString = (genres || []).map((g) => g.id).join(",");
+      const providerString = (providers || []).join("|");
+      const signature = `${type}:${page}-${genreString}-${providerString}`;
+
+      // Serve from cache if we have a fresh entry — no network call at all.
+      const cached = responseCache.current.get(signature);
+      if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+        setContentData((prev) => {
+          if (isInfinite && page > 1) {
+            const existing = prev[type] || [];
+            const seen = new Set(
+              existing.map((i) => `${i.media_type || type}-${i.id}`),
+            );
+            const merged = [
+              ...existing,
+              ...cached.results.filter(
+                (i) => !seen.has(`${i.media_type || type}-${i.id}`),
+              ),
+            ];
+            return { ...prev, [type]: merged };
+          }
+          return { ...prev, [type]: cached.results };
+        });
+        setTotalPages((prev) => ({ ...prev, [type]: cached.totalPages }));
+        setLoading((prev) => (prev[type] ? { ...prev, [type]: false } : prev));
+        setLoadingMore(false);
+        return;
+      }
+
+      // Debounce: rapid genre clicks shouldn't fire a request per click.
+      if (debounceTimers.current[type]) {
+        clearTimeout(debounceTimers.current[type]);
+      }
+
+      debounceTimers.current[type] = setTimeout(async () => {
+        // Cancel any still-in-flight request of the same type.
+        abortControllers.current[type]?.abort();
+        const controller = new AbortController();
+        abortControllers.current[type] = controller;
+
+        const isMovie = type === "movies";
+        const baseUrl = isMovie ? "movie" : "tv";
+
+        try {
+          if (isInfinite && page > 1) {
+            setLoadingMore(true);
+          } else {
+            setLoading((prev) => ({ ...prev, [type]: true }));
+          }
+          setError(null);
+
+          const params = new URLSearchParams({
+            type: baseUrl,
+            page: String(page),
+          });
+          if (genreString) params.set("genres", genreString);
+          if (providerString) params.set("providers", providerString);
+          const url = `/api/tmdb/discover?${params.toString()}`;
+
+          const response = await fetch(url, { signal: controller.signal });
+          if (!response.ok) {
+            let detail = "";
+            try {
+              const body = await response.json();
+              detail = body?.status_message ? ` — ${body.status_message}` : "";
+            } catch {
+              /* response wasn't JSON, ignore */
+            }
+            throw new Error(
+              `Failed to fetch ${type} (${response.status})${detail}`,
+            );
+          }
+          const data = await response.json();
+
+          const processed = (data.results || [])
+            .map((item) => ({
+              ...item,
+              media_type: isMovie ? "movie" : "tv",
+              title: isMovie ? item.title : item.name,
+              release_date: isMovie ? item.release_date : item.first_air_date,
+            }))
+            .filter(isReleased);
+
+          const cappedTotalPages = Math.min(data.total_pages || 1, 500);
+
+          responseCache.current.set(signature, {
+            results: processed,
+            totalPages: cappedTotalPages,
+            timestamp: Date.now(),
+          });
+
+          setContentData((prev) => {
+            if (isInfinite && page > 1) {
+              const existing = prev[type] || [];
+              const seen = new Set(
+                existing.map((i) => `${i.media_type || type}-${i.id}`),
+              );
+              const merged = [
+                ...existing,
+                ...processed.filter(
+                  (i) => !seen.has(`${i.media_type || type}-${i.id}`),
+                ),
+              ];
+              return { ...prev, [type]: merged };
+            }
+            return { ...prev, [type]: processed };
+          });
+          setTotalPages((prev) => ({ ...prev, [type]: cappedTotalPages }));
+        } catch (err) {
+          if (err.name === "AbortError") return; // superseded by a newer request
+          console.error(`Error fetching ${type}:`, err);
+          setError(`Unable to load ${type}. Please try again later.`);
+        } finally {
+          if (abortControllers.current[type] === controller) {
+            setLoading((prev) => ({ ...prev, [type]: false }));
+            setLoadingMore(false);
+          }
+        }
+      }, DEBOUNCE_MS);
+    },
+    [isInfinite],
+  );
 
   useEffect(() => {
+    const hasNoFilters =
+      (!activeGenres || activeGenres.length === 0) &&
+      (!activeProviders || activeProviders.length === 0);
+
+    if (
+      !skippedInitialFetchRef.current &&
+      initialData &&
+      initialData.length > 0 &&
+      activeTab === "all" &&
+      pageData.movies === 1 &&
+      pageData.tvShows === 1 &&
+      hasNoFilters
+    ) {
+      skippedInitialFetchRef.current = true;
+      return;
+    }
+    skippedInitialFetchRef.current = true;
+
     if (activeTab === "all") {
       fetchContent("movies", pageData.movies, activeGenres, activeProviders);
       fetchContent("tvShows", pageData.tvShows, activeGenres, activeProviders);
@@ -249,6 +327,7 @@ const HomeDisplay = ({ initialData = [] }) => {
     pageData.movies,
     pageData.tvShows,
     fetchContent,
+    initialData,
   ]);
 
   // Clean up any pending debounce/in-flight requests on unmount.
@@ -267,11 +346,17 @@ const HomeDisplay = ({ initialData = [] }) => {
 
   const handlePageChange = useCallback(
     (newPage) => {
-      const currentType = activeTab === "movies" ? "movies" : "tvShows";
-      setPageData((prev) => ({ ...prev, [currentType]: newPage }));
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (activeTab === "all") {
+        setPageData({ movies: newPage, tvShows: newPage });
+      } else {
+        const currentType = activeTab === "movies" ? "movies" : "tvShows";
+        setPageData((prev) => ({ ...prev, [currentType]: newPage }));
+      }
+      if (!isInfinite) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     },
-    [activeTab],
+    [activeTab, isInfinite],
   );
 
   const mixedContent = useMemo(() => {
@@ -288,6 +373,40 @@ const HomeDisplay = ({ initialData = [] }) => {
       : loading[currentType];
   const currentData =
     activeTab === "all" ? mixedContent : contentData[currentType];
+
+  const activePage =
+    activeTab === "all"
+      ? Math.max(pageData.movies, pageData.tvShows)
+      : pageData[currentType];
+  const activeTotalPages =
+    activeTab === "all"
+      ? Math.max(totalPages.movies, totalPages.tvShows)
+      : totalPages[currentType];
+
+  useEffect(() => {
+    if (!isInfinite || isLoading || loadingMore) return;
+    if (activePage >= activeTotalPages) return;
+    const node = loadMoreRef.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          handlePageChange(activePage + 1);
+        }
+      },
+      { rootMargin: "320px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [
+    isInfinite,
+    isLoading,
+    loadingMore,
+    activePage,
+    activeTotalPages,
+    handlePageChange,
+  ]);
 
   const renderGrid = useCallback(
     (items) => (
@@ -312,7 +431,7 @@ const HomeDisplay = ({ initialData = [] }) => {
   return (
     <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 pb-16 sm:pb-24 transform-gpu">
       <section className="mb-8 sm:mb-12">
-        <ContinueWatching />
+        {!hideContinueWatching && <ContinueWatching />}
       </section>
 
       <div className="bg-card border border-border/80 rounded-2xl sm:rounded-[2.5rem] p-3.5 sm:p-8 md:p-12 shadow-xl sm:shadow-2xl relative contain-layout">
@@ -454,20 +573,41 @@ const HomeDisplay = ({ initialData = [] }) => {
         </Tabs>
 
         <div className="mt-10 sm:mt-16 border-t border-border/80 pt-8 sm:pt-12">
-          {activeTab !== "all" &&
-            !isLoading &&
-            (currentData || []).length > 0 && (
+          {!isLoading &&
+            (currentData || []).length > 0 &&
+            (isInfinite ? (
+              <div
+                ref={loadMoreRef}
+                className="flex flex-col items-center justify-center gap-3 py-6"
+              >
+                {activePage < activeTotalPages ? (
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(activePage + 1)}
+                    disabled={loadingMore}
+                    className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-foreground hover:bg-accent transition-colors disabled:opacity-50"
+                  >
+                    {loadingMore && (
+                      <Loader2 size={14} className="animate-spin" />
+                    )}
+                    {loadingMore ? "Loading more..." : "Load More Titles"}
+                  </button>
+                ) : (
+                  <p className="text-xs font-mono text-muted-foreground">
+                    End of catalog
+                  </p>
+                )}
+              </div>
+            ) : (
               <HomePagination
-                page={pageData[currentType]}
+                page={activePage}
                 setPage={handlePageChange}
-                totalPages={totalPages[currentType]}
+                totalPages={activeTotalPages}
               />
-            )}
+            ))}
 
           {(activeGenres || []).length === 0 && !isLoading && (
-            <div className="mt-12 sm:mt-20">
-              <RecommendedMovies />
-            </div>
+            <div className="mt-12 sm:mt-20">{/* <RecommendedMovies /> */}</div>
           )}
         </div>
       </div>

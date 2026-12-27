@@ -1,5 +1,5 @@
+import { notFound } from "next/navigation";
 import MovieInfo from "@/components/info/MovieInfo";
-import { getVideoSources } from "@/lib/video-sources";
 import { getMovieDetails } from "@/lib/tmdb";
 
 const BASE_URL =
@@ -114,10 +114,20 @@ const MovieDetail = async ({ params }) => {
   const resolvedParams = await params;
   const { id } = resolvedParams;
 
-  const [{ data, genreArr }, videoSources] = await Promise.all([
-    getMovieDetails(id),
-    getVideoSources("movie"),
-  ]);
+  let movieResult;
+  try {
+    movieResult = await getMovieDetails(id);
+  } catch (error) {
+    if (error?.status === 404) {
+      notFound();
+    }
+    throw error;
+  }
+
+  const { data, genreArr } = movieResult;
+  if (!data) {
+    notFound();
+  }
 
   const jsonLd = generateMovieSchema(data, id);
 
@@ -135,7 +145,6 @@ const MovieDetail = async ({ params }) => {
         MovieDetail={data}
         genreArr={genreArr}
         id={id}
-        videoSources={videoSources}
         cast={data.credits?.cast?.slice(0, 10) || []}
         recommendations={data.recommendations?.results?.slice(0, 12) || []}
         reviews={data.reviews?.results?.slice(0, 5) || []}

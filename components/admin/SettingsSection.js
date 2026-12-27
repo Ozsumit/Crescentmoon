@@ -1,0 +1,787 @@
+"use client";
+
+import React, { useState } from "react";
+import { Save, Loader2, Megaphone, RotateCcw } from "lucide-react";
+import { SITE_THEMES } from "@/lib/themes";
+import {
+  SectionCard,
+  StatusBadge,
+  FieldRow,
+  adminInputCls,
+  adminSelectCls,
+  adminBtnPrimary,
+} from "./ui";
+
+const SETTINGS_TABS = [
+  { id: "general", label: "General" },
+  { id: "appearance", label: "Appearance" },
+  { id: "playback", label: "Playback" },
+  { id: "seo", label: "SEO" },
+  { id: "performance", label: "Performance" },
+  { id: "integrations", label: "Integrations" },
+];
+
+export default function SettingsSection({
+  config,
+  setConfig,
+  overview,
+  sources = [],
+  onSave,
+  isPending,
+}) {
+  const [subTab, setSubTab] = useState("general");
+
+  const movieSources = sources.filter((s) => s.type === "movie");
+  const tvSources = sources.filter((s) => s.type === "tv");
+  const ann = config.general.announcement || {
+    id: "ann-default",
+    enabled: Boolean(config.general.announcementEnabled),
+    title: "",
+    text: config.general.announcementText || "",
+    link: config.general.announcementLink || "",
+    linkLabel: "Learn more",
+    variant: "info",
+    displayStyle: "banner",
+    frequency: "every_visit",
+  };
+
+  const updateAnnouncement = (patch) => {
+    setConfig((p) => {
+      const nextAnn = { ...(p.general.announcement || ann), ...patch };
+      return {
+        ...p,
+        general: {
+          ...p.general,
+          announcementEnabled: nextAnn.enabled,
+          announcementText: nextAnn.text,
+          announcementLink: nextAnn.link,
+          announcement: nextAnn,
+        },
+      };
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <SectionCard
+        title="Application Settings"
+        description="Centralized configuration persisted in Neon PostgreSQL and cached site-wide."
+        actions={
+          <button
+            type="button"
+            onClick={() =>
+              onSave(config, `Updated ${subTab} application settings`)
+            }
+            disabled={isPending}
+            className={adminBtnPrimary}
+          >
+            {isPending ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : (
+              <Save size={13} />
+            )}
+            Save Settings
+          </button>
+        }
+      >
+        {/* Sub-navigation */}
+        <div className="flex flex-wrap gap-1 border-b border-zinc-800 pb-3 mb-5">
+          {SETTINGS_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSubTab(t.id)}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                subTab === t.id
+                  ? "bg-zinc-800 text-zinc-100"
+                  : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* GENERAL */}
+        {subTab === "general" && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FieldRow label="Site Name">
+                <input
+                  className={adminInputCls}
+                  value={config.general.siteName}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      general: { ...p.general, siteName: e.target.value },
+                    }))
+                  }
+                />
+              </FieldRow>
+              <FieldRow label="Short Brand Name">
+                <input
+                  className={adminInputCls}
+                  value={config.general.shortName}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      general: { ...p.general, shortName: e.target.value },
+                    }))
+                  }
+                />
+              </FieldRow>
+              <FieldRow label="Default Language">
+                <select
+                  className={adminSelectCls}
+                  value={config.general.defaultLanguage || "en-US"}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      general: {
+                        ...p.general,
+                        defaultLanguage: e.target.value,
+                      },
+                    }))
+                  }
+                >
+                  <option value="en-US">English (en-US)</option>
+                  <option value="es-ES">Spanish (es-ES)</option>
+                  <option value="fr-FR">French (fr-FR)</option>
+                  <option value="de-DE">German (de-DE)</option>
+                  <option value="ja-JP">Japanese (ja-JP)</option>
+                </select>
+              </FieldRow>
+              <FieldRow label="Site Description" className="md:col-span-2">
+                <textarea
+                  rows={2}
+                  className={adminInputCls}
+                  value={config.general.siteDescription}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      general: {
+                        ...p.general,
+                        siteDescription: e.target.value,
+                      },
+                    }))
+                  }
+                />
+              </FieldRow>
+            </div>
+
+            <div className="border-t border-zinc-800 pt-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
+              {/* Announcement Creator */}
+              <div className="lg:col-span-2 space-y-3 rounded-md border border-zinc-800 bg-zinc-950/60 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Megaphone size={14} className="text-indigo-400" />
+                    <span className="text-xs font-semibold text-zinc-100">
+                      Announcement Creator
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateAnnouncement({ id: `ann-${Date.now()}` })
+                      }
+                      title="Generate a new announcement ID so users who dismissed it once will see it again"
+                      className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-zinc-100"
+                    >
+                      <RotateCcw size={11} /> Reset Seen State
+                    </button>
+                    <label className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-200">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(ann.enabled)}
+                        onChange={(e) =>
+                          updateAnnouncement({ enabled: e.target.checked })
+                        }
+                      />
+                      Active
+                    </label>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <FieldRow label="Badge / Title (optional)">
+                    <input
+                      className={adminInputCls}
+                      placeholder="e.g. NEW"
+                      value={ann.title || ""}
+                      onChange={(e) =>
+                        updateAnnouncement({ title: e.target.value })
+                      }
+                    />
+                  </FieldRow>
+                  <FieldRow label="Display Style">
+                    <select
+                      className={adminSelectCls}
+                      value={ann.displayStyle || "banner"}
+                      onChange={(e) =>
+                        updateAnnouncement({ displayStyle: e.target.value })
+                      }
+                    >
+                      <option value="banner">Top Banner</option>
+                      <option value="modal">Popup Modal</option>
+                    </select>
+                  </FieldRow>
+                  <FieldRow label="Show Frequency">
+                    <select
+                      className={adminSelectCls}
+                      value={ann.frequency || "every_visit"}
+                      onChange={(e) =>
+                        updateAnnouncement({ frequency: e.target.value })
+                      }
+                    >
+                      <option value="every_visit">Every Visit</option>
+                      <option value="once">One Time Only</option>
+                      <option value="every_third">Every 3rd Visit</option>
+                    </select>
+                  </FieldRow>
+                </div>
+
+                <FieldRow label="Announcement Message">
+                  <input
+                    className={adminInputCls}
+                    placeholder="Write your announcement message..."
+                    value={ann.text || ""}
+                    onChange={(e) =>
+                      updateAnnouncement({ text: e.target.value })
+                    }
+                  />
+                </FieldRow>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <FieldRow label="Variant">
+                    <select
+                      className={adminSelectCls}
+                      value={ann.variant || "info"}
+                      onChange={(e) =>
+                        updateAnnouncement({ variant: e.target.value })
+                      }
+                    >
+                      <option value="info">Info (Indigo)</option>
+                      <option value="promo">Promo (Dark)</option>
+                      <option value="warning">Warning (Amber)</option>
+                      <option value="success">Success (Emerald)</option>
+                    </select>
+                  </FieldRow>
+                  <FieldRow label="CTA Link (optional)">
+                    <input
+                      className={adminInputCls}
+                      placeholder="https://... or /movie"
+                      value={ann.link || ""}
+                      onChange={(e) =>
+                        updateAnnouncement({ link: e.target.value })
+                      }
+                    />
+                  </FieldRow>
+                  <FieldRow label="CTA Label">
+                    <input
+                      className={adminInputCls}
+                      placeholder="Learn more"
+                      value={ann.linkLabel || ""}
+                      onChange={(e) =>
+                        updateAnnouncement({ linkLabel: e.target.value })
+                      }
+                    />
+                  </FieldRow>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 rounded-md border border-rose-500/20 bg-rose-500/5 p-3.5">
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-rose-300">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(config.general.maintenanceMode)}
+                    onChange={(e) =>
+                      setConfig((p) => ({
+                        ...p,
+                        general: {
+                          ...p.general,
+                          maintenanceMode: e.target.checked,
+                        },
+                      }))
+                    }
+                  />
+                  Enable Maintenance Mode
+                </label>
+                <textarea
+                  rows={5}
+                  className={adminInputCls}
+                  value={config.general.maintenanceMessage}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      general: {
+                        ...p.general,
+                        maintenanceMessage: e.target.value,
+                      },
+                    }))
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="border-t border-zinc-800 pt-4">
+              <p className="text-xs font-medium text-zinc-300 mb-2.5">
+                Application Feature Flags
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {Object.entries(config.general.featureFlags || {}).map(
+                  ([key, val]) => (
+                    <label
+                      key={key}
+                      className="flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950/60 px-3 py-2 text-xs text-zinc-300"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={Boolean(val)}
+                        onChange={(e) =>
+                          setConfig((p) => ({
+                            ...p,
+                            general: {
+                              ...p.general,
+                              featureFlags: {
+                                ...p.general.featureFlags,
+                                [key]: e.target.checked,
+                              },
+                            },
+                          }))
+                        }
+                      />
+                      {key}
+                    </label>
+                  ),
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* APPEARANCE */}
+        {subTab === "appearance" && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FieldRow label="Custom Logo URL">
+                <input
+                  className={adminInputCls}
+                  placeholder="https://... (leave blank for default)"
+                  value={config.visual.logoUrl}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      visual: { ...p.visual, logoUrl: e.target.value },
+                    }))
+                  }
+                />
+              </FieldRow>
+              <FieldRow label="Favicon URL">
+                <input
+                  className={adminInputCls}
+                  placeholder="/favicon.ico"
+                  value={config.visual.faviconUrl || "/favicon.ico"}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      visual: { ...p.visual, faviconUrl: e.target.value },
+                    }))
+                  }
+                />
+              </FieldRow>
+              <FieldRow label="Default Site Theme">
+                <select
+                  className={adminSelectCls}
+                  value={config.visual.defaultTheme || "midnight"}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      visual: { ...p.visual, defaultTheme: e.target.value },
+                    }))
+                  }
+                >
+                  {Object.entries(SITE_THEMES).map(([id, theme]) => (
+                    <option key={id} value={id}>
+                      {theme.name} ({theme.type})
+                    </option>
+                  ))}
+                </select>
+              </FieldRow>
+              <FieldRow label="Default Accent Color">
+                <div className="flex gap-2">
+                  <input
+                    type="color"
+                    className="h-9 w-12 rounded border border-zinc-800 bg-zinc-950 cursor-pointer"
+                    value={config.visual.accentColor}
+                    onChange={(e) =>
+                      setConfig((p) => ({
+                        ...p,
+                        visual: { ...p.visual, accentColor: e.target.value },
+                      }))
+                    }
+                  />
+                  <input
+                    className={adminInputCls}
+                    value={config.visual.accentColor}
+                    onChange={(e) =>
+                      setConfig((p) => ({
+                        ...p,
+                        visual: { ...p.visual, accentColor: e.target.value },
+                      }))
+                    }
+                  />
+                </div>
+              </FieldRow>
+              <FieldRow label="Footer Tagline" className="md:col-span-2">
+                <input
+                  className={adminInputCls}
+                  value={config.visual.footerTagline}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      visual: { ...p.visual, footerTagline: e.target.value },
+                    }))
+                  }
+                />
+              </FieldRow>
+            </div>
+
+            <div className="border-t border-zinc-800 pt-4">
+              <p className="text-xs font-medium text-zinc-300 mb-2.5">
+                Header Navigation Links
+              </p>
+              <div className="flex flex-wrap gap-3">
+                {[
+                  ["showNavHome", "Home"],
+                  ["showNavMovies", "Movies"],
+                  ["showNavSeries", "Series"],
+                  ["showNavFavorites", "Favorites"],
+                ].map(([key, label]) => (
+                  <label
+                    key={key}
+                    className="inline-flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950/60 px-3 py-2 text-xs text-zinc-300"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(config.visual[key])}
+                      onChange={(e) =>
+                        setConfig((p) => ({
+                          ...p,
+                          visual: { ...p.visual, [key]: e.target.checked },
+                        }))
+                      }
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* PLAYBACK */}
+        {subTab === "playback" && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FieldRow label="Default Movie Source">
+                <select
+                  className={adminSelectCls}
+                  value={config.player.defaultMovieServer}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      player: {
+                        ...p.player,
+                        defaultMovieServer: e.target.value,
+                      },
+                    }))
+                  }
+                >
+                  {movieSources.map((s) => (
+                    <option key={s.id} value={s.name}>
+                      {s.name} {!s.active ? "(Disabled)" : ""}
+                    </option>
+                  ))}
+                  {movieSources.length === 0 && (
+                    <option value={config.player.defaultMovieServer}>
+                      {config.player.defaultMovieServer}
+                    </option>
+                  )}
+                </select>
+              </FieldRow>
+
+              <FieldRow label="Default TV Source">
+                <select
+                  className={adminSelectCls}
+                  value={config.player.defaultTvServer}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      player: { ...p.player, defaultTvServer: e.target.value },
+                    }))
+                  }
+                >
+                  {tvSources.map((s) => (
+                    <option key={s.id} value={s.name}>
+                      {s.name} {!s.active ? "(Disabled)" : ""}
+                    </option>
+                  ))}
+                  {tvSources.length === 0 && (
+                    <option value={config.player.defaultTvServer}>
+                      {config.player.defaultTvServer}
+                    </option>
+                  )}
+                </select>
+              </FieldRow>
+
+              <FieldRow label="Preferred Subtitle Language">
+                <select
+                  className={adminSelectCls}
+                  value={config.player.preferredSubtitleLang || "en"}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      player: {
+                        ...p.player,
+                        preferredSubtitleLang: e.target.value,
+                      },
+                    }))
+                  }
+                >
+                  <option value="en">English (en)</option>
+                  <option value="es">Spanish (es)</option>
+                  <option value="fr">French (fr)</option>
+                  <option value="ja">Japanese (ja)</option>
+                  <option value="off">Off</option>
+                </select>
+              </FieldRow>
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-2">
+              {[
+                ["autoplay", "Autoplay Video"],
+                ["autoplayNextEpisode", "Autoplay Next Episode"],
+                ["introSkipping", "Enable Intro Skipping (where supported)"],
+              ].map(([key, label]) => (
+                <label
+                  key={key}
+                  className="inline-flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950/60 px-3 py-2 text-xs text-zinc-300"
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean(config.player[key])}
+                    onChange={(e) =>
+                      setConfig((p) => ({
+                        ...p,
+                        player: { ...p.player, [key]: e.target.checked },
+                      }))
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* SEO */}
+        {subTab === "seo" && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FieldRow label="Title Template">
+                <input
+                  className={adminInputCls}
+                  value={config.general.seoTitleTemplate}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      general: {
+                        ...p.general,
+                        seoTitleTemplate: e.target.value,
+                      },
+                    }))
+                  }
+                />
+              </FieldRow>
+              <FieldRow label="Open Graph Image URL">
+                <input
+                  className={adminInputCls}
+                  value={config.seo?.ogImageUrl || "/og-banner.jpg"}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      seo: { ...p.seo, ogImageUrl: e.target.value },
+                    }))
+                  }
+                />
+              </FieldRow>
+              <FieldRow label="Meta Keywords (comma-separated)" className="md:col-span-2">
+                <input
+                  className={adminInputCls}
+                  value={config.seo?.keywords || ""}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      seo: { ...p.seo, keywords: e.target.value },
+                    }))
+                  }
+                />
+              </FieldRow>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <label className="inline-flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950/60 px-3 py-2 text-xs text-zinc-300">
+                <input
+                  type="checkbox"
+                  checked={config.seo?.robotsIndex !== false}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      seo: { ...p.seo, robotsIndex: e.target.checked },
+                    }))
+                  }
+                />
+                Allow Search Indexing (robots: index)
+              </label>
+              <label className="inline-flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950/60 px-3 py-2 text-xs text-zinc-300">
+                <input
+                  type="checkbox"
+                  checked={config.seo?.robotsFollow !== false}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      seo: { ...p.seo, robotsFollow: e.target.checked },
+                    }))
+                  }
+                />
+                Allow Link Following (robots: follow)
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* PERFORMANCE */}
+        {subTab === "performance" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FieldRow
+              label="Site Config Cache TTL (seconds)"
+              hint="60 – 86400"
+            >
+              <input
+                type="number"
+                min={60}
+                max={86400}
+                className={adminInputCls}
+                value={config.performance?.configCacheTtl ?? 3600}
+                onChange={(e) =>
+                  setConfig((p) => ({
+                    ...p,
+                    performance: {
+                      ...p.performance,
+                      configCacheTtl: Number(e.target.value) || 3600,
+                    },
+                  }))
+                }
+              />
+            </FieldRow>
+            <FieldRow
+              label="TMDB Revalidation TTL (seconds)"
+              hint="60 – 86400"
+            >
+              <input
+                type="number"
+                min={60}
+                max={86400}
+                className={adminInputCls}
+                value={config.performance?.tmdbRevalidateSeconds ?? 3600}
+                onChange={(e) =>
+                  setConfig((p) => ({
+                    ...p,
+                    performance: {
+                      ...p.performance,
+                      tmdbRevalidateSeconds: Number(e.target.value) || 3600,
+                    },
+                  }))
+                }
+              />
+            </FieldRow>
+            <div className="md:col-span-2">
+              <label className="inline-flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950/60 px-3 py-2 text-xs text-zinc-300">
+                <input
+                  type="checkbox"
+                  checked={config.performance?.enableImageLazyLoading !== false}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      performance: {
+                        ...p.performance,
+                        enableImageLazyLoading: e.target.checked,
+                      },
+                    }))
+                  }
+                />
+                Enable lazy loading for offscreen poster/backdrop images
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* INTEGRATIONS */}
+        {subTab === "integrations" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="rounded-md border border-zinc-800 bg-zinc-950/60 p-3.5 flex items-center justify-between">
+              <div>
+                <p className="font-medium text-zinc-200">Neon PostgreSQL</p>
+                <p className="text-zinc-500 mt-0.5">
+                  Primary database for config, sources & logs
+                </p>
+              </div>
+              <StatusBadge status={overview?.dbConnected ? "success" : "danger"}>
+                {overview?.dbConnected ? "Connected" : "Disconnected"}
+              </StatusBadge>
+            </div>
+            <div className="rounded-md border border-zinc-800 bg-zinc-950/60 p-3.5 flex items-center justify-between">
+              <div>
+                <p className="font-medium text-zinc-200">TMDB API</p>
+                <p className="text-zinc-500 mt-0.5">
+                  Server-side metadata & search integration
+                </p>
+              </div>
+              <StatusBadge
+                status={overview?.tmdbConfigured ? "success" : "danger"}
+              >
+                {overview?.tmdbConfigured ? "Configured" : "Missing Key"}
+              </StatusBadge>
+            </div>
+            <div className="rounded-md border border-zinc-800 bg-zinc-950/60 p-3.5 flex items-center justify-between">
+              <div>
+                <p className="font-medium text-zinc-200">Vercel Blob Storage</p>
+                <p className="text-zinc-500 mt-0.5">
+                  Media Library asset uploads
+                </p>
+              </div>
+              <StatusBadge
+                status={overview?.blobConfigured ? "success" : "warning"}
+              >
+                {overview?.blobConfigured ? "Configured" : "Not Set"}
+              </StatusBadge>
+            </div>
+            <div className="rounded-md border border-zinc-800 bg-zinc-950/60 p-3.5 flex items-center justify-between">
+              <div>
+                <p className="font-medium text-zinc-200">Admin Session Auth</p>
+                <p className="text-zinc-500 mt-0.5">
+                  HttpOnly cookie verification via ADMIN_PASSWORD
+                </p>
+              </div>
+              <StatusBadge
+                status={overview?.adminConfigured ? "success" : "danger"}
+              >
+                {overview?.adminConfigured ? "Enforced" : "Unconfigured"}
+              </StatusBadge>
+            </div>
+          </div>
+        )}
+      </SectionCard>
+    </div>
+  );
+}

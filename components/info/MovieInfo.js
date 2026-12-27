@@ -66,17 +66,31 @@ const MovieInfo = ({
   genreArr,
   id,
   videoSources = [],
+  adminDefaultServer = "",
   cast: initialCast = [],
   recommendations: initialRecommendations = [],
   reviews: initialReviews = [],
 }) => {
-  const sources = useMemo(() => {
-    const activeSources = videoSources.filter((s) => s.active);
-    return activeSources.length > 0 ? activeSources : DEFAULT_VIDEO_SOURCES;
-  }, [videoSources]);
+  const {
+    defaultMovieServer,
+    movieServerUserSet,
+    adminDefaultMovieServer,
+    cachedMovieSources,
+    syncWithDatabase,
+    setDefaultMovieServer,
+    showAdNotice,
+  } = useSettingsStore();
 
-  const { defaultMovieServer, setDefaultMovieServer, showAdNotice } =
-    useSettingsStore();
+  const sources = useMemo(() => {
+    const baseList =
+      videoSources.length > 0
+        ? videoSources
+        : cachedMovieSources && cachedMovieSources.length > 0
+          ? cachedMovieSources
+          : [];
+    const activeSources = baseList.filter((s) => s.active !== false);
+    return activeSources.length > 0 ? activeSources : DEFAULT_VIDEO_SOURCES;
+  }, [videoSources, cachedMovieSources]);
 
   const [isMounted, setIsMounted] = useState(false);
   const [selectedServer, setSelectedServer] = useState(sources[0]);
@@ -219,11 +233,15 @@ const MovieInfo = ({
   // --- HYDRATION & INITIALIZATION ---
   useEffect(() => {
     setIsMounted(true);
+    syncWithDatabase(false).catch(() => {});
     const dismissed = sessionStorage.getItem("adblockerNoticeDismissed");
     if (dismissed !== "true" && showAdNotice) setShowAdPopup(true);
 
-    const savedDefault =
-      defaultMovieServer || localStorage.getItem("defaultServerName") || "";
+    const effectiveAdminDefault =
+      adminDefaultServer || adminDefaultMovieServer || "";
+    const savedDefault = movieServerUserSet
+      ? defaultMovieServer || localStorage.getItem("defaultServerName") || ""
+      : effectiveAdminDefault || defaultMovieServer || "";
     const savedSession = sessionStorage.getItem("sessionServerName");
 
     if (savedDefault) setDefaultServerName(savedDefault);
@@ -236,7 +254,15 @@ const MovieInfo = ({
     if (initialServer) {
       setSelectedServer(initialServer);
     }
-  }, [sources, defaultMovieServer, showAdNotice]);
+  }, [
+    sources,
+    defaultMovieServer,
+    movieServerUserSet,
+    adminDefaultServer,
+    adminDefaultMovieServer,
+    showAdNotice,
+    syncWithDatabase,
+  ]);
 
   // --- PROGRESS WATCHER & FAV STATUS ---
   useEffect(() => {

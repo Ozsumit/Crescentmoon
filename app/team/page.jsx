@@ -23,7 +23,12 @@ export default function TheTeam() {
           <div className="w-32 h-32 md:w-48 md:h-48 rounded-full bg-muted shrink-0 overflow-hidden relative">
             {/* Replace with your actual photo */}
             <div className="absolute inset-0 bg-accent flex items-center justify-center text-accent-foreground text-xs tracking-widest uppercase">
-              Photo
+              <Image
+                src="https://sumit.info.np/sumit.jpg"
+                alt="alt"
+                width={700}
+                height={700}
+              />
             </div>
           </div>
 

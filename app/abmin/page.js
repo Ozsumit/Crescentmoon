@@ -1,24 +1,36 @@
-import { getFeedback, getVideoSources, getAdminOverview } from "./action";
+import {
+  getFeedback,
+  getVideoSources,
+  getAdminOverview,
+  getActivityLogs,
+} from "./action";
 import { getSiteConfig } from "@/lib/site-config";
-import AdminDashboard from "./AdminDashboard";
+import AdminShell from "./AdminShell";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const [initialConfig, initialSources, initialFeedback, initialOverview] =
-    await Promise.all([
-      getSiteConfig(),
-      getVideoSources(),
-      getFeedback(),
-      getAdminOverview(),
-    ]);
+  const [
+    initialConfig,
+    initialSources,
+    initialFeedback,
+    initialOverview,
+    initialLogs,
+  ] = await Promise.all([
+    getSiteConfig(),
+    getVideoSources(),
+    getFeedback(100),
+    getAdminOverview(),
+    getActivityLogs("all", 50),
+  ]);
 
   return (
-    <AdminDashboard
+    <AdminShell
       initialConfig={initialConfig}
       initialSources={initialSources}
       initialFeedback={initialFeedback}
       initialOverview={initialOverview}
+      initialLogs={initialLogs}
     />
   );
 }

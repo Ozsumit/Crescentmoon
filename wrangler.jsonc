@@ -1,13 +1,20 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "crescentmoon", // Replace with your actual project name
-  "main": ".open-next/worker.js",
-  "compatibility_date": "2026-06-13", // Or the date you prefer to target
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
-  "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS"
-  }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "crescentmoon",
+	"main": ".open-next/worker.js",
+	"compatibility_date": "2026-06-13",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"kv_namespaces": [
+		{
+			"binding": "NEXT_INC_CACHE_KV",
+			"id": "d77de6268c6a4f5b9f0b2b8f95b0b232",
+			"remote": true
+		}
+	]
 }

@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import LiteModeBanner from "@/components/litemodebanner";
 import SettingsModal from "@/components/settingsmodal";
 
 import {
@@ -17,37 +16,35 @@ import {
   Menu,
   X,
   ArrowRight,
-  ExternalLink,
-  AlertCircle,
 } from "lucide-react";
 
-// --- PLACEHOLDERS ---
 import Logo from "./Logo";
-// --------------------
+
 const ALTERNATE_DOMAINS = [
   "skq.qzz.io",
   "comsic.qzz.io",
   "movie.sumit.info.np",
 ];
+
 const QuickSearch = dynamic(() => import("../searchbar"), {
   ssr: false,
 });
 
-const Header = () => {
+const Header = ({ siteConfig = null }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
-  // const [isSettingsOpen, setIsSettingsOpen] = useState(false); // <--- POPUP STATE
   const [showDomainNotice, setShowDomainNotice] = useState(true);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const pathname = usePathname();
   const lastScrollY = useRef(0);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  // --- HIGH PERFORMANCE SCROLL LISTENER ---
+  // Scroll listener
   useEffect(() => {
     let ticking = false;
+
     const handleScroll = () => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
@@ -58,53 +55,87 @@ const Header = () => {
 
           setIsScrolled(!isAtTop);
 
-          // Prevent hiding the header if the mobile menu is open
           if (scrolledDown && !isMobileMenuOpen) {
             setIsHidden(true);
           } else {
             setIsHidden(false);
           }
+
           lastScrollY.current = latest;
           ticking = false;
         });
+
         ticking = true;
       }
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
     return () => window.removeEventListener("scroll", handleScroll);
   }, [isMobileMenuOpen]);
 
-  // Lock scroll when mobile menu or settings popup is active
+  // Lock body scroll when overlays are active
   useEffect(() => {
     document.body.style.overflow =
       isMobileMenuOpen || isSettingsOpen ? "hidden" : "unset";
+
+    return () => {
+      document.body.style.overflow = "unset";
+    };
   }, [isMobileMenuOpen, isSettingsOpen]);
 
-  // Key Listeners (⌘K for Search, Escape for Settings)
+  // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
         setIsQuickSearchOpen((prev) => !prev);
       }
+
       if (e.key === "Escape") {
         setIsSettingsOpen(false);
+        setIsMobileMenuOpen(false);
       }
     };
+
     window.addEventListener("keydown", handleKeyDown);
+
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
   const handleLogoClick = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
   };
 
+  const visual = siteConfig?.visual || {};
+  const flags = siteConfig?.general?.featureFlags || {};
+
+  const showSearch = flags.enableSearch !== false;
+  const showFavorites =
+    visual.showNavFavorites !== false && flags.enableFavorites !== false;
+
   const navLinks = [
-    { href: "/", label: "Home", icon: Home },
-    { href: "/movie", label: "Movies", icon: Film },
-    { href: "/series", label: "Series", icon: Tv },
-  ];
+    visual.showNavHome !== false && {
+      href: "/",
+      label: "Home",
+      icon: Home,
+    },
+    visual.showNavMovies !== false && {
+      href: "/movie",
+      label: "Movies",
+      icon: Film,
+    },
+    visual.showNavSeries !== false && {
+      href: "/series",
+      label: "Series",
+      icon: Tv,
+    },
+  ].filter(Boolean);
 
   return (
     <>
@@ -117,13 +148,11 @@ const Header = () => {
             : "bg-background/95 backdrop-blur-md border-transparent"
         }`}
       >
-        {/* --- LITE MODE BANNER --- */}
-        <LiteModeBanner />
-
-        {/* SWISS GRID LAYOUT (Main Nav) */}
+        {/* MAIN NAVIGATION */}
         <div className="w-full h-16 md:h-20 flex items-stretch relative z-20">
-          {/* 1. BRANDING (Left) */}
-          <div className="flex items-center px-6 md:px-10 border-r border-border bg-gradient-to-r from-foreground/5 to-transparent">
+          {/* BRANDING */}
+          <div className="flex items-center px-2 sm:px-3 md:px-10 md:border-r border-border bg-gradient-to-r from-foreground/5 to-transparent shrink-0">
+            {" "}
             <div
               onClick={handleLogoClick}
               className="relative z-50 cursor-pointer"
@@ -132,11 +161,12 @@ const Header = () => {
             </div>
           </div>
 
-          {/* 2. NAVIGATION (Center - Centered) */}
+          {/* DESKTOP NAVIGATION */}
           <div className="hidden xl:flex flex-1 items-center justify-center">
             <nav className="flex items-center gap-10">
               {navLinks.map((link) => {
                 const isActive = pathname === link.href;
+
                 return (
                   <Link
                     key={link.href}
@@ -155,7 +185,6 @@ const Header = () => {
                       </span>
                     </div>
 
-                    {/* Active Line Indicator */}
                     <span
                       className={`absolute bottom-0 left-0 h-[2px] bg-primary transition-all duration-300 ease-out ${
                         isActive ? "w-full" : "w-0 group-hover:w-full"
@@ -167,50 +196,62 @@ const Header = () => {
             </nav>
           </div>
 
-          {/* Spacer for Mobile */}
+          {/* MOBILE SPACER */}
           <div className="xl:hidden flex-1" />
 
-          {/* 3. ACTIONS (Right) */}
-          <div className="flex items-center">
-            {/* Search */}
-            <div
-              className="hidden md:flex items-center h-full px-6 border-l border-border hover:bg-accent transition-colors cursor-pointer"
-              onClick={() => setIsQuickSearchOpen(true)}
-            >
-              <button className="flex items-center gap-3 text-muted-foreground group-hover:text-foreground transition-colors">
-                <Search size={18} />
-                <span className="text-xs font-bold uppercase tracking-wider hidden lg:block">
-                  Search
-                </span>
-                <span className="text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">
-                  ⌘K
-                </span>
-              </button>
-            </div>
+          {/* NAVIGATION ACTIONS */}
+          <div className="flex items-center shrink-0">
+            {/* SEARCH */}
+            {showSearch && (
+              <>
+                <div
+                  className="hidden md:flex items-center h-full px-6 border-l border-border hover:bg-accent transition-colors cursor-pointer"
+                  onClick={() => setIsQuickSearchOpen(true)}
+                >
+                  <button className="flex items-center gap-3 text-muted-foreground group-hover:text-foreground transition-colors">
+                    <Search size={18} />
 
-            {/* Mobile Search Icon */}
-            <button
-              onClick={() => setIsQuickSearchOpen(true)}
-              className="md:hidden flex items-center justify-center h-full w-14 border-l border-border text-foreground hover:bg-accent"
-            >
-              <Search size={20} />
-            </button>
+                    <span className="text-xs font-bold uppercase tracking-wider hidden lg:block">
+                      Search
+                    </span>
 
-            {/* Favorites */}
-            <div className="flex items-center justify-center h-full w-14 md:w-16 border-l border-border hover:bg-accent transition-colors">
-              <Link href="/favourites" className="text-foreground">
-                <Heart
-                  size={18}
-                  className={`transition-transform duration-300 ${
-                    pathname === "/favourites"
-                      ? "fill-foreground"
-                      : "hover:scale-110"
-                  }`}
-                />
-              </Link>
-            </div>
+                    <span className="text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">
+                      ⌘K
+                    </span>
+                  </button>
+                </div>
 
-            {/* Settings (CONVERTED TO MODAL TRIGGER) */}
+                <button
+                  onClick={() => setIsQuickSearchOpen(true)}
+                  className="md:hidden flex items-center justify-center h-full w-14 text-foreground hover:bg-accent"
+                  aria-label="Search"
+                >
+                  <Search size={20} />
+                </button>
+              </>
+            )}
+
+            {/* FAVOURITES */}
+            {showFavorites && (
+              <div className="flex items-center justify-center h-full w-14 md:w-16 border-l border-border hover:bg-accent transition-colors">
+                <Link
+                  href="/favourites"
+                  className="text-foreground"
+                  aria-label="Favourites"
+                >
+                  <Heart
+                    size={18}
+                    className={`transition-transform duration-300 ${
+                      pathname === "/favourites"
+                        ? "fill-foreground"
+                        : "hover:scale-110"
+                    }`}
+                  />
+                </Link>
+              </div>
+            )}
+
+            {/* SETTINGS */}
             <div className="flex items-center justify-center h-full w-14 md:w-16 border-l border-border hover:bg-accent transition-colors">
               <button
                 onClick={() => setIsSettingsOpen(true)}
@@ -228,11 +269,12 @@ const Header = () => {
               </button>
             </div>
 
-            {/* Mobile Menu Toggle */}
+            {/* MOBILE MENU */}
             <div className="xl:hidden flex items-center justify-center h-full w-16 border-l border-border">
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 className="text-foreground hover:rotate-90 transition-transform duration-300"
+                aria-label="Toggle Menu"
               >
                 {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
               </button>
@@ -240,7 +282,7 @@ const Header = () => {
           </div>
         </div>
 
-        {/* --- MOBILE MENU --- */}
+        {/* MOBILE MENU */}
         {isMobileMenuOpen && (
           <div className="absolute top-full left-0 right-0 h-[100dvh] bg-background/95 backdrop-blur-xl border-t border-border transition-opacity duration-300">
             <div className="flex flex-col h-full overflow-y-auto p-8 pb-[25vh]">
@@ -268,6 +310,7 @@ const Header = () => {
                       >
                         {item.label}
                       </span>
+
                       <ArrowRight
                         size={24}
                         className="text-foreground opacity-0 group-hover:opacity-100 -rotate-45 group-hover:rotate-0 transition-all"
@@ -287,7 +330,7 @@ const Header = () => {
         )}
       </header>
 
-      {/* --- QUICK SEARCH MODAL --- */}
+      {/* QUICK SEARCH MODAL */}
       {isQuickSearchOpen && (
         <QuickSearch
           open={isQuickSearchOpen}
@@ -295,7 +338,7 @@ const Header = () => {
         />
       )}
 
-      {/* --- SETTINGS POPUP MODAL --- */}
+      {/* SETTINGS MODAL */}
       {isSettingsOpen && (
         <div
           className="fixed inset-0 z-[150] flex items-center justify-center bg-background/80 backdrop-blur-md animate-in fade-in duration-200"
@@ -305,14 +348,15 @@ const Header = () => {
             className="relative w-full max-w-lg mx-4 bg-background border border-border rounded-lg shadow-2xl p-6 md:p-8 animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
               <div className="flex items-center gap-2">
                 <Settings className="text-primary" size={20} />
+
                 <h2 className="text-lg font-bold uppercase tracking-wider text-foreground">
                   Settings
                 </h2>
               </div>
+
               <button
                 onClick={() => setIsSettingsOpen(false)}
                 className="text-muted-foreground hover:text-foreground transition-colors"
@@ -320,15 +364,13 @@ const Header = () => {
               >
                 <X size={20} />
               </button>
-              <SettingsModal
-                isOpen={isSettingsOpen}
-                onClose={() => setIsSettingsOpen(false)}
-              />
             </div>
 
-            {/* Modal Body / Settings Content */}
+            <SettingsModal
+              isOpen={isSettingsOpen}
+              onClose={() => setIsSettingsOpen(false)}
+            />
 
-            {/* Modal Footer */}
             <div className="mt-8 pt-4 border-t border-border flex justify-end">
               <button
                 onClick={() => setIsSettingsOpen(false)}
