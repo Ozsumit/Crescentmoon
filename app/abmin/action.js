@@ -1,8 +1,16 @@
 "use server";
 
 import { sql } from "@/lib/db";
+import { cookies } from "next/headers";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { requireAdmin } from "@/lib/admin-auth";
+import {
+  requireAdmin,
+  verifyAdminCredentials,
+  setCustomAdminPassword,
+  clearCustomAdminPassword,
+  hasCustomAdminPassword,
+  mintAdminCookieToken,
+} from "@/lib/admin-auth";
 import { getSiteConfig, saveSiteConfig } from "@/lib/site-config";
 import { getMetricsSnapshot } from "@/lib/metrics";
 import { getTmdbApiKey, searchMulti, tmdbFetch } from "@/lib/tmdb";
@@ -278,7 +286,10 @@ export async function getAdminOverview() {
     dbConnected = false;
   }
 
-  const kv = await getKvNamespace();
+  const [kv, customPasswordActive] = await Promise.all([
+    getKvNamespace(),
+    hasCustomAdminPassword().catch(() => false),
+  ]);
 
   return {
     dbConnected,
@@ -286,6 +297,7 @@ export async function getAdminOverview() {
     blobConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
     kvConfigured: Boolean(kv),
     adminConfigured: Boolean(process.env.ADMIN_PASSWORD),
+    customPasswordActive,
     dbStats: {
       sources: sourceStats,
       feedbackCount,
@@ -563,4 +575,100 @@ export async function invalidateSystemCaches(target = "all") {
 export async function getActivityLogs(entityType = "all", limit = 50) {
   await requireAdmin();
   return await getAdminActivityLogs({ entityType, limit });
+}
+
+export async function changeAdminPassword({
+  currentPassword,
+  newPassword,
+  confirmPassword,
+}) {
+  try {
+    await requireAdmin();
+
+    if (
+      typeof currentPassword !== "string" ||
+      typeof newPassword !== "string" ||
+      typeof confirmPassword !== "string"
+    ) {
+      return { success: false, error: "All password fields are required." };
+    }
+
+    if (newPassword.length < 8) {
+      return {
+        success: false,
+        error: "New password must be at least 8 characters long.",
+      };
+    }
+
+    if (newPassword.length > 128) {
+      return {
+        success: false,
+        error: "New password must be 128 characters or fewer.",
+      };
+    }
+
+    if (newPassword !== confirmPassword) {
+      return {
+        success: false,
+        error: "New password and confirmation do not match.",
+      };
+    }
+
+    const currentValid = await verifyAdminCredentials(currentPassword);
+    if (!currentValid) {
+      return { success: false, error: "Current password is incorrect." };
+    }
+
+    await setCustomAdminPassword(newPassword);
+
+    // Refresh signed session cookie so the admin stays signed in
+    const token = await mintAdminCookieToken();
+    const cookieStore = await cookies();
+    cookieStore.set("admin_token", token, {
+      httpOnly: true,
+      sameSite: "strict",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+
+    await recordAdminActivity({
+      action: "update",
+      entityType: "security",
+      summary: "Changed admin panel password",
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error("changeAdminPassword error:", error);
+    return {
+      success: false,
+      error: error.message || "Failed to update admin password.",
+    };
+  }
+}
+
+export async function resetAdminPasswordToEnv({ currentPassword }) {
+  try {
+    await requireAdmin();
+    const currentValid = await verifyAdminCredentials(currentPassword || "");
+    if (!currentValid) {
+      return { success: false, error: "Current password is incorrect." };
+    }
+
+    await clearCustomAdminPassword();
+
+    await recordAdminActivity({
+      action: "reset",
+      entityType: "security",
+      summary: "Reset admin password to environment variable default",
+    });
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message || "Failed to reset admin password.",
+    };
+  }
 }

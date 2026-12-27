@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Save, Loader2, Megaphone, RotateCcw } from "lucide-react";
+import { Save, Loader2, Megaphone, RotateCcw, KeyRound, ShieldCheck } from "lucide-react";
 import { SITE_THEMES } from "@/lib/themes";
 import {
   SectionCard,
@@ -10,7 +10,12 @@ import {
   adminInputCls,
   adminSelectCls,
   adminBtnPrimary,
+  adminBtnSecondary,
 } from "./ui";
+import {
+  changeAdminPassword,
+  resetAdminPasswordToEnv,
+} from "@/app/abmin/action";
 
 const SETTINGS_TABS = [
   { id: "general", label: "General" },
@@ -19,6 +24,7 @@ const SETTINGS_TABS = [
   { id: "seo", label: "SEO" },
   { id: "performance", label: "Performance" },
   { id: "integrations", label: "Integrations" },
+  { id: "security", label: "Security" },
 ];
 
 export default function SettingsSection({
@@ -27,9 +33,56 @@ export default function SettingsSection({
   overview,
   sources = [],
   onSave,
+  onNotify,
   isPending,
 }) {
   const [subTab, setSubTab] = useState("general");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [customPwActive, setCustomPwActive] = useState(
+    Boolean(overview?.customPasswordActive),
+  );
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    setSavingPassword(true);
+    const res = await changeAdminPassword({
+      currentPassword,
+      newPassword,
+      confirmPassword,
+    });
+    setSavingPassword(false);
+    if (res.success) {
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setCustomPwActive(true);
+      onNotify?.("Admin password updated securely.");
+    } else {
+      onNotify?.(res.error || "Failed to update password.", "error");
+    }
+  };
+
+  const handleResetToEnv = async () => {
+    if (!currentPassword) {
+      onNotify?.("Enter your current password to reset to env default.", "error");
+      return;
+    }
+    setSavingPassword(true);
+    const res = await resetAdminPasswordToEnv({ currentPassword });
+    setSavingPassword(false);
+    if (res.success) {
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setCustomPwActive(false);
+      onNotify?.("Reverted to ADMIN_PASSWORD environment variable.");
+    } else {
+      onNotify?.(res.error || "Failed to reset password.", "error");
+    }
+  };
 
   const movieSources = sources.filter((s) => s.type === "movie");
   const tvSources = sources.filter((s) => s.type === "tv");
@@ -770,7 +823,7 @@ export default function SettingsSection({
               <div>
                 <p className="font-medium text-zinc-200">Admin Session Auth</p>
                 <p className="text-zinc-500 mt-0.5">
-                  HttpOnly cookie verification via ADMIN_PASSWORD
+                  HttpOnly signed cookie verification
                 </p>
               </div>
               <StatusBadge
@@ -779,6 +832,99 @@ export default function SettingsSection({
                 {overview?.adminConfigured ? "Enforced" : "Unconfigured"}
               </StatusBadge>
             </div>
+          </div>
+        )}
+
+        {/* SECURITY */}
+        {subTab === "security" && (
+          <div className="max-w-lg space-y-5">
+            <div className="flex items-center justify-between rounded-md border border-zinc-800 bg-zinc-950/60 p-3.5 text-xs">
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck size={16} className="text-indigo-400 shrink-0" />
+                <div>
+                  <p className="font-medium text-zinc-200">
+                    Password Source:{" "}
+                    {customPwActive
+                      ? "Custom Database / KV Hash"
+                      : "Environment Variable (ADMIN_PASSWORD)"}
+                  </p>
+                  <p className="text-zinc-500 mt-0.5">
+                    Stored as a salted PBKDF2-SHA256 hash. Never exposed to the
+                    client.
+                  </p>
+                </div>
+              </div>
+              <StatusBadge status={customPwActive ? "info" : "neutral"}>
+                {customPwActive ? "Custom" : "Env Default"}
+              </StatusBadge>
+            </div>
+
+            <form onSubmit={handlePasswordChange} className="space-y-3.5">
+              <FieldRow label="Current Password">
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Enter current admin password"
+                  className={adminInputCls}
+                />
+              </FieldRow>
+
+              <FieldRow label="New Password" hint="Minimum 8 characters">
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Enter new admin password"
+                  className={adminInputCls}
+                />
+              </FieldRow>
+
+              <FieldRow label="Confirm New Password">
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Confirm new admin password"
+                  className={adminInputCls}
+                />
+              </FieldRow>
+
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <button
+                  type="submit"
+                  disabled={savingPassword}
+                  className={adminBtnPrimary}
+                >
+                  {savingPassword ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <KeyRound size={13} />
+                  )}
+                  Update Admin Password
+                </button>
+
+                {customPwActive && (
+                  <button
+                    type="button"
+                    disabled={savingPassword}
+                    onClick={handleResetToEnv}
+                    className={adminBtnSecondary}
+                  >
+                    <RotateCcw size={13} />
+                    Reset to Env Password
+                  </button>
+                )}
+              </div>
+            </form>
           </div>
         )}
       </SectionCard>

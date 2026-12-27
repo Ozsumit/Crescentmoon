@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
+import { verifyAdminSessionToken } from "@/lib/admin-session";
 
-export function middleware(request) {
+export async function middleware(request) {
   const isAdmin = request.cookies.get("admin_token");
 
   if (request.nextUrl.pathname.startsWith("/abmin")) {
-    if (
-      process.env.ADMIN_PASSWORD &&
-      isAdmin?.value === process.env.ADMIN_PASSWORD
-    ) {
-      return NextResponse.next();
+    const secret = process.env.ADMIN_PASSWORD;
+    if (secret && isAdmin?.value) {
+      const ok = await verifyAdminSessionToken(isAdmin.value, secret);
+      if (ok) {
+        return NextResponse.next();
+      }
     }
     return NextResponse.rewrite(new URL("/login", request.url));
   }

@@ -413,6 +413,7 @@ export default function AdminShell({
               overview={initialOverview}
               sources={sources}
               onSave={handleSaveConfig}
+              onNotify={notify}
               isPending={isPending}
             />
           )}

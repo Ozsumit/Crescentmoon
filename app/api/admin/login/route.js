@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+import {
+  verifyAdminCredentials,
+  mintAdminCookieToken,
+} from "@/lib/admin-auth";
 
 export async function POST(request) {
   try {
@@ -13,15 +17,17 @@ export async function POST(request) {
       );
     }
 
-    if (!password || password !== expected) {
+    const valid = await verifyAdminCredentials(password);
+    if (!valid) {
       return NextResponse.json(
         { error: "Invalid admin password." },
         { status: 401 },
       );
     }
 
+    const sessionToken = await mintAdminCookieToken();
     const response = NextResponse.json({ success: true });
-    response.cookies.set("admin_token", expected, {
+    response.cookies.set("admin_token", sessionToken, {
       httpOnly: true,
       sameSite: "strict",
       secure: process.env.NODE_ENV === "production",
