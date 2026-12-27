@@ -17,8 +17,12 @@ import {
   Info,
 } from "lucide-react";
 
-const SpotlightCarousel = () => {
-  const [spotlights, setSpotlights] = useState([]);
+const SpotlightCarousel = ({ initialSpotlights = null }) => {
+  const hasInitial =
+    Array.isArray(initialSpotlights) && initialSpotlights.length > 0;
+  const [spotlights, setSpotlights] = useState(() =>
+    hasInitial ? initialSpotlights : [],
+  );
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
@@ -26,11 +30,12 @@ const SpotlightCarousel = () => {
   const [logos, setLogos] = useState({});
   const [isMounted, setIsMounted] = useState(false);
   const [showTrailer, setShowTrailer] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!hasInitial);
   const [isMobile, setIsMobile] = useState(false);
 
   const videoRef = useRef(null);
   const autoplayRef = useRef(null);
+  const fetchedDetailsRef = useRef(new Set());
 
   // --- SKELETON LOADER ---
   const SpotlightSkeleton = () => (
@@ -52,10 +57,16 @@ const SpotlightCarousel = () => {
   }, []);
 
   useEffect(() => {
+    if (hasInitial) {
+      setSpotlights(initialSpotlights);
+      setIsLoading(false);
+      return;
+    }
+
     const fetchSpotlights = async () => {
       setIsLoading(true);
       try {
-        const response = await fetch(`/api/tmdb/discover?mode=trending_week&page=1`);
+        const response = await fetch("/api/tmdb/discover?type=movie&page=1");
         const data = await response.json();
         const results = data.results?.slice(0, 10) || [];
         setSpotlights(results);
@@ -67,13 +78,18 @@ const SpotlightCarousel = () => {
     };
 
     fetchSpotlights();
-  }, []);
+  }, [hasInitial, initialSpotlights]);
 
   const fetchMediaDetails = async (id, mediaType) => {
+    const key = `${mediaType}-${id}`;
+    if (fetchedDetailsRef.current.has(key)) return;
+    fetchedDetailsRef.current.add(key);
+
     try {
       const res = await fetch(
-        `/api/tmdb/details?type=${mediaType}&id=${id}&kind=videos_logo`,
+        `/api/tmdb/details?type=${mediaType || "movie"}&id=${id}&kind=videos_logo`,
       );
+      if (!res.ok) return;
       const data = await res.json();
 
       if (data.trailerKey) {
@@ -240,12 +256,14 @@ const SpotlightCarousel = () => {
                 }`}
               >
                 <iframe
+                  key={`${trailerKey}-${isMuted}`}
                   className="absolute w-full h-[140%] -top-[20%] pointer-events-none scale-110"
                   src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=${
                     isMuted ? 1 : 0
-                  }&controls=0&modestbranding=1&loop=1&playlist=${trailerKey}&vq=hd1080&rel=0&playsinline=1`}
-                  allow="autoplay; encrypted-media"
-                  title="Trailer"
+                  }&controls=0&modestbranding=1&loop=1&playlist=${trailerKey}&vq=hd1080&rel=0&playsinline=1&enablejsapi=1`}
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  title={`${title} Trailer`}
+                  loading="eager"
                 />
               </div>
             )}
