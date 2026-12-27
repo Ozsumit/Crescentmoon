@@ -1,8 +1,11 @@
 "use server";
 
 import { sql } from "@/lib/db";
-import { createId } from "@paralleldrive/cuid2";
 import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/admin-auth";
+import { saveSiteConfig } from "@/lib/site-config";
+import { getMetricsSnapshot } from "@/lib/metrics";
+import { getTmdbApiKey } from "@/lib/tmdb";
 import {
   getVideoSources as libGetVideoSources,
   saveVideoSource as libSaveVideoSource,
@@ -11,12 +14,14 @@ import {
 
 const TIMEZONE = process.env.ANALYTICS_TIMEZONE || "Asia/Kathmandu";
 
-export async function getFeedback() {
+export async function getFeedback(limit = 100) {
   try {
+    const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 500);
     return await sql`
-      SELECT *
+      SELECT id, type, rating, message, email, "createdAt"
       FROM "Feedback"
       ORDER BY "createdAt" DESC
+      LIMIT ${safeLimit}
     `;
   } catch (error) {
     console.error("Error fetching feedback:", error);
@@ -30,6 +35,7 @@ export async function deleteFeedback(id) {
   }
 
   try {
+    await requireAdmin();
     await sql`
       DELETE FROM "Feedback"
       WHERE id = ${id}
@@ -39,7 +45,7 @@ export async function deleteFeedback(id) {
     return { success: true };
   } catch (error) {
     console.error("Error deleting feedback:", error);
-    return { success: false, error: "Could not execute deletion query." };
+    return { success: false, error: error.message || "Could not execute deletion query." };
   }
 }
 
@@ -54,6 +60,7 @@ export async function getVideoSources(type) {
 
 export async function saveVideoSource(data) {
   try {
+    await requireAdmin();
     if (!data || typeof data !== "object") {
       return { success: false, error: "Invalid database payload." };
     }
@@ -127,10 +134,46 @@ export async function deleteVideoSource(id) {
   }
 
   try {
+    await requireAdmin();
     await libDeleteVideoSource(id);
     return { success: true };
   } catch (error) {
     console.error("Error deleting video source:", error);
-    return { success: false, error: "Could not execute deletion query." };
+    return { success: false, error: error.message || "Could not execute deletion query." };
   }
+}
+
+export async function saveAdminConfig(nextConfig) {
+  try {
+    await requireAdmin();
+    if (!nextConfig || typeof nextConfig !== "object") {
+      return { success: false, error: "Invalid configuration payload." };
+    }
+    const saved = await saveSiteConfig(nextConfig);
+    return { success: true, config: saved };
+  } catch (error) {
+    console.error("Error saving site configuration:", error);
+    return {
+      success: false,
+      error: error.message || "Could not save site configuration.",
+    };
+  }
+}
+
+export async function getAdminOverview() {
+  let dbConnected = false;
+  try {
+    if (process.env.DATABASE_URL) {
+      await sql`SELECT 1`;
+      dbConnected = true;
+    }
+  } catch {
+    dbConnected = false;
+  }
+
+  return {
+    dbConnected,
+    tmdbConfigured: Boolean(getTmdbApiKey()),
+    metrics: getMetricsSnapshot(),
+  };
 }

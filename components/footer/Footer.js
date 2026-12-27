@@ -19,17 +19,14 @@ const Footer = () => {
   useEffect(() => {
     const fetchMovie = async () => {
       try {
-        const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-        if (!apiKey) return;
-
-        const resp = await fetch(
-          `https://api.themoviedb.org/3/movie/top_rated?api_key=${apiKey}&page=1`,
-        );
+        const resp = await fetch(`/api/tmdb/discover?mode=top_rated&page=1`);
 
         if (!resp.ok) throw new Error("Failed to fetch");
         const data = await resp.json();
-        const movies = data.results;
-        setMovieOfTheDay(movies[Math.floor(Math.random() * movies.length)]);
+        const movies = data.results || [];
+        if (movies.length > 0) {
+          setMovieOfTheDay(movies[Math.floor(Math.random() * movies.length)]);
+        }
       } catch (error) {
         console.error(error);
       }

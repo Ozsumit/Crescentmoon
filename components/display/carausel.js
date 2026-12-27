@@ -54,13 +54,8 @@ const SpotlightCarousel = () => {
   useEffect(() => {
     const fetchSpotlights = async () => {
       setIsLoading(true);
-      const API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-      if (!API_KEY) return;
-
-      const URL = `https://api.themoviedb.org/3/trending/all/week?api_key=${API_KEY}`;
-
       try {
-        const response = await fetch(URL);
+        const response = await fetch(`/api/tmdb/discover?mode=trending_week&page=1`);
         const data = await response.json();
         const results = data.results?.slice(0, 10) || [];
         setSpotlights(results);
@@ -75,30 +70,17 @@ const SpotlightCarousel = () => {
   }, []);
 
   const fetchMediaDetails = async (id, mediaType) => {
-    const API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-    if (!API_KEY) return;
-
-    const videoURL = `https://api.themoviedb.org/3/${mediaType}/${id}/videos?api_key=${API_KEY}`;
-    const imagesURL = `https://api.themoviedb.org/3/${mediaType}/${id}/images?api_key=${API_KEY}`;
-
     try {
-      const [videoRes, imagesRes] = await Promise.all([
-        fetch(videoURL).then((res) => res.json()),
-        fetch(imagesURL).then((res) => res.json()),
-      ]);
-
-      const trailer = videoRes.results?.find(
-        (video) => video.type === "Trailer" && video.site === "YouTube",
+      const res = await fetch(
+        `/api/tmdb/details?type=${mediaType}&id=${id}&kind=videos_logo`,
       );
-      if (trailer) {
-        setTrailers((prev) => ({ ...prev, [id]: trailer.key }));
-      }
+      const data = await res.json();
 
-      const logo =
-        imagesRes.logos?.find((img) => img.iso_639_1 === "en") ||
-        imagesRes.logos?.[0];
-      if (logo) {
-        setLogos((prev) => ({ ...prev, [id]: logo.file_path }));
+      if (data.trailerKey) {
+        setTrailers((prev) => ({ ...prev, [id]: data.trailerKey }));
+      }
+      if (data.logoPath) {
+        setLogos((prev) => ({ ...prev, [id]: data.logoPath }));
       }
     } catch (error) {
       console.error("Error fetching media details:", error);

@@ -1,23 +1,13 @@
 import MoviesClient from "./MoviesClient";
+import { getPopularMovies } from "@/lib/tmdb";
 
 async function getData() {
-  const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-
-  const resp = await fetch(
-    `https://api.themoviedb.org/3/movie/popular?api_key=${apiKey}&page=1`,
-    {
-      next: {
-        revalidate: 3600, // Cache for 1 hour
-      },
-    },
-  );
-
-  if (!resp.ok) {
-    throw new Error("Failed to fetch data");
+  try {
+    return await getPopularMovies(1);
+  } catch (error) {
+    console.error("Failed to fetch popular movies:", error.message);
+    return [];
   }
-
-  const data = await resp.json();
-  return data.results;
 }
 
 const Movies = async () => {

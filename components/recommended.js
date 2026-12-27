@@ -41,10 +41,10 @@ const RecommendedMovies = () => {
       if (stored.length > 0) {
         const lastWatched = stored[0];
         setSourceMovie(lastWatched.title || lastWatched.name);
-        url = `https://api.themoviedb.org/3/movie/${lastWatched.id}/recommendations?api_key=${TMDB_API_KEY}&language=en-US&page=1`;
+        url = `/api/tmdb/discover?mode=recommendations&type=movie&id=${lastWatched.id}&page=1`;
       } else {
         setSourceMovie(null);
-        url = `https://api.themoviedb.org/3/trending/movie/week?api_key=${TMDB_API_KEY}`;
+        url = `/api/tmdb/discover?type=movie&page=1`;
       }
 
       const res = await fetch(url);
@@ -52,11 +52,9 @@ const RecommendedMovies = () => {
 
       if (!data.results || data.results.length === 0) {
         setSourceMovie(null);
-        const fallbackRes = await fetch(
-          `https://api.themoviedb.org/3/movie/popular?api_key=${TMDB_API_KEY}`,
-        );
+        const fallbackRes = await fetch(`/api/tmdb/discover?type=movie&page=1`);
         const fallbackData = await fallbackRes.json();
-        setMovies(fallbackData.results.slice(0, 10));
+        setMovies((fallbackData.results || []).slice(0, 10));
       } else {
         setMovies(data.results.slice(0, 10));
       }

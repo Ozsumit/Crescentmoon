@@ -286,7 +286,7 @@ const QuickSearch = ({ open, onOpenChange }) => {
   // Fetch Trending on Mount
   useEffect(() => {
     if (open && trending.length === 0) {
-      fetch(`https://api.themoviedb.org/3/trending/all/day?api_key=${apiKey}`)
+      fetch(`/api/tmdb/discover?mode=trending_all&page=1`)
         .then((res) => res.json())
         .then((data) => {
           const filtered = (data.results || []).filter(
@@ -302,9 +302,7 @@ const QuickSearch = ({ open, onOpenChange }) => {
   const fetchOmniSearch = async (query) => {
     const fetchTMDB = async (q) => {
       const res = await fetch(
-        `https://api.themoviedb.org/3/search/multi?api_key=${apiKey}&language=en-US&query=${encodeURIComponent(
-          q,
-        )}&page=1`,
+        `/api/tmdb/search?q=${encodeURIComponent(q)}&page=1`,
       );
       return res.json();
     };

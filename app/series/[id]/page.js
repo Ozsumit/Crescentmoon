@@ -1,38 +1,8 @@
 import TvInfo from "@/components/info/TvInfo";
-import { cache } from "react";
+import { getTvDetails } from "@/lib/tmdb";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://cmoon.sumit.info.np";
-
-export const getData = cache(async (id) => {
-  const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-
-  if (!apiKey) {
-    throw new Error("TMDB API Key is not configured.");
-  }
-
-  const url = `https://api.themoviedb.org/3/tv/${id}?api_key=${apiKey}&append_to_response=credits,videos,recommendations,reviews`;
-
-  try {
-    const res = await fetch(url, {
-      next: {
-        revalidate: 3600, // Cache for 1 hour
-      },
-    });
-
-    if (!res.ok) {
-      throw new Error(`Failed to Fetch data: HTTP ${res.status}`);
-    }
-
-    const data = await res.json();
-    const genreArr = data.genres?.map((element) => element.name) || [];
-
-    return { data, genreArr, id };
-  } catch (error) {
-    console.error("Network Fetch Exception:", error.message);
-    throw error;
-  }
-});
 
 /**
  * ✅ Dynamic SEO Metadata
@@ -43,7 +13,7 @@ export async function generateMetadata({ params }) {
   const { id } = resolvedParams;
 
   try {
-    const { data, genreArr } = await getData(id);
+    const { data, genreArr } = await getTvDetails(id);
 
     const title = `${data.name} (${data.first_air_date?.slice(
       0,
@@ -158,7 +128,7 @@ const TvDetail = async ({ params }) => {
   const resolvedParams = await params;
   const { id } = resolvedParams;
 
-  const { data, genreArr } = await getData(id);
+  const { data, genreArr } = await getTvDetails(id);
 
   const jsonLd = generateTvSchema(data, id);
 

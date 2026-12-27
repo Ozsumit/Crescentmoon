@@ -272,7 +272,7 @@ const EpisodeInfo = ({
     if (seasonNumber === selectedSeason.season_number) return;
     try {
       const res = await fetch(
-        `https://api.themoviedb.org/3/tv/${seriesId}/season/${seasonNumber}?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}`,
+        `/api/tmdb/details?type=tv&id=${seriesId}&kind=season&season=${seasonNumber}`,
       );
       const data = await res.json();
       setSelectedSeason(data); // Browsing context updated, active video unchanged.

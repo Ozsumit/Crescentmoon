@@ -175,15 +175,13 @@ const HomeDisplay = ({ initialData = [] }) => {
         setLoading((prev) => ({ ...prev, [type]: true }));
         setError(null);
 
-        let url = "";
-        if (genreString || providerString) {
-          url = `https://api.themoviedb.org/3/discover/${baseUrl}?api_key=${apiKey}&page=${page}&language=en-US&sort_by=popularity.desc&include_adult=false&include_video=false`;
-          if (genreString) url += `&with_genres=${genreString}`;
-          if (providerString)
-            url += `&with_watch_providers=${providerString}&watch_region=US`;
-        } else {
-          url = `https://api.themoviedb.org/3/trending/${baseUrl}/day?api_key=${apiKey}&page=${page}&language=en-US`;
-        }
+        const params = new URLSearchParams({
+          type: baseUrl,
+          page: String(page),
+        });
+        if (genreString) params.set("genres", genreString);
+        if (providerString) params.set("providers", providerString);
+        const url = `/api/tmdb/discover?${params.toString()}`;
 
         const response = await fetch(url, { signal: controller.signal });
         if (!response.ok) {

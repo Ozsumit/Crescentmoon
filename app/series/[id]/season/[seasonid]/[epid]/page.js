@@ -1,60 +1,11 @@
 import EpisodeInfo from "@/components/info/EpisodeInfo";
 import { getVideoSources } from "@/lib/video-sources";
-import { cache } from "react";
+import { getEpisodeBundle } from "@/lib/tmdb";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://cmoon.sumit.info.np";
 
-/**
- * ✅ Fetch Episode Data
- */
-export const fetchEpisodeData = cache(async (id, seasonid, epid) => {
-  const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-
-  if (!id || !seasonid || !epid) {
-    throw new Error("Missing required parameters");
-  }
-
-  const [seriesResp, seasonResp, episodeResp, recsResp] = await Promise.all([
-    fetch(`https://api.themoviedb.org/3/tv/${id}?api_key=${apiKey}`, {
-      next: { revalidate: 3600 },
-    }),
-
-    fetch(
-      `https://api.themoviedb.org/3/tv/${id}/season/${seasonid}?api_key=${apiKey}`,
-      {
-        next: { revalidate: 3600 },
-      },
-    ),
-
-    fetch(
-      `https://api.themoviedb.org/3/tv/${id}/season/${seasonid}/episode/${epid}?api_key=${apiKey}&append_to_response=credits,videos`,
-      {
-        next: { revalidate: 3600 },
-      },
-    ),
-
-    fetch(
-      `https://api.themoviedb.org/3/tv/${id}/recommendations?api_key=${apiKey}`,
-      {
-        next: { revalidate: 3600 },
-      },
-    ),
-  ]);
-
-  if (!seriesResp.ok || !seasonResp.ok || !episodeResp.ok) {
-    throw new Error("Failed to fetch data");
-  }
-
-  const [seriesData, seasonData, episodeData, recsData] = await Promise.all([
-    seriesResp.json(),
-    seasonResp.json(),
-    episodeResp.json(),
-    recsResp.ok ? recsResp.json() : { results: [] },
-  ]);
-
-  return { seriesData, seasonData, episodeData, recommendations: recsData.results || [] };
-});
+export const fetchEpisodeData = getEpisodeBundle;
 
 /**
  * ✅ Dynamic SEO Metadata

@@ -33,23 +33,18 @@ const MoreLikeThisCard = memo(
     );
 
     useEffect(() => {
-      if (!isActive || !API_KEY || hasFetchedTrailer.current) return;
+      if (!isActive || hasFetchedTrailer.current) return;
       hasFetchedTrailer.current = true;
       const controller = new AbortController();
 
       const fetchTrailer = async () => {
         try {
           const res = await fetch(
-            `https://api.themoviedb.org/3/${type}/${item.id}/videos?api_key=${API_KEY}`,
+            `/api/tmdb/details?type=${type}&id=${item.id}&kind=videos`,
             { signal: controller.signal },
           );
           const data = await res.json();
-          const trailer = data.results?.find(
-            (vid) =>
-              vid.site === "YouTube" &&
-              (vid.type === "Trailer" || vid.type === "Teaser"),
-          );
-          if (trailer) setTrailerKey(trailer.key);
+          if (data.trailerKey) setTrailerKey(data.trailerKey);
         } catch (err) {
           if (err.name !== "AbortError")
             console.error("Error fetching trailer", err);
@@ -255,11 +250,11 @@ const MovieModalComponent = ({
 
   const fetchEpisodes = useCallback(
     async (seasonNum, signal) => {
-      if (!API_KEY || !movie?.id) return;
+      if (!movie?.id) return;
       setIsLoadingEpisodes(true);
       try {
         const res = await fetch(
-          `https://api.themoviedb.org/3/tv/${movie.id}/season/${seasonNum}?api_key=${API_KEY}`,
+          `/api/tmdb/details?type=tv&id=${movie.id}&kind=season&season=${seasonNum}`,
           { signal },
         );
         const data = await res.json();
@@ -275,41 +270,27 @@ const MovieModalComponent = ({
   );
 
   useEffect(() => {
-    if (!API_KEY || !movie?.id) return;
+    if (!movie?.id) return;
     const controller = new AbortController();
     const type = isTV ? "tv" : "movie";
 
     const fetchAllData = async () => {
       try {
-        const fetchOpts = { signal: controller.signal };
-        const similarPromise = fetch(
-          `https://api.themoviedb.org/3/${type}/${movie.id}/similar?api_key=${API_KEY}&language=en-US&page=1`,
-          fetchOpts,
-        ).then((res) => res.json());
-        const videoPromise = fetch(
-          `https://api.themoviedb.org/3/${type}/${movie.id}/videos?api_key=${API_KEY}`,
-          fetchOpts,
-        ).then((res) => res.json());
+        if (isTV) setIsLoadingTV(true);
+        const kind = isTV ? "tv_meta" : "movie_meta";
+        const res = await fetch(
+          `/api/tmdb/details?type=${type}&id=${movie.id}&kind=${kind}`,
+          { signal: controller.signal },
+        );
+        const payload = await res.json();
 
-        let tvDetailsPromise = Promise.resolve(null);
-        if (isTV) {
-          setIsLoadingTV(true);
-          tvDetailsPromise = fetch(
-            `https://api.themoviedb.org/3/tv/${movie.id}?api_key=${API_KEY}`,
-            fetchOpts,
-          ).then((res) => res.json());
-        }
-
-        const [similarData, videoData, tvData] = await Promise.all([
-          similarPromise,
-          videoPromise,
-          tvDetailsPromise,
-        ]);
-
-        const trailer = videoData.results?.find(
+        const trailer = (payload.videos || []).find(
           (vid) => vid.site === "YouTube" && vid.type === "Trailer",
         );
         if (trailer) setHeroTrailer(trailer.key);
+
+        const similarData = { results: payload.similar || [] };
+        const tvData = payload.tv || null;
 
         if (similarData?.results) {
           let validSimilar = similarData.results.filter(

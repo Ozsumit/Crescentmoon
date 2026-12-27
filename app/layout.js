@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import ThemeWrapper from "@/components/themewrappr";
 import Footer from "@/components/footer/Footer";
 import CookieConsent from "@/components/cookies";
+import { getSiteConfig } from "@/lib/site-config";
 // import SplashScreen from "@/components/ui/SplashScreen";
 // import LiteModeBanner from "@/components/litemodebanner";
 
@@ -14,16 +15,24 @@ const PopupDeveloperFeedback = dynamic(() =>
 
 const BASE_URL = "https://cmoon.sumit.info.np";
 
-export const metadata = {
-  metadataBase: new URL(BASE_URL),
+export async function generateMetadata() {
+  const siteConfig = await getSiteConfig();
+  const siteName = siteConfig?.general?.shortName || "Cmoon";
+  const fullTitle = `${siteName} - Watch Movies & TV Shows Online`;
+  const description =
+    siteConfig?.general?.siteDescription ||
+    "Stream movies and TV shows online in HD quality on Cmoon. Fast, responsive and entertainment-focused streaming platform.";
+  const titleTemplate = siteConfig?.general?.seoTitleTemplate || `%s | ${siteName}`;
 
-  title: {
-    default: "Cmoon - Watch Movies & TV Shows Online",
-    template: "%s | Cmoon",
-  },
+  return {
+    metadataBase: new URL(BASE_URL),
 
-  description:
-    "Stream movies and TV shows online in HD quality on Cmoon. Fast, responsive and entertainment-focused streaming platform.",
+    title: {
+      default: fullTitle,
+      template: titleTemplate,
+    },
+
+    description,
 
   keywords: [
     "Cmoon",
@@ -111,9 +120,16 @@ export const metadata = {
       "msvalidate.01": "C94A436E9262EFD0C59B769DBCBF17F7",
     },
   },
-};
+  };
+}
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const siteConfig = await getSiteConfig();
+  const announcementEnabled = siteConfig?.general?.announcementEnabled;
+  const announcementText = siteConfig?.general?.announcementText;
+  const announcementLink = siteConfig?.general?.announcementLink;
+  const enableFeedback = siteConfig?.general?.featureFlags?.enableFeedback !== false;
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -198,20 +214,29 @@ export default function RootLayout({ children }) {
 
       <body className="bg-slate-950 text-white antialiased">
         <ThemeWrapper>
+          {announcementEnabled && announcementText && (
+            <div className="w-full bg-indigo-600/90 text-white text-xs sm:text-sm font-medium py-2 px-4 text-center z-50 relative">
+              {announcementLink ? (
+                <a
+                  href={announcementLink}
+                  className="underline underline-offset-2 hover:opacity-90"
+                >
+                  {announcementText}
+                </a>
+              ) : (
+                <span>{announcementText}</span>
+              )}
+            </div>
+          )}
           {/* <SplashScreen /> */}
           <Header />
           {/* <LiteModeBanner /> */}
 
           <main>{children}</main>
-          {/* <CookieConsent />
-          <PopupDeveloperFeedback />
-          <main>{children}</main> */}
           <CookieConsent />
-          <PopupDeveloperFeedback />
+          {enableFeedback && <PopupDeveloperFeedback />}
 
           <Footer />
-          {/* </ThemeWrapper> */}
-          {/* <Footer /> */}
         </ThemeWrapper>
       </body>
     </html>

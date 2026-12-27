@@ -12,15 +12,11 @@ const TopTen = () => {
 
   useEffect(() => {
     const fetchTopTen = async () => {
-      const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
       try {
-        const res = await fetch(
-          `https://api.themoviedb.org/3/trending/all/day?api_key=${apiKey}`,
-        );
+        const res = await fetch(`/api/tmdb/discover?mode=trending_all&page=1`);
         if (!res.ok) throw new Error("API response error");
         const data = await res.json();
-        // Slice top 10 items
-        setTrending(data.results.slice(0, 5));
+        setTrending((data.results || []).slice(0, 5));
       } catch (err) {
         console.warn("Falling back to mock data:", err);
         setTrending(

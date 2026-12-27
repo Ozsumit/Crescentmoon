@@ -39,9 +39,7 @@ const SearchPageContent = () => {
     setError(null); // Clear previous errors
 
     try {
-      const url = `https://api.themoviedb.org/3/search/multi?api_key=${apiKey}&language=en-US&query=${encodeURIComponent(
-        query,
-      )}&page=1`;
+      const url = `/api/tmdb/search?q=${encodeURIComponent(query)}&page=1`;
       const response = await fetch(url);
 
       if (!response.ok) {
@@ -51,18 +49,7 @@ const SearchPageContent = () => {
       }
       const resultData = await response.json();
 
-      const filteredAndSorted = (resultData.results || [])
-        .filter(
-          (item) => item.media_type === "movie" || item.media_type === "tv",
-        )
-        .sort((a, b) => b.popularity - a.popularity)
-        .map((item) => ({
-          ...item,
-          title: item.title || item.name,
-          release_date: item.release_date || item.first_air_date,
-        }));
-
-      setData(filteredAndSorted);
+      setData(resultData.results || []);
     } catch (err) {
       setError(err.message);
       setData([]); // Clear data on error

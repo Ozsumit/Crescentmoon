@@ -4,9 +4,18 @@ export function middleware(request) {
   const isAdmin = request.cookies.get("admin_token");
 
   if (request.nextUrl.pathname.startsWith("/abmin")) {
-    if (isAdmin?.value === process.env.ADMIN_PASSWORD) {
+    if (
+      process.env.ADMIN_PASSWORD &&
+      isAdmin?.value === process.env.ADMIN_PASSWORD
+    ) {
       return NextResponse.next();
     }
     return NextResponse.rewrite(new URL("/login", request.url));
   }
+
+  return NextResponse.next();
 }
+
+export const config = {
+  matcher: ["/abmin/:path*"],
+};

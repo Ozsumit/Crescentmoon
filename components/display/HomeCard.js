@@ -129,23 +129,18 @@ export const MoreLikeThisCard = memo(
     const type = item.media_type || (item.first_air_date ? "tv" : "movie");
 
     useEffect(() => {
-      if (!isActive || !API_KEY || hasFetchedTrailer.current) return;
+      if (!isActive || hasFetchedTrailer.current) return;
       hasFetchedTrailer.current = true;
       const controller = new AbortController();
 
       const fetchTrailer = async () => {
         try {
           const res = await fetch(
-            `https://api.themoviedb.org/3/${type}/${item.id}/videos?api_key=${API_KEY}`,
+            `/api/tmdb/details?type=${type}&id=${item.id}&kind=videos`,
             { signal: controller.signal },
           );
           const data = await res.json();
-          const trailer = data.results?.find(
-            (vid) =>
-              vid.site === "YouTube" &&
-              (vid.type === "Trailer" || vid.type === "Teaser"),
-          );
-          if (trailer) setTrailerKey(trailer.key);
+          if (data.trailerKey) setTrailerKey(data.trailerKey);
         } catch (err) {
           if (err.name !== "AbortError") console.error(err);
         }

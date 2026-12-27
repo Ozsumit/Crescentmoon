@@ -1,34 +1,15 @@
-import SpotlightCarousel from "@/components/display/carausel";
 import HomeDisplay from "@/components/display/HomeDisplay";
-import HomeFilter from "@/components/filter/HomeFilter";
-import SearchBar from "@/components/searchbar/SearchBar";
-import Title from "@/components/title/Title";
+import { getTrendingAll } from "@/lib/tmdb";
 
 export async function getData(pageid) {
-  const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-  if (pageid < 1) {
-    pageid = 1;
-  }
-  const res = await fetch(
-    // `https://api.themoviedb.org/3/movie/popular?api_key=${apiKey}&language=en-US&page=${pageid}`
-    `https://api.themoviedb.org/3/trending/all/day?api_key=${apiKey}&page=${pageid}`,
-    {
-      next: {
-        revalidate: 3600, // Cache for 1 hour
-      },
-    }
-  );
-  let result = await res.json();
-  let data = result.results;
-
-  if (!res.ok) {
-    throw new Error("Failed to Fetch data");
-  }
-  return { data, pageid };
+  const safePage = Math.max(Number(pageid) || 1, 1);
+  const data = await getTrendingAll("day", safePage);
+  return { data: data || [], pageid: safePage };
 }
 
 const AllTrending = async ({ params }) => {
-  let { data, pageid } = await getData(params.pageid);
+  const resolvedParams = await params;
+  const { data, pageid } = await getData(resolvedParams.pageid);
   return (
     <div className=" h pt-8">
       {/* <Title /> */}

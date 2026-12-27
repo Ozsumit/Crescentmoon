@@ -1,0 +1,106 @@
+import { NextResponse } from "next/server";
+import {
+  discoverMedia,
+  getTrendingAll,
+  getTopRatedMovies,
+  tmdbFetch,
+} from "@/lib/tmdb";
+
+export async function GET(request) {
+  const { searchParams } = new URL(request.url);
+  const mode = searchParams.get("mode") || "discover";
+  const type = searchParams.get("type") === "tv" ? "tv" : "movie";
+  const page = Math.max(1, Math.min(500, Number(searchParams.get("page")) || 1));
+  const genres = (searchParams.get("genres") || "").replace(/[^0-9,]/g, "");
+  const providers = (searchParams.get("providers") || "").replace(/[^0-9|,]/g, "");
+  const id = (searchParams.get("id") || "").replace(/[^0-9]/g, "");
+
+  try {
+    if (mode === "trending_all") {
+      const results = await getTrendingAll("day", page);
+      return NextResponse.json(
+        { results, total_pages: 10 },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800",
+          },
+        },
+      );
+    }
+
+    if (mode === "trending_week") {
+      const results = await getTrendingAll("week", page);
+      return NextResponse.json(
+        { results, total_pages: 10 },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600",
+          },
+        },
+      );
+    }
+
+    if (mode === "top_rated") {
+      const results = await getTopRatedMovies(page);
+      return NextResponse.json(
+        { results, total_pages: 10 },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=86400",
+          },
+        },
+      );
+    }
+
+    if (mode === "recommendations" && id) {
+      const data = await tmdbFetch(`/${type}/${id}/recommendations`, { page }, 3600);
+      return NextResponse.json(
+        { results: data.results || [], total_pages: data.total_pages || 1 },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=7200",
+          },
+        },
+      );
+    }
+
+    const data = await discoverMedia({
+      mediaType: type,
+      page,
+      genres,
+      providers,
+    });
+
+    const results = (data.results || []).map((item) => ({
+      id: item.id,
+      media_type: type,
+      title: type === "movie" ? item.title : item.name,
+      name: item.name || item.title,
+      poster_path: item.poster_path,
+      backdrop_path: item.backdrop_path,
+      release_date: type === "movie" ? item.release_date : item.first_air_date,
+      first_air_date: item.first_air_date || item.release_date,
+      vote_average: item.vote_average,
+      popularity: item.popularity,
+      overview: item.overview,
+    }));
+
+    return NextResponse.json(
+      {
+        results,
+        total_pages: Math.min(data.total_pages || 1, 500),
+      },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800",
+        },
+      },
+    );
+  } catch (error) {
+    console.error("/api/tmdb/discover error:", error.message);
+    return NextResponse.json(
+      { error: "Unable to load content." },
+      { status: 502 },
+    );
+  }
+}

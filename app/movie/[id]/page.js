@@ -1,37 +1,9 @@
 import MovieInfo from "@/components/info/MovieInfo";
 import { getVideoSources } from "@/lib/video-sources";
-import { cache } from "react";
+import { getMovieDetails } from "@/lib/tmdb";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://cmoon.sumit.info.np";
-
-export const getData = cache(async (id) => {
-  const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-
-  if (!apiKey) {
-    console.error("TMDB API Key is missing. Check your environment variables.");
-    throw new Error("TMDB API Key is not configured.");
-  }
-
-  const url = `https://api.themoviedb.org/3/movie/${id}?api_key=${apiKey}&append_to_response=credits,videos,recommendations,reviews`;
-
-  const res = await fetch(url, {
-    next: {
-      revalidate: 1800, // Cache for 30 minutes
-    },
-  });
-
-  if (!res.ok) {
-    // Log the actual error status to help with debugging
-    console.error(`TMDB API returned status ${res.status} for ID: ${id}`);
-    throw new Error(`Failed to fetch movie data: ${res.statusText}`);
-  }
-
-  const data = await res.json();
-  const genreArr = data?.genres?.map((genre) => genre.name) || [];
-
-  return { data, genreArr, id };
-});
 
 /**
  * ✅ Dynamic SEO Metadata
@@ -42,7 +14,7 @@ export async function generateMetadata({ params }) {
   const { id } = resolvedParams;
 
   try {
-    const { data, genreArr } = await getData(id);
+    const { data, genreArr } = await getMovieDetails(id);
 
     const title = `${data.title} (${data.release_date?.slice(0, 4)}) - | Cmoon`;
 
@@ -143,7 +115,7 @@ const MovieDetail = async ({ params }) => {
   const { id } = resolvedParams;
 
   const [{ data, genreArr }, videoSources] = await Promise.all([
-    getData(id),
+    getMovieDetails(id),
     getVideoSources("movie"),
   ]);
 

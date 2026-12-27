@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { motion, MotionConfig } from "framer-motion";
 import useSettingsStore from "@/components/settings-store";
 import { SITE_THEMES } from "@/lib/themes";
 
@@ -194,7 +194,7 @@ export default function ThemeWrapper({ children }) {
         }
       `}</style>
 
-      {children}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
     </div>
   );
 }

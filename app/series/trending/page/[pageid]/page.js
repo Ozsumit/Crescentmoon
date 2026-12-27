@@ -1,32 +1,16 @@
 import TvDisplay from "@/components/display/TvDisplay";
-import HomeFilter from "@/components/filter/HomeFilter";
-import SearchBar from "@/components/searchbar/SearchBar";
 import TvTitle from "@/components/title/TvTitle";
+import { getTrendingMedia } from "@/lib/tmdb";
 
 export async function getData(pageid) {
-  const apiKey =process.env.NEXT_PUBLIC_TMDB_API_KEY;
-  if (pageid < 1) {
-    pageid = 1;
-  }
-  const res = await fetch(
-    `https://api.themoviedb.org/3/trending/tv/day?api_key=${apiKey}&page=${pageid}`,
-    {
-      next: {
-        revalidate: 3600, // Cache for 1 hour
-      },
-    }
-  );
-  let result = await res.json();
-  let data = result.results;
-
-  if (!res.ok) {
-    throw new Error("Failed to Fetch data");
-  }
-  return { data, pageid };
+  const safePage = Math.max(Number(pageid) || 1, 1);
+  const result = await getTrendingMedia("tv", "day", safePage);
+  return { data: result?.results || [], pageid: safePage };
 }
 
 const TrendingPage = async ({ params }) => {
-  let { data, pageid } = await getData(params.pageid);
+  const resolvedParams = await params;
+  const { data, pageid } = await getData(resolvedParams.pageid);
   return (
     <div className=" h-auto">
       <TvTitle />

@@ -1,4 +1,5 @@
 import SeasonInfo from "@/components/info/SeasonDetails";
+import { getSeasonDetails } from "@/lib/tmdb";
 import React, { Suspense } from "react";
 
 const BASE_URL =
@@ -12,23 +13,7 @@ async function getData(id, seasonid) {
     throw new Error("Missing required parameters in API call");
   }
 
-  const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-
-  const resp = await fetch(
-    `https://api.themoviedb.org/3/tv/${id}/season/${seasonid}?api_key=${apiKey}&append_to_response=credits,videos`,
-    {
-      next: {
-        revalidate: 3600,
-      },
-    },
-  );
-
-  if (!resp.ok) {
-    throw new Error(`Failed to fetch data: ${resp.status}`);
-  }
-
-  const data = await resp.json();
-
+  const data = await getSeasonDetails(id, seasonid);
   return { data };
 }
 

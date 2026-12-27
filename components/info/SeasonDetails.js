@@ -163,21 +163,13 @@ const SeasonInfo = (props) => {
 
     const fetchData = async () => {
       try {
-        const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-        const [castRes, revRes] = await Promise.all([
-          fetch(
-            `https://api.themoviedb.org/3/tv/${seriesId}/season/${SeasonInfos.season_number}/credits?api_key=${apiKey}`
-          ),
-          fetch(
-            `https://api.themoviedb.org/3/tv/${seriesId}/reviews?api_key=${apiKey}`
-          ),
-        ]);
+        const res = await fetch(
+          `/api/tmdb/details?type=tv&id=${seriesId}&kind=season_extras&season=${SeasonInfos.season_number}`,
+        );
+        const data = await res.json();
 
-        const castData = await castRes.json();
-        const revData = await revRes.json();
-
-        setCastInfo(castData.cast?.slice(0, 10) || []);
-        setReviews(revData.results || []);
+        setCastInfo((data.cast || []).slice(0, 10));
+        setReviews(data.reviews || []);
       } catch (error) {
         console.error("Error fetching data:", error);
       }
