@@ -30,6 +30,7 @@ const useSettingsStore = create(
       adminDefaultTvServer: "server 1",
       cachedMovieSources: [],
       cachedTvSources: [],
+      cachedSiteConfig: null,
       lastDbSyncAt: null,
 
       confirmRemove: true,
@@ -140,6 +141,7 @@ const useSettingsStore = create(
           set({
             cachedMovieSources: data.movieSources || [],
             cachedTvSources: data.tvSources || [],
+            cachedSiteConfig: data.siteConfig || currentState.cachedSiteConfig,
             adminDefaultMovieServer: adminMovie,
             adminDefaultTvServer: adminTv,
             defaultMovieServer: nextMovie,

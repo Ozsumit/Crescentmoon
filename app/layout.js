@@ -1,13 +1,15 @@
 import "./globals.css";
 import Script from "next/script"; // <--- Make sure this line is here!
-import dynamic from "next/dynamic";
+import nextDynamic from "next/dynamic";
 import ThemeWrapper from "@/components/themewrappr";
 import PublicChrome from "@/components/PublicChrome";
 import { getSiteConfig } from "@/lib/site-config";
+
+export const dynamic = "force-dynamic";
 // import SplashScreen from "@/components/ui/SplashScreen";
 // import LiteModeBanner from "@/components/litemodebanner";
 
-const PopupDeveloperFeedback = dynamic(() =>
+const PopupDeveloperFeedback = nextDynamic(() =>
   import("@/components/feedback").then((mod) => mod.PopupDeveloperFeedback),
 );
 

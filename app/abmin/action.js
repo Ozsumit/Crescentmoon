@@ -24,7 +24,7 @@ import {
   recordAdminActivity,
 } from "@/lib/activity-log";
 import { syncSnapshotToKv } from "@/lib/kv-sync";
-import { getKvNamespace } from "@/lib/kv-cache";
+import { getKvNamespace, clearIsolateSnapshotCache } from "@/lib/kv-cache";
 
 export async function getFeedback(limit = 100) {
   await requireAdmin();
@@ -547,6 +547,7 @@ export async function deleteBlobMedia(url) {
 export async function invalidateSystemCaches(target = "all") {
   try {
     await requireAdmin();
+    clearIsolateSnapshotCache();
     await syncSnapshotToKv();
     if (target === "site-config" || target === "all") {
       revalidateTag("site-config");

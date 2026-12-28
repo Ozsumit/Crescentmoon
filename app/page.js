@@ -9,6 +9,8 @@ import HomepageClientShell from "@/components/display/HomepageClientShell";
 import { getTrendingAll, getTopRatedMovies, tmdbFetch } from "@/lib/tmdb";
 import { getSiteConfig } from "@/lib/site-config";
 
+export const dynamic = "force-dynamic";
+
 function applyContentOverrides(items, overrides = {}, hiddenIds = new Set()) {
   return (items || [])
     .filter((item) => {

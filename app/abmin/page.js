@@ -4,7 +4,7 @@ import {
   getAdminOverview,
   getActivityLogs,
 } from "./action";
-import { getSiteConfig } from "@/lib/site-config";
+import { fetchSiteConfigDirectlyFromNeon } from "@/lib/site-config";
 import AdminShell from "./AdminShell";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export default async function AdminPage() {
     initialOverview,
     initialLogs,
   ] = await Promise.all([
-    getSiteConfig(),
+    fetchSiteConfigDirectlyFromNeon(),
     getVideoSources(),
     getFeedback(100),
     getAdminOverview(),

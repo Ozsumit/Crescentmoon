@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getSiteConfig } from "@/lib/site-config";
 import { getVideoSources } from "@/lib/video-sources";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const force = searchParams.get("force") === "1";
@@ -30,6 +32,12 @@ export async function GET(request) {
         browseMode: siteConfig?.homepage?.browseMode || "pagination",
         allowBrowseModeSwitch:
           siteConfig?.homepage?.allowBrowseModeSwitch !== false,
+      },
+      siteConfig: {
+        general: siteConfig?.general,
+        visual: siteConfig?.visual,
+        homepage: siteConfig?.homepage,
+        player: siteConfig?.player,
       },
       syncedAt: new Date().toISOString(),
     };

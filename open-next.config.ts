@@ -1,6 +1,7 @@
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
-import kvIncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/kv-incremental-cache";
 
-export default defineCloudflareConfig({
-  incrementalCache: kvIncrementalCache,
-});
+// Keep incrementalCache disabled so Next.js/TMDB fetches do not consume
+// Workers KV daily put limits (1,000/day on free tier).
+// Public config & video sources are cached via a single KV snapshot key
+// (written only on admin Save) + isolate memory + client localStorage.
+export default defineCloudflareConfig({});

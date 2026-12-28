@@ -29,6 +29,7 @@ import {
   getActivityLogs,
 } from "./action";
 import { ToastBanner, adminBtnPrimary, adminBtnSecondary } from "@/components/admin/ui";
+import useSettingsStore from "@/components/settings-store";
 import OverviewSection from "@/components/admin/OverviewSection";
 
 const TabFallback = () => (
@@ -139,6 +140,7 @@ export default function AdminShell({
         if (res.success) {
           setConfig(res.config);
           setSavedConfig(res.config);
+          useSettingsStore.getState().syncWithDatabase(true).catch(() => {});
           notify("Changes saved and cache invalidated.");
           refreshRecentLogs();
         } else {
@@ -154,6 +156,7 @@ export default function AdminShell({
       startTransition(async () => {
         const res = await invalidateSystemCaches(target);
         if (res.success) {
+          useSettingsStore.getState().syncWithDatabase(true).catch(() => {});
           notify(`Purged cache: ${target}`);
           refreshRecentLogs();
         } else {
@@ -393,6 +396,7 @@ export default function AdminShell({
               sources={sources}
               setSources={(next) => {
                 setSources(next);
+                useSettingsStore.getState().syncWithDatabase(true).catch(() => {});
                 refreshRecentLogs();
               }}
               onNotify={notify}
