@@ -38,6 +38,7 @@ export async function GET(request) {
         visual: siteConfig?.visual,
         homepage: siteConfig?.homepage,
         player: siteConfig?.player,
+        downloads: siteConfig?.downloads,
       },
       syncedAt: new Date().toISOString(),
     };

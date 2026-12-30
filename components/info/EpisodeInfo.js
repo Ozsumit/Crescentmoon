@@ -26,6 +26,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import useSettingsStore from "@/components/settings-store";
 import { TV_SERVERS as DEFAULT_TV_SOURCES } from "@/lib/config";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
+import { DEFAULT_SITE_CONFIG, buildDownloadUrl } from "@/lib/config-schema";
 
 // --- CONSTANTS & HELPERS ---
 
@@ -73,10 +74,21 @@ const EpisodeInfo = ({
     tvServerUserSet,
     adminDefaultTvServer,
     cachedTvSources,
+    cachedSiteConfig,
     syncWithDatabase,
     setDefaultTvServer,
     showAdNotice,
   } = useSettingsStore();
+
+  const downloadConfig = useMemo(
+    () => ({
+      ...DEFAULT_SITE_CONFIG.downloads,
+      ...(cachedSiteConfig?.downloads || {}),
+    }),
+    [cachedSiteConfig],
+  );
+  const canDownloadTv =
+    downloadConfig.enabled !== false && downloadConfig.tvEnabled !== false;
 
   // Memoize sources to prevent unnecessary re-runs of the initialization effect
   const sources = useMemo(() => {
@@ -447,13 +459,28 @@ const EpisodeInfo = ({
                 >
                   <Share2 size={20} />
                 </button>
-                <button
-                  onClick={() => setShowDownloadPopup(true)}
-                  className="w-12 h-12 flex items-center justify-center rounded-xl transition-all active:scale-95 shadow-lg border border-primary text-foreground hover:bg-primary/5"
-                  title="Download Episode"
-                >
-                  <Download size={20} />
-                </button>
+                {canDownloadTv && (
+                  <button
+                    onClick={() => {
+                      if (downloadConfig.openInNewTab && selectedEpisode) {
+                        const url =
+                          buildDownloadUrl(downloadConfig.tvUrlTemplate, {
+                            id: seriesId,
+                            season: selectedEpisode.season_number,
+                            episode: selectedEpisode.episode_number,
+                          }) ||
+                          `https://vidvault.to/tv/${seriesId}/${selectedEpisode.season_number}/${selectedEpisode.episode_number}`;
+                        window.open(url, "_blank", "noopener,noreferrer");
+                      } else {
+                        setShowDownloadPopup(true);
+                      }
+                    }}
+                    className="w-12 h-12 flex items-center justify-center rounded-xl transition-all active:scale-95 shadow-lg border border-primary text-foreground hover:bg-primary/5"
+                    title="Download Episode"
+                  >
+                    <Download size={20} />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -944,12 +971,15 @@ const EpisodeInfo = ({
                   </div>
                   <div className="min-w-0">
                     <h3 className="font-bold text-sm text-foreground uppercase tracking-wider truncate">
-                      Download Options
+                      {downloadConfig.modalTitle || "Download Options"}
                     </h3>
                     <p className="text-[10px] text-muted-foreground font-light truncate">
-                      S{selectedEpisode?.season_number} E
-                      {selectedEpisode?.episode_number} — Access direct lines
-                      via VidVault
+                      {downloadConfig.modalNotice ||
+                        `S${selectedEpisode?.season_number} E${selectedEpisode?.episode_number} — Access direct lines${
+                          downloadConfig.providerName
+                            ? ` via ${downloadConfig.providerName}`
+                            : ""
+                        }`}
                     </p>
                   </div>
                 </div>
@@ -967,7 +997,14 @@ const EpisodeInfo = ({
               <div className="flex-1 bg-background relative">
                 {selectedEpisode && (
                   <iframe
-                    src={`https://vidvault.to/tv/${seriesId}/${selectedEpisode.season_number}/${selectedEpisode.episode_number}`}
+                    src={
+                      buildDownloadUrl(downloadConfig.tvUrlTemplate, {
+                        id: seriesId,
+                        season: selectedEpisode.season_number,
+                        episode: selectedEpisode.episode_number,
+                      }) ||
+                      `https://vidvault.to/tv/${seriesId}/${selectedEpisode.season_number}/${selectedEpisode.episode_number}`
+                    }
                     className="w-full h-full absolute inset-0 z-10 border-0"
                     allowFullScreen
                     title="Download Portal"

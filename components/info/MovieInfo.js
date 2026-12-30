@@ -27,6 +27,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import useSettingsStore from "@/components/settings-store";
 import { MOVIE_SERVERS as DEFAULT_VIDEO_SOURCES } from "@/lib/config";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
+import { DEFAULT_SITE_CONFIG, buildDownloadUrl } from "@/lib/config-schema";
 
 // --- SOCIAL BRAND SVGS ---
 
@@ -77,10 +78,27 @@ const MovieInfo = ({
     movieServerUserSet,
     adminDefaultMovieServer,
     cachedMovieSources,
+    cachedSiteConfig,
     syncWithDatabase,
     setDefaultMovieServer,
     showAdNotice,
   } = useSettingsStore();
+
+  const downloadConfig = useMemo(
+    () => ({
+      ...DEFAULT_SITE_CONFIG.downloads,
+      ...(cachedSiteConfig?.downloads || {}),
+    }),
+    [cachedSiteConfig],
+  );
+  const canDownloadMovie =
+    downloadConfig.enabled !== false && downloadConfig.movieEnabled !== false;
+  const movieDownloadUrl = useMemo(
+    () =>
+      buildDownloadUrl(downloadConfig.movieUrlTemplate, { id }) ||
+      `https://vidvault.to/movie/${id}`,
+    [downloadConfig.movieUrlTemplate, id],
+  );
 
   const sources = useMemo(() => {
     const baseList =
@@ -685,14 +703,22 @@ const MovieInfo = ({
                   <Share2 size={18} />
                   <span className="sm:hidden text-[11px] font-bold whitespace-nowrap">Share</span>
                 </button>
-                <button
-                  onClick={() => setShowDownloadPopup(true)}
-                  className="flex-1 min-w-0 sm:flex-none h-11 sm:w-12 sm:h-12 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-0 rounded-xl transition-all active:scale-95 shadow-md border border-primary text-foreground hover:bg-primary/5"
-                  title="Download Movie"
-                >
-                  <Download size={18} />
-                  <span className="sm:hidden text-[11px] font-bold whitespace-nowrap">Download</span>
-                </button>
+                {canDownloadMovie && (
+                  <button
+                    onClick={() => {
+                      if (downloadConfig.openInNewTab) {
+                        window.open(movieDownloadUrl, "_blank", "noopener,noreferrer");
+                      } else {
+                        setShowDownloadPopup(true);
+                      }
+                    }}
+                    className="flex-1 min-w-0 sm:flex-none h-11 sm:w-12 sm:h-12 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-0 rounded-xl transition-all active:scale-95 shadow-md border border-primary text-foreground hover:bg-primary/5"
+                    title="Download Movie"
+                  >
+                    <Download size={18} />
+                    <span className="sm:hidden text-[11px] font-bold whitespace-nowrap">Download</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1209,10 +1235,15 @@ const MovieInfo = ({
                   </div>
                   <div className="min-w-0">
                     <h3 className="font-bold text-xs sm:text-sm text-foreground uppercase tracking-wider truncate">
-                      Download Options
+                      {downloadConfig.modalTitle || "Download Options"}
                     </h3>
                     <p className="text-[10px] text-muted-foreground font-light truncate">
-                      {MovieDetail.title} — Access direct lines
+                      {downloadConfig.modalNotice ||
+                        `${MovieDetail.title} — Access direct lines${
+                          downloadConfig.providerName
+                            ? ` via ${downloadConfig.providerName}`
+                            : ""
+                        }`}
                     </p>
                   </div>
                 </div>
@@ -1229,7 +1260,7 @@ const MovieInfo = ({
               {/* Iframe Body */}
               <div className="flex-1 bg-background relative">
                 <iframe
-                  src={`https://vidvault.to/movie/${id}`}
+                  src={movieDownloadUrl}
                   className="w-full h-full absolute inset-0 z-10 border-0"
                   allowFullScreen
                   title="Download Portal"
