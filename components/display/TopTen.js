@@ -52,14 +52,14 @@ const TopTen = ({
 
   if (loading) {
     return (
-      <section className="w-full py-8 sm:py-16 px-4 sm:px-6 md:px-12 lg:px-16 bg-background overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-6 mb-10">
+      <section className="w-full max-w-[1600px] mx-auto py-8 sm:py-10 px-4 sm:px-6 md:px-12 lg:px-16 bg-background overflow-hidden">
+        <div className="flex items-end justify-between gap-4 border-b border-border/70 pb-4 mb-6">
           <div className="space-y-2">
             <Skeleton className="h-3.5 w-28 rounded" />
-            <Skeleton className="h-9 sm:h-11 md:h-12 w-56 sm:w-64 rounded-lg" />
+            <Skeleton className="h-8 sm:h-9 w-56 sm:w-64 rounded-lg" />
           </div>
         </div>
-        <div className="flex gap-5 pt-12 sm:pt-10 overflow-hidden">
+        <div className="flex gap-5 pt-6 overflow-hidden">
           {Array.from({ length: 5 }).map((_, i) => (
             <div
               key={i}
@@ -80,14 +80,14 @@ const TopTen = ({
   if (trending.length === 0) return null;
 
   return (
-    <section className="w-full py-8 sm:py-16 px-4 sm:px-6 md:px-12 lg:px-16 bg-background text-foreground overflow-hidden">
+    <section className="w-full max-w-[1600px] mx-auto py-8 sm:py-10 px-4 sm:px-6 md:px-12 lg:px-16 bg-background text-foreground overflow-hidden">
       {/* Editorial Header */}
-      <div className="flex items-end justify-between gap-4 border-b border-border pb-6 mb-10">
-        <div className="space-y-1.5">
-          <p className="text-xs font-black uppercase tracking-widest text-primary/80">
+      <div className="flex items-end justify-between gap-4 border-b border-border/70 pb-4 mb-6">
+        <div className="space-y-1">
+          <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-primary/80">
             {description}
           </p>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none">
+          <h2 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-foreground leading-tight">
             {title}
           </h2>
         </div>
@@ -97,16 +97,16 @@ const TopTen = ({
           <button
             type="button"
             aria-label="Previous top 10 slide"
-            className="topten-prev w-10 h-10 rounded-full bg-card border border-border text-foreground flex items-center justify-center hover:bg-secondary transition-colors disabled:opacity-35 disabled:pointer-events-none"
+            className="topten-prev w-9 h-9 rounded-full bg-card border border-border text-foreground flex items-center justify-center hover:bg-secondary transition-colors disabled:opacity-35 disabled:pointer-events-none"
           >
-            <ChevronLeft size={18} strokeWidth={2.5} />
+            <ChevronLeft size={16} strokeWidth={2.5} />
           </button>
           <button
             type="button"
             aria-label="Next top 10 slide"
-            className="topten-next w-10 h-10 rounded-full bg-card border border-border text-foreground flex items-center justify-center hover:bg-secondary transition-colors disabled:opacity-35 disabled:pointer-events-none"
+            className="topten-next w-9 h-9 rounded-full bg-card border border-border text-foreground flex items-center justify-center hover:bg-secondary transition-colors disabled:opacity-35 disabled:pointer-events-none"
           >
-            <ChevronRight size={18} strokeWidth={2.5} />
+            <ChevronRight size={16} strokeWidth={2.5} />
           </button>
         </div>
       </div>

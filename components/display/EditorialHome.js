@@ -105,6 +105,7 @@ export default function EditorialHome({
   const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const loadMoreRef = useRef(null);
+  const catalogSectionRef = useRef(null);
 
   const loadCatalogPage = useCallback(
     async (nextPage, filter, append = false) => {
@@ -160,7 +161,10 @@ export default function EditorialHome({
       setCatalogPage(nextPage);
       loadCatalogPage(nextPage, mediaFilter, isInfinite && nextPage > 1);
       if (!isInfinite) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        catalogSectionRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
       }
     },
     [mediaFilter, isInfinite, loadCatalogPage],
@@ -452,19 +456,21 @@ export default function EditorialHome({
       )}
 
       {/* Explore Catalog (Paginated or Infinite Scroll) */}
-      <EditorialGridSection
-        eyebrow="Browse Full Catalog"
-        title={
-          mediaFilter === "movie"
-            ? "Discover Movies"
-            : mediaFilter === "tv"
-              ? "Discover Series"
-              : "Discover All"
-        }
-        items={catalogItems}
-        showRatings={features.showRatings !== false}
-        compact={Boolean(features.compactGrid)}
-      />
+      <div ref={catalogSectionRef} className="scroll-mt-24">
+        <EditorialGridSection
+          eyebrow="Browse Full Catalog"
+          title={
+            mediaFilter === "movie"
+              ? "Discover Movies"
+              : mediaFilter === "tv"
+                ? "Discover Series"
+                : "Discover All"
+          }
+          items={catalogItems}
+          showRatings={features.showRatings !== false}
+          compact={Boolean(features.compactGrid)}
+        />
+      </div>
 
       {!loadingCatalog && catalogItems.length > 0 && (
         <div className="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12">

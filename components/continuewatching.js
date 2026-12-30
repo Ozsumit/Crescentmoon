@@ -322,28 +322,28 @@ const ContinueWatching = () => {
   }, [mediaToRemove]);
 
   return (
-    <div className="w-full max-w-[2400px] mx-auto px-4 md:px-8 py-8 sm:py-12 relative">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-primary" />
-            <span className="text-xs font-mono text-primary uppercase tracking-widest">
+    <div className="w-full relative">
+      <div className="flex items-end justify-between gap-4 border-b border-border/70 pb-4 mb-6">
+        <div className="space-y-1">
+          <div className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+            <span className="text-[11px] font-mono font-bold text-primary/80 uppercase tracking-widest">
               Library
             </span>
           </div>
-          <h2 className="text-2xl sm:text-3xl md:text-5xl font-black tracking-tight text-foreground">
+          <h2 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-foreground leading-tight">
             Continue Watching
           </h2>
         </div>
 
         {mediaItems.length > 0 && (
-          <div className="flex items-center gap-2 bg-muted p-1.5 rounded-full border border-border self-start md:self-auto">
+          <div className="flex items-center gap-1.5 self-auto">
             <button
               type="button"
               onClick={() => setViewAll((v) => !v)}
-              className="flex items-center gap-2 px-4 py-2 rounded-full bg-background/60 hover:bg-background text-xs font-bold text-muted-foreground hover:text-foreground transition-colors"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-card border border-border hover:bg-accent text-xs font-semibold text-foreground transition-colors"
             >
-              {viewAll ? <Rows size={14} /> : <LayoutGrid size={14} />}
+              {viewAll ? <Rows size={13} /> : <LayoutGrid size={13} />}
               {viewAll ? "Carousel" : "Grid View"}
             </button>
           </div>

@@ -201,24 +201,23 @@ export default async function Home() {
       case "continue_watching":
         if (!enableContinueWatching) return null;
         return (
-          <div key={section.id} className="w-full px-4 sm:px-6 md:px-12">
+          <div
+            key={section.id}
+            className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-12 lg:px-16 py-8 sm:py-10"
+          >
             <ContinueWatching />
           </div>
         );
 
       case "trending_grid":
         return (
-          <div
+          <HomeDisplay
             key={section.id}
-            className="w-full flex px-0 sm:px-4 justify-center items-center"
-          >
-            <HomeDisplay
-              initialData={filteredTrending.slice(0, section.itemLimit || 20)}
-              hideContinueWatching={true}
-              defaultBrowseMode={homepage.browseMode || "pagination"}
-              allowBrowseModeSwitch={homepage.allowBrowseModeSwitch !== false}
-            />
-          </div>
+            initialData={filteredTrending.slice(0, section.itemLimit || 20)}
+            hideContinueWatching={true}
+            defaultBrowseMode={homepage.browseMode || "pagination"}
+            allowBrowseModeSwitch={homepage.allowBrowseModeSwitch !== false}
+          />
         );
 
       case "collection": {
@@ -227,19 +226,19 @@ export default async function Home() {
         return (
           <section
             key={section.id}
-            className="w-full py-10 px-4 sm:px-6 md:px-12 lg:px-16"
+            className="w-full max-w-[1600px] mx-auto py-8 sm:py-10 px-4 sm:px-6 md:px-12 lg:px-16"
           >
-            <div className="mb-6">
+            <div className="border-b border-border/70 pb-4 mb-6 space-y-1">
               {section.description && (
-                <p className="text-xs font-bold uppercase tracking-widest text-primary/80">
+                <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-primary/80">
                   {section.description}
                 </p>
               )}
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+              <h2 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-foreground leading-tight">
                 {section.title}
               </h2>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4 md:gap-5">
               {items.map((item) => (
                 <HomeCards
                   key={`${item.media_type}-${item.id}`}
@@ -330,16 +329,16 @@ export default async function Home() {
         sections.slice(trendingIndex + 1).map(renderSection)}
 
       {features.showTopRatedRow !== false && filteredTopRated.length > 0 && (
-        <section className="w-full py-10 px-4 sm:px-6 md:px-12 lg:px-16">
-          <div className="mb-6">
-            <p className="text-xs font-bold uppercase tracking-widest text-primary/80">
+        <section className="w-full max-w-[1600px] mx-auto py-8 sm:py-10 px-4 sm:px-6 md:px-12 lg:px-16">
+          <div className="border-b border-border/70 pb-4 mb-6 space-y-1">
+            <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-primary/80">
               Critically Acclaimed
             </p>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+            <h2 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-foreground leading-tight">
               Top Rated Movies
             </h2>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4 md:gap-5">
             {filteredTopRated.slice(0, 12).map((item) => (
               <HomeCards
                 key={`top-${item.id}`}

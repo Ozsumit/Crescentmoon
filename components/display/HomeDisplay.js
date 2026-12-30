@@ -50,7 +50,7 @@ const PRECOMPILED_SKELETONS = Array.from({ length: 12 }).map((_, i) => (
 
 // --- EXTRACTED GRID SUB-COMPONENT ---
 const ContentGrid = React.memo(({ items }) => (
-  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3.5 sm:gap-6 xl:gap-8 z-20 contain-layout">
+  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4 md:gap-5 z-20">
     {items.map((item) => (
       <HomeCards key={`${item.media_type}-${item.id}`} MovieCard={item} />
     ))}
@@ -98,6 +98,7 @@ const HomeDisplay = ({
   );
   const [showTopBtn, setShowTopBtn] = useState(false);
   const loadMoreRef = useRef(null);
+  const sectionRef = useRef(null);
   const skippedInitialFetchRef = useRef(false);
 
   // In-memory response cache keyed by "type:page-genres-providers", so
@@ -337,7 +338,7 @@ const HomeDisplay = ({
         setPageData((prev) => ({ ...prev, [currentType]: newPage }));
       }
       if (!isInfinite) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     },
     [activeTab, isInfinite],
@@ -403,8 +404,8 @@ const HomeDisplay = ({
 
   const renderSkeletons = useCallback(
     () => (
-      <div className="w-full contain-paint">
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3.5 sm:gap-6 xl:gap-8">
+      <div className="w-full">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4 md:gap-5">
           {PRECOMPILED_SKELETONS}
         </div>
       </div>
@@ -413,23 +414,21 @@ const HomeDisplay = ({
   );
 
   return (
-    <div className="w-full max-w-[2400px] mx-auto px-3 sm:px-6 lg:px-12 pb-16 sm:pb-24 transform-gpu">
-      <section className="mb-8 sm:mb-12">
-        {!hideContinueWatching && <ContinueWatching />}
-      </section>
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 md:px-12 lg:px-16 py-8 sm:py-10">
+      {!hideContinueWatching && (
+        <section className="mb-8 sm:mb-12">
+          <ContinueWatching />
+        </section>
+      )}
 
-      <div className="bg-card border border-border/80 rounded-2xl sm:rounded-[2.5rem] p-3.5 sm:p-8 md:p-12 shadow-xl sm:shadow-2xl relative contain-layout">
-        <div className="absolute inset-0 rounded-2xl sm:rounded-[2.5rem] overflow-hidden pointer-events-none z-0">
-          <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.02] transform-gpu" />
-        </div>
-
-        <div className="relative z-40 flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-8 mb-6 sm:mb-10">
-          <div className="space-y-1 sm:space-y-2">
-            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-black uppercase tracking-widest text-primary">
-              <Sparkles size={13} />
+      <section ref={sectionRef} className="relative scroll-mt-24">
+        <div className="relative z-40 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border/70 pb-4 mb-6">
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-widest text-primary/80">
+              <Sparkles size={12} />
               <span>Explore Content</span>
             </div>
-            <h2 className="text-2xl sm:text-4xl md:text-6xl font-black tracking-tight sm:tracking-tighter text-foreground leading-tight">
+            <h2 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-foreground leading-tight">
               {activeGenres?.length > 0 ? (
                 <span className="text-muted-foreground">Filtered </span>
               ) : (
@@ -445,28 +444,21 @@ const HomeDisplay = ({
             <button
               type="button"
               onClick={() => setIsGenreOpen((prev) => !prev)}
-              className={`flex items-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 min-h-[44px] sm:min-h-0 rounded-full text-xs sm:text-sm font-bold tracking-wide transition-all border ${
-                activeGenres?.length > 0
-                  ? "bg-primary text-primary-foreground border-primary shadow-lg shadow-primary/20"
-                  : "bg-muted/80 text-foreground border-border hover:border-foreground/30 active:scale-95"
+              aria-expanded={isGenreOpen}
+              className={`flex items-center gap-2 px-4 py-2 min-h-[40px] sm:min-h-0 rounded-full text-xs font-bold tracking-wide transition-all border ${
+                isGenreOpen || activeGenres?.length > 0
+                  ? "bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20"
+                  : "bg-card text-foreground border-border hover:bg-accent active:scale-95"
               }`}
             >
-              <Filter size={14} className="sm:w-4 sm:h-4" />
+              <Filter size={14} />
               <span>GENRES</span>
               {activeGenres?.length > 0 && (
-                <span className="bg-primary-foreground text-primary w-4 sm:w-5 h-4 sm:h-5 flex items-center justify-center rounded-full text-[10px] sm:text-xs font-black">
+                <span className="bg-primary-foreground text-primary w-4 h-4 flex items-center justify-center rounded-full text-[10px] font-black">
                   {activeGenres.length}
                 </span>
               )}
             </button>
-
-            <GenreSelector
-              isOpen={isGenreOpen}
-              onClose={() => setIsGenreOpen(false)}
-              activeGenres={activeGenres}
-              onGenreToggle={toggleGenre}
-              onClearGenres={clearGenres}
-            />
 
             {activeGenres?.length > 0 && (
               <button
@@ -475,10 +467,10 @@ const HomeDisplay = ({
                   clearGenres();
                   setIsGenreOpen(false);
                 }}
-                className="flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2.5 sm:p-3 rounded-full bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors active:scale-95"
+                className="flex items-center justify-center min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-2 rounded-full bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors active:scale-95"
                 aria-label="Clear genres"
               >
-                <X size={16} className="sm:w-5 sm:h-5" />
+                <X size={15} />
               </button>
             )}
           </div>
@@ -487,42 +479,52 @@ const HomeDisplay = ({
         <Tabs
           value={activeTab}
           onValueChange={handleTabChange}
-          className="relative z-10 space-y-6 sm:space-y-8"
+          className="relative z-10 space-y-6"
         >
-          <div className="w-full border-b border-border/80 overflow-x-auto scrollbar-none">
-            <TabsList className="bg-transparent p-0 flex gap-6 sm:gap-8 w-max h-auto">
-              {["all", "movies", "tv"].map((tab) => {
-                const isActive = activeTab === tab;
-                return (
-                  <TabsTrigger
-                    key={tab}
-                    value={tab}
-                    className="relative px-1 py-3 sm:py-4 bg-transparent data-[state=active]:bg-transparent data-[state=active]:shadow-none text-base sm:text-xl font-semibold tracking-tight transition-colors text-muted-foreground hover:text-foreground/80 data-[state=active]:text-foreground shrink-0"
-                  >
-                    <span className="flex items-center gap-2">
-                      {tab === "all" ? (
-                        <Binoculars size={16} className="sm:w-5 sm:h-5" />
-                      ) : tab === "movies" ? (
-                        <Film size={16} className="sm:w-5 sm:h-5" />
-                      ) : (
-                        <Tv size={16} className="sm:w-5 sm:h-5" />
-                      )}
-                      {tab === "all"
-                        ? "Discover"
-                        : tab === "movies"
-                          ? "Movies"
-                          : "TV Series"}
-                    </span>
-                    {isActive && (
-                      <div className="absolute bottom-[-1px] left-0 right-0 h-[2.5px] bg-primary rounded-full transition-all duration-300 transform-gpu" />
-                    )}
-                  </TabsTrigger>
-                );
-              })}
-            </TabsList>
+          <div className="space-y-3">
+            <div className="w-full overflow-x-auto scrollbar-none">
+              <TabsList className="bg-transparent p-0 flex items-center gap-2 w-max h-auto">
+                {["all", "movies", "tv"].map((tab) => {
+                  const isActive = activeTab === tab;
+                  return (
+                    <TabsTrigger
+                      key={tab}
+                      value={tab}
+                      className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold tracking-tight transition-colors border shrink-0 data-[state=active]:shadow-none ${
+                        isActive
+                          ? "bg-primary text-primary-foreground border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                          : "bg-card text-muted-foreground border-border hover:text-foreground hover:bg-accent"
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5">
+                        {tab === "all" ? (
+                          <Binoculars size={14} />
+                        ) : tab === "movies" ? (
+                          <Film size={14} />
+                        ) : (
+                          <Tv size={14} />
+                        )}
+                        {tab === "all"
+                          ? "Discover"
+                          : tab === "movies"
+                            ? "Movies"
+                            : "TV Series"}
+                      </span>
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+            </div>
+
+            <GenreSelector
+              isOpen={isGenreOpen || (activeGenres?.length || 0) > 0}
+              activeGenres={activeGenres}
+              onGenreToggle={toggleGenre}
+              onClearGenres={clearGenres}
+            />
           </div>
 
-          <div className="min-h-[400px] sm:min-h-[500px] contain-paint">
+          <div className="min-h-[300px]">
             {isLoading ? (
               renderSkeletons()
             ) : (
@@ -549,20 +551,19 @@ const HomeDisplay = ({
             )}
 
             {error && !isLoading && (
-              <div className="p-8 sm:p-12 text-center text-destructive font-mono text-xs sm:text-sm tracking-widest bg-destructive/10 rounded-2xl sm:rounded-3xl border border-destructive/20">
+              <div className="p-8 sm:p-12 text-center text-destructive font-mono text-xs sm:text-sm tracking-widest bg-destructive/10 rounded-2xl border border-destructive/20">
                 ERR: {error}
               </div>
             )}
           </div>
         </Tabs>
 
-        <div className="mt-10 sm:mt-16 border-t border-border/80 pt-8 sm:pt-12">
-          {!isLoading &&
-            (currentData || []).length > 0 &&
-            (isInfinite ? (
+        {!isLoading && (currentData || []).length > 0 && (
+          <div className="mt-8 sm:mt-10 pt-6 border-t border-border/60">
+            {isInfinite ? (
               <div
                 ref={loadMoreRef}
-                className="flex flex-col items-center justify-center gap-3 py-6"
+                className="flex flex-col items-center justify-center gap-3 py-4"
               >
                 {activePage < activeTotalPages ? (
                   <button
@@ -588,13 +589,10 @@ const HomeDisplay = ({
                 setPage={handlePageChange}
                 totalPages={activeTotalPages}
               />
-            ))}
-
-          {(activeGenres || []).length === 0 && !isLoading && (
-            <div className="mt-12 sm:mt-20">{/* <RecommendedMovies /> */}</div>
-          )}
-        </div>
-      </div>
+            )}
+          </div>
+        )}
+      </section>
 
       {showTopBtn && (
         <button
