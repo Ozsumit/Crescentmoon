@@ -227,6 +227,7 @@ const HomeDisplay = ({
           }
           const data = await response.json();
 
+          const todayMs = getTodayEndMs();
           const processed = (data.results || [])
             .map((item) => ({
               ...item,
@@ -234,7 +235,7 @@ const HomeDisplay = ({
               title: isMovie ? item.title : item.name,
               release_date: isMovie ? item.release_date : item.first_air_date,
             }))
-            .filter(isReleased);
+            .filter((item) => isReleased(item, todayMs));
 
           const cappedTotalPages = Math.min(data.total_pages || 1, 500);
 
