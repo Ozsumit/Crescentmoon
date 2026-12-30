@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import useSettingsStore from "@/components/settings-store";
-import EditorialHome from "./EditorialHome";
+
+const EditorialHome = dynamic(() => import("./EditorialHome"));
 
 export default function HomepageClientShell({
   defaultLayout = "default",

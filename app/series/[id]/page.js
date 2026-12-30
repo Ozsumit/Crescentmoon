@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import TvInfo from "@/components/info/TvInfo";
 import { getTvDetails } from "@/lib/tmdb";
 
+export const revalidate = 3600;
+
 const BASE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://cmoon.sumit.info.np";
 
@@ -145,6 +147,13 @@ const TvDetail = async ({ params }) => {
   }
 
   const jsonLd = generateTvSchema(data, id);
+  const {
+    credits,
+    videos,
+    recommendations,
+    reviews,
+    ...slimTvDetail
+  } = data;
 
   return (
     <>
@@ -157,12 +166,12 @@ const TvDetail = async ({ params }) => {
       />
 
       <TvInfo
-        TvDetail={data}
+        TvDetail={slimTvDetail}
         genreArr={genreArr}
         id={id}
-        castInfo={data.credits?.cast?.slice(0, 10) || []}
-        recommendations={data.recommendations?.results?.slice(0, 6) || []}
-        reviews={data.reviews?.results?.slice(0, 5) || []}
+        castInfo={credits?.cast?.slice(0, 10) || []}
+        recommendations={recommendations?.results?.slice(0, 6) || []}
+        reviews={reviews?.results?.slice(0, 5) || []}
       />
     </>
   );

@@ -5,8 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Heart, Star, Volume2, VolumeX } from "lucide-react";
 
-const API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-
 const getImageUrl = (path, size = "w500") => {
   if (!path)
     return "https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?q=80&w=500&auto=format&fit=crop";
@@ -18,19 +16,87 @@ const formatDate = (dateString) => {
   return new Date(dateString).getFullYear();
 };
 
+// Shared in-memory favorites set so dozens of HomeCards don't each parse localStorage on mount
+let favoritesIdCache = null;
+let favoritesListCache = null;
+const favoritesListeners = new Set();
+let storageListenerAttached = false;
+
+function readFavoritesCache() {
+  if (typeof window === "undefined") {
+    return { ids: new Set(), list: [] };
+  }
+  if (!favoritesIdCache) {
+    try {
+      const parsed = JSON.parse(localStorage.getItem("favorites") || "[]");
+      favoritesListCache = Array.isArray(parsed) ? parsed : [];
+      favoritesIdCache = new Set(favoritesListCache.map((item) => item?.id));
+    } catch {
+      favoritesListCache = [];
+      favoritesIdCache = new Set();
+    }
+  }
+  if (!storageListenerAttached) {
+    storageListenerAttached = true;
+    window.addEventListener("storage", (e) => {
+      if (!e.key || e.key === "favorites") {
+        favoritesIdCache = null;
+        favoritesListCache = null;
+        const next = readFavoritesCache();
+        favoritesListeners.forEach((fn) => fn(next.ids));
+      }
+    });
+  }
+  return { ids: favoritesIdCache, list: favoritesListCache };
+}
+
+function toggleFavoriteOptimistic(movieCard) {
+  const { ids, list } = readFavoritesCache();
+  const prevIds = new Set(ids);
+  const prevList = list.slice();
+  const exists = ids.has(movieCard.id);
+
+  const nextList = exists
+    ? list.filter((item) => item?.id !== movieCard.id)
+    : [...list, movieCard];
+  const nextIds = new Set(ids);
+  if (exists) nextIds.delete(movieCard.id);
+  else nextIds.add(movieCard.id);
+
+  // Optimistic immediate update across all mounted cards
+  favoritesListCache = nextList;
+  favoritesIdCache = nextIds;
+  favoritesListeners.forEach((fn) => fn(nextIds));
+
+  try {
+    localStorage.setItem("favorites", JSON.stringify(nextList));
+  } catch (err) {
+    // Roll back on persistence failure (e.g. quota exceeded)
+    favoritesListCache = prevList;
+    favoritesIdCache = prevIds;
+    favoritesListeners.forEach((fn) => fn(prevIds));
+    console.error("Failed to persist favorites:", err);
+  }
+}
+
 // ==========================================
 // 1. PURE SWISS MINIMALIST HOME CARD
 // ==========================================
 const HomeCard = memo(({ MovieCard, showRating = true }) => {
-  const [isFavorite, setIsFavorite] = useState(() => {
-    if (typeof window === "undefined") return false;
-    try {
-      const favorites = JSON.parse(localStorage.getItem("favorites") || "[]");
-      return favorites.some((item) => item.id === MovieCard.id);
-    } catch {
-      return false;
-    }
-  });
+  const [isFavorite, setIsFavorite] = useState(false);
+
+  useEffect(() => {
+    const sync = (ids) => {
+      const next = ids.has(MovieCard.id);
+      setIsFavorite((prev) => (prev !== next ? next : prev));
+    };
+    const { ids } = readFavoritesCache();
+    sync(ids);
+    favoritesListeners.add(sync);
+    return () => {
+      favoritesListeners.delete(sync);
+    };
+  }, [MovieCard.id]);
 
   const isTV = MovieCard.media_type
     ? MovieCard.media_type === "tv"
@@ -48,18 +114,9 @@ const HomeCard = memo(({ MovieCard, showRating = true }) => {
     (e) => {
       e.preventDefault();
       e.stopPropagation();
-      try {
-        const favorites = JSON.parse(localStorage.getItem("favorites") || "[]");
-        const updated = isFavorite
-          ? favorites.filter((item) => item.id !== MovieCard.id)
-          : [...favorites, MovieCard];
-        localStorage.setItem("favorites", JSON.stringify(updated));
-        setIsFavorite(!isFavorite);
-      } catch (err) {
-        console.error(err);
-      }
+      toggleFavoriteOptimistic(MovieCard);
     },
-    [isFavorite, MovieCard],
+    [MovieCard],
   );
 
   return (
@@ -71,6 +128,7 @@ const HomeCard = memo(({ MovieCard, showRating = true }) => {
           alt={title || "Poster"}
           fill
           loading="lazy"
+          decoding="async"
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
           className="object-cover transition-transform duration-500 ease-out "
         />

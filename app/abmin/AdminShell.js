@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import {
   LayoutDashboard,
   Film,
+  Sparkles,
   LayoutGrid,
   PlayCircle,
   Image as ImageIcon,
@@ -42,6 +43,10 @@ const ContentSection = dynamic(
   () => import("@/components/admin/ContentSection"),
   { loading: TabFallback },
 );
+const SpotlightSection = dynamic(
+  () => import("@/components/admin/SpotlightSection"),
+  { loading: TabFallback },
+);
 const HomepageSection = dynamic(
   () => import("@/components/admin/HomepageSection"),
   { loading: TabFallback },
@@ -72,6 +77,7 @@ const NAV_GROUPS = [
     label: "Workspace",
     items: [
       { id: "overview", label: "Overview", icon: LayoutDashboard },
+      { id: "spotlight", label: "Spotlight Studio", icon: Sparkles },
       { id: "content", label: "Content & TMDB", icon: Film },
       { id: "homepage", label: "Homepage Builder", icon: LayoutGrid },
       { id: "sources", label: "Video Sources", icon: PlayCircle },
@@ -149,6 +155,38 @@ export default function AdminShell({
       });
     },
     [config, notify, refreshRecentLogs],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        if (!isDirty || isPending) return;
+        e.preventDefault();
+        handleSaveConfig(config, "Saved configuration changes");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isDirty, isPending, config, handleSaveConfig]);
+
+  const handleSetDefaultServer = useCallback(
+    (source) => {
+      if (!source?.name) return;
+      const field =
+        source.type === "tv" ? "defaultTvServer" : "defaultMovieServer";
+      const nextConfig = {
+        ...config,
+        player: {
+          ...(config.player || {}),
+          [field]: source.name,
+        },
+      };
+      handleSaveConfig(
+        nextConfig,
+        `Set default ${source.type} server to "${source.name}"`,
+      );
+    },
+    [config, handleSaveConfig],
   );
 
   const handleInvalidateCaches = useCallback(
@@ -238,7 +276,15 @@ export default function AdminShell({
                     >
                       <Icon size={15} className="shrink-0" />
                       {!sidebarCollapsed && (
-                        <span className="truncate">{item.label}</span>
+                        <span className="truncate flex-1 text-left">
+                          {item.label}
+                        </span>
+                      )}
+                      {isDirty && (item.id === "homepage" || item.id === "spotlight") && (
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0"
+                          title="Unsaved changes"
+                        />
                       )}
                     </button>
                   );
@@ -366,6 +412,21 @@ export default function AdminShell({
             />
           )}
 
+          {activeNav === "spotlight" && (
+            <SpotlightSection
+              config={config}
+              setConfig={setConfig}
+              onSave={handleSaveConfig}
+              onConfigReplaced={(freshCfg) => {
+                setConfig(freshCfg);
+                setSavedConfig(freshCfg);
+                refreshRecentLogs();
+              }}
+              onNotify={notify}
+              isPending={isPending}
+            />
+          )}
+
           {activeNav === "content" && (
             <ContentSection
               config={config}
@@ -387,6 +448,8 @@ export default function AdminShell({
               config={config}
               setConfig={setConfig}
               onSave={handleSaveConfig}
+              onNotify={notify}
+              onOpenSpotlight={() => setActiveNav("spotlight")}
               isPending={isPending}
             />
           )}
@@ -394,6 +457,8 @@ export default function AdminShell({
           {activeNav === "sources" && (
             <VideoSourcesSection
               sources={sources}
+              config={config}
+              onSetDefaultServer={handleSetDefaultServer}
               setSources={(next) => {
                 setSources(next);
                 useSettingsStore.getState().syncWithDatabase(true).catch(() => {});

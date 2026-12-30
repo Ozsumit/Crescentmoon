@@ -6,7 +6,7 @@ import PublicChrome from "@/components/PublicChrome";
 import PostHogProvider from "@/components/PostHogProvider";
 import { getSiteConfig } from "@/lib/site-config";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 // import SplashScreen from "@/components/ui/SplashScreen";
 // import LiteModeBanner from "@/components/litemodebanner";
 
@@ -167,11 +167,11 @@ export default async function RootLayout({ children }) {
         {/* Structured Data */}
         {/* <!-- Cloudflare Web Analytics --> */}
         <Script
-          defer
+          strategy="lazyOnload"
           src="https://cloud.umami.is/script.js"
           data-website-id="ef34f090-3fa5-4f40-a41e-eb05a3710d1b"
         ></Script>
-        <Script id="clarity-script" strategy="afterInteractive">
+        <Script id="clarity-script" strategy="lazyOnload">
           {`
             (function(c,l,a,r,i,t,y){
               c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -182,9 +182,9 @@ export default async function RootLayout({ children }) {
         </Script>
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-9B1XNB1F0D"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
         />
-        <Script id="google-analytics" strategy="afterInteractive">
+        <Script id="google-analytics" strategy="lazyOnload">
           {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
@@ -194,7 +194,7 @@ export default async function RootLayout({ children }) {
           `}
         </Script>
         <Script
-          defer
+          strategy="lazyOnload"
           src="https://static.cloudflareinsights.com/beacon.min.js"
           data-cf-beacon='{"token": "de022bcad822493286b101c58245c2b9"}'
         ></Script>

@@ -28,12 +28,15 @@ import { Loader2 } from "lucide-react";
 
 // --- MODULE-LEVEL HELPERS (hoisted out of the component so they aren't
 // re-created on every render) ---
-const isReleased = (item) => {
-  const releaseStr = item.release_date || item.first_air_date;
-  if (!releaseStr) return true;
+const getTodayEndMs = () => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  return new Date(releaseStr) <= today;
+  return today.getTime();
+};
+const isReleased = (item, todayMs = getTodayEndMs()) => {
+  const releaseStr = item.release_date || item.first_air_date;
+  if (!releaseStr) return true;
+  return Date.parse(releaseStr) <= todayMs;
 };
 
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 min client-side cache per signature
@@ -150,18 +153,6 @@ const HomeDisplay = ({
 
   const fetchContent = useCallback(
     async (type, page, genres, providers) => {
-      const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-      if (!apiKey) {
-        console.error(
-          "[HomeDisplay] NEXT_PUBLIC_TMDB_API_KEY is undefined in the browser — " +
-            "check it's set in .env.local and that you restarted the dev server " +
-            "after adding it (Next.js only inlines NEXT_PUBLIC_ vars at build/start time).",
-        );
-        setError("Missing TMDB API key.");
-        setLoading((prev) => ({ ...prev, [type]: false }));
-        return;
-      }
-
       const genreString = (genres || []).map((g) => g.id).join(",");
       const providerString = (providers || []).join("|");
       const signature = `${type}:${page}-${genreString}-${providerString}`;
@@ -236,6 +227,7 @@ const HomeDisplay = ({
           }
           const data = await response.json();
 
+          const todayMs = getTodayEndMs();
           const processed = (data.results || [])
             .map((item) => ({
               ...item,
@@ -243,7 +235,7 @@ const HomeDisplay = ({
               title: isMovie ? item.title : item.name,
               release_date: isMovie ? item.release_date : item.first_air_date,
             }))
-            .filter(isReleased);
+            .filter((item) => isReleased(item, todayMs));
 
           const cappedTotalPages = Math.min(data.total_pages || 1, 500);
 

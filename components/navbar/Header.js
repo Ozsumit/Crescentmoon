@@ -4,8 +4,11 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import SettingsModal from "@/components/settingsmodal";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
+
+const SettingsModal = dynamic(() => import("@/components/settingsmodal"), {
+  ssr: false,
+});
 
 import {
   Home,

@@ -228,6 +228,60 @@ export async function bulkToggleVideoSources(ids, active) {
   }
 }
 
+export async function reorderVideoSources(orderedItems) {
+  try {
+    await requireAdmin();
+    if (!Array.isArray(orderedItems) || orderedItems.length === 0) {
+      return { success: false, error: "No sources provided to reorder." };
+    }
+
+    const safeItems = orderedItems
+      .slice(0, 100)
+      .filter((item) => item && typeof item.id === "string" && item.id.trim() !== "")
+      .map((item) => ({
+        id: item.id.trim(),
+        priority: Number.isInteger(Number(item.priority))
+          ? Number(item.priority)
+          : 0,
+      }));
+
+    if (safeItems.length === 0) {
+      return { success: false, error: "No valid source entries found." };
+    }
+
+    await sql.transaction(
+      safeItems.map(
+        (item) => sql`
+          UPDATE "VideoSource"
+          SET priority = ${item.priority}, "updatedAt" = NOW()
+          WHERE id = ${item.id}
+        `,
+      ),
+    );
+
+    revalidatePath("/abmin");
+    revalidatePath("/", "layout");
+    revalidateTag("video-sources");
+
+    await recordAdminActivity({
+      action: "reorder",
+      entityType: "video_source",
+      summary: `Reordered priorities for ${safeItems.length} video source(s)`,
+      details: { count: safeItems.length },
+    });
+
+    await syncSnapshotToKv();
+    const sources = await libGetAllVideoSources();
+    return { success: true, sources };
+  } catch (error) {
+    console.error("Reorder video sources error:", error);
+    return {
+      success: false,
+      error: error.message || "Could not reorder video sources.",
+    };
+  }
+}
+
 export async function saveAdminConfig(nextConfig, summaryText = "") {
   try {
     await requireAdmin();
@@ -262,9 +316,6 @@ export async function getAdminOverview() {
 
   try {
     if (process.env.DATABASE_URL) {
-      await sql`SELECT 1`;
-      dbConnected = true;
-
       const [srcAgg, fbAgg] = await Promise.all([
         sql`
           SELECT
@@ -273,12 +324,11 @@ export async function getAdminOverview() {
             COUNT(*) FILTER (WHERE type = 'movie')::int AS movies,
             COUNT(*) FILTER (WHERE type = 'tv')::int AS tv
           FROM "VideoSource"
-        `.catch(() => [{ total: 0, active: 0, movies: 0, tv: 0 }]),
-        sql`SELECT COUNT(*)::int AS count FROM "Feedback"`.catch(() => [
-          { count: 0 },
-        ]),
+        `,
+        sql`SELECT COUNT(*)::int AS count FROM "Feedback"`,
       ]);
 
+      dbConnected = true;
       if (srcAgg?.[0]) sourceStats = srcAgg[0];
       if (fbAgg?.[0]) feedbackCount = fbAgg[0].count;
     }
@@ -367,6 +417,35 @@ export async function getTmdbItemDetailsAdmin(mediaType, id) {
     return {
       success: false,
       error: error.message || "Could not fetch TMDB item.",
+    };
+  }
+}
+
+export async function getLiveTrendingSpotlightAdmin(limit = 10) {
+  await requireAdmin();
+  const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 20);
+  try {
+    const data = await tmdbFetch("/trending/all/day", { page: 1 }, 1800);
+    const results = (data?.results || [])
+      .filter((item) => item.media_type === "movie" || item.media_type === "tv")
+      .slice(0, safeLimit)
+      .map((item) => ({
+        id: String(item.id),
+        media_type: item.media_type === "tv" ? "tv" : "movie",
+        title: item.title || item.name || "Untitled",
+        name: item.name || item.title || "Untitled",
+        poster_path: item.poster_path || "",
+        backdrop_path: item.backdrop_path || "",
+        overview: item.overview || "",
+        release_date: item.release_date || item.first_air_date || "",
+        vote_average: Number(item.vote_average) || 0,
+      }));
+    return { success: true, results };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message || "Could not load live trending spotlight.",
+      results: [],
     };
   }
 }
