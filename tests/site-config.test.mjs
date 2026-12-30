@@ -137,4 +137,40 @@ test("downloads config defaults, validation, merge, and URL builder", () => {
     merged.downloads.tvUrlTemplate,
     "https://example.com/tv/{id}/{season}/{episode}",
   );
+
+  // App downloads (macOS, Windows, Android, iOS)
+  assert.equal(DEFAULT_SITE_CONFIG.downloads.apps.mac.enabled, true);
+  assert.equal(DEFAULT_SITE_CONFIG.downloads.apps.windows.enabled, false);
+  assert.equal(DEFAULT_SITE_CONFIG.downloads.apps.android.enabled, false);
+  assert.equal(DEFAULT_SITE_CONFIG.downloads.apps.ios.enabled, false);
+
+  assert.equal(
+    validateSiteConfig({
+      downloads: { apps: { windows: { url: "javascript:alert(1)" } } },
+    }).valid,
+    false,
+  );
+
+  const mergedApps = mergeConfig({
+    downloads: {
+      apps: {
+        windows: {
+          enabled: true,
+          url: "https://example.com/Cmoon-Setup.exe",
+          version: "v2.0",
+        },
+        android: {
+          enabled: true,
+          url: "javascript:alert(1)",
+        },
+      },
+    },
+  });
+  assert.equal(mergedApps.downloads.apps.windows.enabled, true);
+  assert.equal(
+    mergedApps.downloads.apps.windows.url,
+    "https://example.com/Cmoon-Setup.exe",
+  );
+  assert.equal(mergedApps.downloads.apps.windows.version, "v2.0");
+  assert.equal(mergedApps.downloads.apps.android.url, "");
 });

@@ -10,6 +10,8 @@ import {
   Loader2,
   RotateCcw,
   AlertCircle,
+  Monitor,
+  Smartphone,
 } from "lucide-react";
 import {
   SectionCard,
@@ -25,6 +27,37 @@ import {
   isSafeHttpUrl,
 } from "@/lib/config-schema";
 
+const APP_PLATFORMS = [
+  {
+    key: "mac",
+    title: "macOS",
+    subtitle: "Apple Silicon / Intel desktop app",
+    placeholder: "https://.../Cmoon.dmg",
+    icon: Monitor,
+  },
+  {
+    key: "windows",
+    title: "Windows",
+    subtitle: "Windows 10 / 11 desktop installer",
+    placeholder: "https://.../Cmoon-Setup.exe",
+    icon: Monitor,
+  },
+  {
+    key: "android",
+    title: "Android",
+    subtitle: "Mobile APK or Play Store link",
+    placeholder: "https://.../cmoon-release.apk",
+    icon: Smartphone,
+  },
+  {
+    key: "ios",
+    title: "iOS",
+    subtitle: "App Store, TestFlight, or IPA link",
+    placeholder: "https://apps.apple.com/...",
+    icon: Smartphone,
+  },
+];
+
 export default function DownloadsSection({
   config,
   setConfig,
@@ -32,10 +65,17 @@ export default function DownloadsSection({
   onNotify,
   isPending,
 }) {
+  const defaultApps = DEFAULT_SITE_CONFIG.downloads.apps;
   const downloads = {
     ...DEFAULT_SITE_CONFIG.downloads,
     ...(config?.downloads || {}),
   };
+  const apps = Object.fromEntries(
+    Object.entries(defaultApps).map(([k, def]) => [
+      k,
+      { ...def, ...(config?.downloads?.apps?.[k] || {}) },
+    ]),
+  );
 
   const updateDownloads = (patch) => {
     setConfig((prev) => ({
@@ -43,18 +83,51 @@ export default function DownloadsSection({
       downloads: {
         ...DEFAULT_SITE_CONFIG.downloads,
         ...(prev.downloads || {}),
+        apps: {
+          ...defaultApps,
+          ...(prev.downloads?.apps || {}),
+        },
         ...patch,
       },
     }));
   };
 
+  const updateApp = (platformKey, patch) => {
+    setConfig((prev) => {
+      const prevApps = prev.downloads?.apps || {};
+      return {
+        ...prev,
+        downloads: {
+          ...DEFAULT_SITE_CONFIG.downloads,
+          ...(prev.downloads || {}),
+          apps: {
+            ...defaultApps,
+            ...prevApps,
+            [platformKey]: {
+              ...defaultApps[platformKey],
+              ...(prevApps[platformKey] || {}),
+              ...patch,
+            },
+          },
+        },
+      };
+    });
+  };
+
   const handleReset = () => {
-    updateDownloads({ ...DEFAULT_SITE_CONFIG.downloads });
+    updateDownloads({
+      ...DEFAULT_SITE_CONFIG.downloads,
+      apps: { ...defaultApps },
+    });
     if (onNotify) onNotify("Reset download settings to defaults (save to apply).");
   };
 
   const movieUrlValid = isSafeHttpUrl(downloads.movieUrlTemplate);
   const tvUrlValid = isSafeHttpUrl(downloads.tvUrlTemplate);
+  const appsValid = APP_PLATFORMS.every(({ key }) => {
+    const u = String(apps[key]?.url || "").trim();
+    return u === "" || isSafeHttpUrl(u);
+  });
 
   const previewMovieUrl = movieUrlValid
     ? buildDownloadUrl(downloads.movieUrlTemplate, { id: 550 })
@@ -84,7 +157,7 @@ export default function DownloadsSection({
             <button
               type="button"
               onClick={() => onSave(config, "Updated download management settings")}
-              disabled={isPending || !movieUrlValid || !tvUrlValid}
+              disabled={isPending || !movieUrlValid || !tvUrlValid || !appsValid}
               className={adminBtnPrimary}
             >
               {isPending ? (
@@ -332,6 +405,138 @@ export default function DownloadsSection({
               </FieldRow>
             </div>
           </div>
+        </div>
+      </SectionCard>
+
+      {/* Native App Downloads (macOS, Windows, Android, iOS) */}
+      <SectionCard
+        title="App Downloads (Mobile, Windows & macOS)"
+        description="Manage official app download buttons shown in the site footer. Toggle each platform on/off and set its installer or store URL."
+        actions={
+          <button
+            type="button"
+            onClick={() =>
+              onSave(config, "Updated app download links (macOS/Windows/Mobile)")
+            }
+            disabled={isPending || !movieUrlValid || !tvUrlValid || !appsValid}
+            className={adminBtnPrimary}
+          >
+            {isPending ? (
+              <Loader2 size={13} className="animate-spin" />
+            ) : (
+              <Save size={13} />
+            )}
+            Save Apps
+          </button>
+        }
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {APP_PLATFORMS.map(({ key, title, subtitle, placeholder, icon: Icon }) => {
+            const entry = apps[key] || defaultApps[key];
+            const urlTrimmed = String(entry.url || "").trim();
+            const isValid = urlTrimmed === "" || isSafeHttpUrl(urlTrimmed);
+            const isActive = Boolean(entry.enabled) && Boolean(urlTrimmed) && isValid;
+
+            return (
+              <div
+                key={key}
+                className={`rounded-lg border p-4 space-y-3 transition-colors ${
+                  isActive
+                    ? "border-zinc-700 bg-zinc-950/80"
+                    : "border-zinc-800 bg-zinc-950/40"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-md border border-zinc-800 bg-zinc-900 flex items-center justify-center text-zinc-200 shrink-0">
+                      <Icon size={15} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-xs font-semibold text-zinc-100">
+                          {title}
+                        </h3>
+                        <StatusBadge status={isActive ? "success" : "neutral"}>
+                          {isActive
+                            ? "Visible"
+                            : entry.enabled
+                              ? "Needs URL"
+                              : "Hidden"}
+                        </StatusBadge>
+                      </div>
+                      <p className="text-[11px] text-zinc-500">{subtitle}</p>
+                    </div>
+                  </div>
+
+                  <label className="inline-flex items-center gap-2 text-xs text-zinc-300 shrink-0 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(entry.enabled)}
+                      onChange={(e) =>
+                        updateApp(key, { enabled: e.target.checked })
+                      }
+                    />
+                    Enabled
+                  </label>
+                </div>
+
+                <FieldRow label="Download / Store URL">
+                  <input
+                    value={entry.url || ""}
+                    onChange={(e) => updateApp(key, { url: e.target.value })}
+                    placeholder={placeholder}
+                    className={`${adminInputCls} font-mono text-xs`}
+                  />
+                </FieldRow>
+
+                {!isValid && (
+                  <p className="text-[11px] text-rose-400 flex items-center gap-1">
+                    <AlertCircle size={12} /> URL must start with https:// or http://
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <FieldRow label="Button Label">
+                    <input
+                      value={entry.label || ""}
+                      onChange={(e) => updateApp(key, { label: e.target.value })}
+                      placeholder={title}
+                      className={adminInputCls}
+                    />
+                  </FieldRow>
+                  <FieldRow label="Format / Subtitle">
+                    <input
+                      value={entry.format || ""}
+                      onChange={(e) => updateApp(key, { format: e.target.value })}
+                      placeholder={defaultApps[key].format}
+                      className={adminInputCls}
+                    />
+                  </FieldRow>
+                  <FieldRow label="Version (optional)">
+                    <input
+                      value={entry.version || ""}
+                      onChange={(e) => updateApp(key, { version: e.target.value })}
+                      placeholder="v2.0.0"
+                      className={adminInputCls}
+                    />
+                  </FieldRow>
+                </div>
+
+                {urlTrimmed && isValid && (
+                  <div className="flex justify-end pt-1">
+                    <a
+                      href={urlTrimmed}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] text-indigo-400 hover:underline"
+                    >
+                      Test download link <ExternalLink size={10} />
+                    </a>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </SectionCard>
     </div>

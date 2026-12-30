@@ -10,6 +10,7 @@ import {
   Clapperboard,
   PlayCircle,
   Download,
+  Smartphone,
 } from "lucide-react";
 import { StaticDeveloperFeedback } from "@/components/feedback";
 
@@ -24,16 +25,27 @@ const AppleIcon = ({ className = "w-5 h-5" }) => (
   </svg>
 );
 
-// const AndroidIcon = ({ className = "w-5 h-5" }) => (
-//   <svg
-//     viewBox="0 0 24 24"
-//     fill="currentColor"
-//     aria-hidden="true"
-//     className={className}
-//   >
-//     <path d="M17.6 9.48l1.84-3.18a.49.49 0 00-.18-.67.5.5 0 00-.68.18l-1.87 3.23A11.46 11.46 0 0012 8c-1.71 0-3.32.37-4.71 1.04L5.42 5.81a.5.5 0 00-.68-.18.49.49 0 00-.18.67L6.4 9.48A10.78 10.78 0 001 18h22a10.78 10.78 0 00-5.4-8.52zM7 15.25a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm10 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z" />
-//   </svg>
-// );
+const AndroidIcon = ({ className = "w-5 h-5" }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M17.6 9.48l1.84-3.18a.49.49 0 00-.18-.67.5.5 0 00-.68.18l-1.87 3.23A11.46 11.46 0 0012 8c-1.71 0-3.32.37-4.71 1.04L5.42 5.81a.5.5 0 00-.68-.18.49.49 0 00-.18.67L6.4 9.48A10.78 10.78 0 001 18h22a10.78 10.78 0 00-5.4-8.52zM7 15.25a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm10 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z" />
+  </svg>
+);
+
+const WindowsIcon = ({ className = "w-5 h-5" }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M2 4.5l8.2-1.1v7.9H2V4.5zm9.4-1.3L22 1.7v9.6H11.4V3.2zM2 12.6h8.2v7.9L2 19.4v-6.8zm9.4 0H22v9.7l-10.6-1.5v-8.2z" />
+  </svg>
+);
 
 const Footer = ({ siteConfig = null }) => {
   const siteName = siteConfig?.general?.siteName || "Crescent Moon";
@@ -43,13 +55,59 @@ const Footer = ({ siteConfig = null }) => {
   const enableFeedback =
     siteConfig?.general?.featureFlags?.enableFeedback !== false;
 
-  // Replace these fallback URLs with your GitHub Release or R2 download links
-  const macDownloadUrl =
-    siteConfig?.downloads?.mac ||
+  const appsCfg = siteConfig?.downloads?.apps || {};
+  const fallbackMacUrl =
     "https://github.com/Ozsumit/Crescentmoon/releases/download/v2/Cmoon_0.1.0_aarch64.dmg";
-  // const androidDownloadUrl =
-  //   siteConfig?.downloads?.android ||
-  //   "https://github.com/Ozsumit/Crescentmoon/releases/download/v2/cmoon-0.1.0-universal-release-signed.apk";
+  const appPlatforms = [
+    {
+      key: "mac",
+      enabled:
+        appsCfg.mac?.enabled !== undefined ? appsCfg.mac.enabled : true,
+      platform: appsCfg.mac?.label || "macOS",
+      format: appsCfg.mac?.format || "Download .dmg",
+      version: appsCfg.mac?.version || "",
+      href:
+        appsCfg.mac?.url ||
+        (typeof siteConfig?.downloads?.mac === "string"
+          ? siteConfig.downloads.mac
+          : fallbackMacUrl),
+      icon: AppleIcon,
+    },
+    {
+      key: "windows",
+      enabled: Boolean(appsCfg.windows?.enabled),
+      platform: appsCfg.windows?.label || "Windows",
+      format: appsCfg.windows?.format || "Download .exe",
+      version: appsCfg.windows?.version || "",
+      href: appsCfg.windows?.url || "",
+      icon: WindowsIcon,
+    },
+    {
+      key: "android",
+      enabled: Boolean(appsCfg.android?.enabled),
+      platform: appsCfg.android?.label || "Android",
+      format: appsCfg.android?.format || "Download .apk",
+      version: appsCfg.android?.version || "",
+      href:
+        appsCfg.android?.url ||
+        (typeof siteConfig?.downloads?.android === "string"
+          ? siteConfig.downloads.android
+          : ""),
+      icon: AndroidIcon,
+    },
+    {
+      key: "ios",
+      enabled: Boolean(appsCfg.ios?.enabled),
+      platform: appsCfg.ios?.label || "iOS",
+      format: appsCfg.ios?.format || "App Store / IPA",
+      version: appsCfg.ios?.version || "",
+      href: appsCfg.ios?.url || "",
+      icon: Smartphone,
+    },
+  ];
+  const appDownloads = appPlatforms.filter(
+    (app) => app.enabled && app.href && /^https?:\/\//i.test(app.href),
+  );
 
   const [movieOfTheDay, setMovieOfTheDay] = useState(null);
   const currentYear = new Date().getFullYear();
@@ -117,21 +175,6 @@ const Footer = ({ siteConfig = null }) => {
     },
   ];
 
-  const appDownloads = [
-    {
-      platform: "macOS",
-      format: "Download .dmg",
-      href: macDownloadUrl,
-      icon: AppleIcon,
-    },
-    // {
-    //   platform: "Android",
-    //   format: "Download .apk",
-    //   href: androidDownloadUrl,
-    //   icon: AndroidIcon,
-    // },
-  ];
-
   return (
     <footer className="w-full bg-card text-foreground border-t border-border mt-20 relative overflow-hidden">
       {/* Massive Background Brand Text (Subtle) */}
@@ -161,14 +204,15 @@ const Footer = ({ siteConfig = null }) => {
             </div>
 
             {/* App Downloads */}
+            {appDownloads.length > 0 && (
             <div className="relative z-10">
               <p className="text-xs font-mono text-muted-foreground uppercase tracking-widest mb-4">
                 Get the App
               </p>
               <div className="flex flex-wrap gap-3">
-                {appDownloads.map(({ platform, format, href, icon: Icon }) => (
+                {appDownloads.map(({ key, platform, format, version, href, icon: Icon }) => (
                   <a
-                    key={platform}
+                    key={key || platform}
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -179,6 +223,11 @@ const Footer = ({ siteConfig = null }) => {
                     <div className="flex flex-col leading-tight">
                       <span className="text-sm font-semibold text-foreground">
                         {platform}
+                        {version ? (
+                          <span className="ml-1.5 text-[10px] font-mono text-muted-foreground font-normal">
+                            {version}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="text-[11px] font-mono text-muted-foreground">
                         {format}
@@ -192,6 +241,7 @@ const Footer = ({ siteConfig = null }) => {
                 ))}
               </div>
             </div>
+            )}
           </div>
 
           {/* Inline Developer Feedback Form */}
