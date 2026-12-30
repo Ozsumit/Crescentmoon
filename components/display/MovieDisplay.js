@@ -1,9 +1,10 @@
 import React from "react";
+import Link from "next/link";
 import MovieCards from "./HomeCard";
 import MoviePagination from "../pagination/MoviePagination";
-import { Sparkles } from "lucide-react"; // Optional icon for flair
+import { X } from "lucide-react";
 
-const MovieDisplay = ({ movies, pageid }) => {
+const MovieDisplay = ({ movies, pageid, filterLabel = "" }) => {
   return (
     <div className="min-h-screen w-full bg-background text-foreground selection:bg-primary/30">
       {/* --- Ambient Background Glow --- */}
@@ -12,13 +13,24 @@ const MovieDisplay = ({ movies, pageid }) => {
       <div className="relative z-10 mx-auto max-w-[1600px] px-4 sm:px-6 md:px-10 lg:px-16 py-8 sm:py-16">
         {/* --- Header Section --- */}
         <div className="mb-8 sm:mb-16 flex flex-col items-start gap-3 sm:gap-4">
-          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight md:text-7xl text-foreground">
-            Movies
-          </h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight md:text-7xl text-foreground">
+              {filterLabel || "Movies"}
+            </h1>
+            {filterLabel && (
+              <Link
+                href="/movie"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              >
+                <X size={13} /> Clear filter
+              </Link>
+            )}
+          </div>
 
           <p className="max-w-xl text-base sm:text-lg text-muted-foreground">
-            Explore the latest releases, top-rated classics, and hidden gems.
-            Curated just for you.
+            {filterLabel
+              ? `Showing curated movie results for ${filterLabel}.`
+              : "Explore the latest releases, top-rated classics, and hidden gems. Curated just for you."}
           </p>
         </div>
 

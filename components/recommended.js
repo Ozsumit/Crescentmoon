@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Heart, Star, Play, Sparkles, RefreshCw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import HomeCards from "./display/HomeCard";
+import { PosterCardSkeleton } from "@/components/ui/skeleton";
 
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
@@ -12,10 +13,7 @@ const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 const RecSkeleton = () => (
   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
     {Array.from({ length: 10 }).map((_, i) => (
-      <div
-        key={i}
-        className="aspect-[2/3] rounded-2xl bg-neutral-900/50 border border-white/5 animate-pulse"
-      />
+      <PosterCardSkeleton key={i} />
     ))}
   </div>
 );

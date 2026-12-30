@@ -6,7 +6,20 @@ import ContinueWatching from "@/components/continuewatching";
 import RecommendedMovies from "@/components/recommended";
 import AdblockerModal from "@/components/adblockmodel";
 import HomepageClientShell from "@/components/display/HomepageClientShell";
-import { getTrendingAll, getTopRatedMovies, tmdbFetch } from "@/lib/tmdb";
+import {
+  MoodSection,
+  ServiceBrowseSection,
+  AroundWorldSection,
+  TimeMachineSection,
+  JustPremieredSection,
+} from "@/components/display/DiscoverySections";
+import {
+  getTrendingAll,
+  getTopRatedMovies,
+  getJustPremieredSeries,
+  tmdbFetch,
+} from "@/lib/tmdb";
+import { hydrateDiscoveryData } from "@/lib/discovery-artwork";
 import { getSiteConfig } from "@/lib/site-config";
 
 export const revalidate = 300;
@@ -101,6 +114,20 @@ export default async function Home() {
   );
 
   const sections = (homepage.sections || []).filter((s) => s.visible !== false);
+  const discovery = homepage.discovery || {};
+  const visibleTypes = new Set(sections.map((s) => s.type));
+
+  const [discoveryArtwork, premieredRaw] = await Promise.all([
+    hydrateDiscoveryData(discovery, visibleTypes),
+    visibleTypes.has("just_premiered")
+      ? getJustPremieredSeries(discovery?.justPremiered?.daysBack || 90, 1)
+      : Promise.resolve([]),
+  ]);
+  const filteredPremiered = applyContentOverrides(
+    premieredRaw || [],
+    overrides,
+    hiddenIds,
+  );
 
   const hasSpotlightSection = sections.some((s) => s.type === "spotlight");
   const spotlightIds = homepage.spotlightIds || [];
@@ -225,6 +252,65 @@ export default async function Home() {
         );
       }
 
+      case "moods":
+        return (
+          <MoodSection
+            key={section.id}
+            eyebrow={discovery?.moods?.eyebrow}
+            title={discovery?.moods?.title || section.title}
+            subtitle={discovery?.moods?.subtitle}
+            items={discoveryArtwork.moods.slice(0, section.itemLimit || 10)}
+          />
+        );
+
+      case "services":
+        return (
+          <ServiceBrowseSection
+            key={section.id}
+            eyebrow={discovery?.services?.eyebrow}
+            title={discovery?.services?.title || section.title}
+            subtitle={discovery?.services?.subtitle}
+            items={discoveryArtwork.services.slice(0, section.itemLimit || 8)}
+          />
+        );
+
+      case "world":
+        return (
+          <AroundWorldSection
+            key={section.id}
+            eyebrow={discovery?.world?.eyebrow}
+            title={discovery?.world?.title || section.title}
+            subtitle={discovery?.world?.subtitle}
+            items={discoveryArtwork.world.slice(0, section.itemLimit || 10)}
+          />
+        );
+
+      case "time_machine":
+        return (
+          <TimeMachineSection
+            key={section.id}
+            eyebrow={discovery?.timeMachine?.eyebrow}
+            title={discovery?.timeMachine?.title || section.title}
+            subtitle={discovery?.timeMachine?.subtitle}
+            items={discoveryArtwork.timeMachine.slice(0, section.itemLimit || 6)}
+          />
+        );
+
+      case "just_premiered":
+        return (
+          <JustPremieredSection
+            key={section.id}
+            eyebrow={discovery?.justPremiered?.eyebrow}
+            title={discovery?.justPremiered?.title || section.title}
+            subtitle={discovery?.justPremiered?.subtitle}
+            items={filteredPremiered.slice(
+              0,
+              discovery?.justPremiered?.itemLimit || section.itemLimit || 14,
+            )}
+            showRatings={features.showRatings !== false}
+          />
+        );
+
       default:
         return null;
     }
@@ -294,6 +380,15 @@ export default async function Home() {
           trendingItems: filteredTrending,
           topRatedItems: filteredTopRated.slice(0, 18),
           collections: editorialCollections,
+          discovery: {
+            config: discovery,
+            visibleTypes: Array.from(visibleTypes),
+            artwork: discoveryArtwork,
+            premieredItems: filteredPremiered.slice(
+              0,
+              discovery?.justPremiered?.itemLimit || 14,
+            ),
+          },
           features,
           enableContinueWatching,
           defaultBrowseMode: homepage.browseMode || "pagination",

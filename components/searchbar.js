@@ -475,7 +475,7 @@ const QuickSearch = ({ open, onOpenChange }) => {
                   Search for anything
                 </p>
                 <p className="text-xs font-mono uppercase tracking-wide opacity-60">
-                  Movies • Series • Anime
+                  Movies • Series
                 </p>
               </div>
             </div>

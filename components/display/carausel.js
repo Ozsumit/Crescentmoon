@@ -16,6 +16,7 @@ import {
   Calendar,
   Info,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const SpotlightCarousel = ({
   initialSpotlights = null,
@@ -61,11 +62,22 @@ const SpotlightCarousel = ({
 
   // --- SKELETON LOADER ---
   const SpotlightSkeleton = () => (
-    <div className="relative w-full h-[100svh] bg-black overflow-hidden flex flex-col justify-end p-6 md:p-12">
-      <div className="w-full max-w-2xl space-y-4 mb-8">
-        <div className="w-24 h-6 bg-white/10 rounded-md animate-pulse" />
-        <div className="w-3/4 h-12 md:h-16 bg-white/10 rounded-2xl animate-pulse" />
-        <div className="w-full h-12 bg-white/10 rounded-2xl animate-pulse" />
+    <div className="relative w-full h-[100svh] bg-background overflow-hidden flex flex-col justify-end pb-[max(2rem,env(safe-area-inset-bottom))] px-5 md:pb-12 md:px-12 lg:px-16 max-w-[2400px] mx-auto">
+      <div className="w-full max-w-2xl space-y-4 md:space-y-6 mb-2 md:mb-6">
+        <div className="hidden md:flex items-center gap-3">
+          <Skeleton className="w-24 h-7 rounded-lg" />
+          <Skeleton className="w-20 h-7 rounded-lg" />
+          <Skeleton className="w-16 h-7 rounded-lg" />
+        </div>
+        <Skeleton className="w-3/4 h-10 md:h-16 rounded-xl" />
+        <div className="hidden md:block space-y-2.5">
+          <Skeleton className="w-full h-4 rounded" />
+          <Skeleton className="w-5/6 h-4 rounded" />
+        </div>
+        <div className="flex items-center justify-center md:justify-start gap-3 pt-1">
+          <Skeleton className="w-full max-w-xs md:w-36 h-12 rounded-xl" />
+          <Skeleton className="hidden md:block w-32 h-12 rounded-xl" />
+        </div>
       </div>
     </div>
   );

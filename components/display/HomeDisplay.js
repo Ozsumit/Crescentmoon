@@ -24,6 +24,7 @@ import ContinueWatching from "../continuewatching";
 import RecommendedMovies from "../recommended";
 import GenreSelector from "@/components/filter/Filter";
 import HomePagination from "../pagination/HomePagination";
+import { PosterCardSkeleton } from "@/components/ui/skeleton";
 import { Loader2 } from "lucide-react";
 
 // --- MODULE-LEVEL HELPERS (hoisted out of the component so they aren't
@@ -43,13 +44,8 @@ const CACHE_TTL_MS = 5 * 60 * 1000; // 5 min client-side cache per signature
 const DEBOUNCE_MS = 300; // wait for rapid genre/provider toggling to settle
 
 // --- STATIC SKELETONS ---
-const CardSkeleton = React.memo(() => (
-  <div className="w-full aspect-[2/3] bg-muted/60 rounded-2xl animate-pulse border border-border/40 contain-layout" />
-));
-CardSkeleton.displayName = "CardSkeleton";
-
-const PRECOMPILED_SKELETONS = Array.from({ length: 20 }).map((_, i) => (
-  <CardSkeleton key={`skel-${i}`} />
+const PRECOMPILED_SKELETONS = Array.from({ length: 12 }).map((_, i) => (
+  <PosterCardSkeleton key={`skel-${i}`} />
 ));
 
 // --- EXTRACTED GRID SUB-COMPONENT ---

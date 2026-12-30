@@ -1,19 +1,11 @@
 "use client";
 
 import TvDisplay from "@/components/display/TvDisplay";
-import TvTitle from "@/components/title/TvTitle";
-import SearchBar from "@/components/searchbar/SearchBar";
-import HomeFilter from "@/components/filter/HomeFilter";
 
-const TvClient = ({ series }) => {
+const TvClient = ({ series, filterLabel = "" }) => {
   return (
     <div className="h-auto pt-16">
-      {/* Optional UI */}
-      {/* <TvTitle />
-      <SearchBar />
-      <HomeFilter /> */}
-
-      <TvDisplay series={series} />
+      <TvDisplay series={series} filterLabel={filterLabel} />
     </div>
   );
 };

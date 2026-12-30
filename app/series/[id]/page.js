@@ -37,7 +37,6 @@ export async function generateMetadata({ params }) {
       "watch tv shows online",
       "stream series",
       "HD series",
-      "anime streaming",
       "Cmoon",
     ];
 

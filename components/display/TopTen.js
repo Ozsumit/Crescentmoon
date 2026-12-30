@@ -2,14 +2,21 @@
 
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Navigation, A11y } from "swiper/modules";
 import HomeCards from "./HomeCard";
+import { PosterCardSkeleton, Skeleton } from "@/components/ui/skeleton";
+import "swiper/css";
+import "swiper/css/navigation";
 
 const TopTen = ({
   initialData = null,
   title = "Top 10 Today",
   description = "Current Leaderboard",
-  itemLimit = 5,
+  itemLimit = 10,
   showRatings = true,
+  infiniteLoop = true,
 }) => {
   const hasInitial = Array.isArray(initialData) && initialData.length > 0;
 
@@ -45,20 +52,28 @@ const TopTen = ({
 
   if (loading) {
     return (
-      <div className="w-full py-8 sm:py-12 px-4 sm:px-6 md:px-12 lg:px-16 bg-background">
-        <div className="border-b border-border pb-6 mb-6 sm:mb-10 space-y-1.5">
-          <div className="h-3 w-28 bg-muted/60 animate-pulse rounded" />
-          <div className="h-9 sm:h-12 w-56 bg-muted/60 animate-pulse rounded-xl" />
+      <section className="w-full py-8 sm:py-16 px-4 sm:px-6 md:px-12 lg:px-16 bg-background overflow-hidden">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-6 mb-10">
+          <div className="space-y-2">
+            <Skeleton className="h-3.5 w-28 rounded" />
+            <Skeleton className="h-9 sm:h-11 md:h-12 w-56 sm:w-64 rounded-lg" />
+          </div>
         </div>
-        <div className="flex overflow-x-auto snap-x snap-mandatory gap-5 pb-6 pt-12 sm:pt-10 sm:pb-0 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 sm:gap-x-6 sm:gap-y-12 scrollbar-none sm:overflow-visible">
-          {[...Array(5)].map((_, i) => (
+        <div className="flex gap-5 pt-12 sm:pt-10 overflow-hidden">
+          {Array.from({ length: 5 }).map((_, i) => (
             <div
               key={i}
-              className="w-[65vw] min-w-[200px] max-w-[250px] shrink-0 snap-start aspect-[2/3] bg-muted/50 animate-pulse rounded-2xl border border-border/40 sm:w-auto sm:min-w-0 sm:max-w-none"
-            />
+              className="w-[65vw] min-w-[200px] max-w-[250px] shrink-0 md:w-[calc(25%-15px)] lg:w-[calc(20%-16px)] md:max-w-none"
+            >
+              <PosterCardSkeleton />
+              <div className="flex items-center justify-between mt-3 px-0.5">
+                <Skeleton className="h-3 w-20 rounded" />
+                <span className="w-6 h-px bg-border" />
+              </div>
+            </div>
           ))}
         </div>
-      </div>
+      </section>
     );
   }
 
@@ -67,7 +82,7 @@ const TopTen = ({
   return (
     <section className="w-full py-8 sm:py-16 px-4 sm:px-6 md:px-12 lg:px-16 bg-background text-foreground overflow-hidden">
       {/* Editorial Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-6 mb-10">
+      <div className="flex items-end justify-between gap-4 border-b border-border pb-6 mb-10">
         <div className="space-y-1.5">
           <p className="text-xs font-black uppercase tracking-widest text-primary/80">
             {description}
@@ -76,56 +91,90 @@ const TopTen = ({
             {title}
           </h2>
         </div>
+
+        {/* Desktop Carousel Arrows */}
+        <div className="hidden md:flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            aria-label="Previous top 10 slide"
+            className="topten-prev w-10 h-10 rounded-full bg-card border border-border text-foreground flex items-center justify-center hover:bg-secondary transition-colors disabled:opacity-35 disabled:pointer-events-none"
+          >
+            <ChevronLeft size={18} strokeWidth={2.5} />
+          </button>
+          <button
+            type="button"
+            aria-label="Next top 10 slide"
+            className="topten-next w-10 h-10 rounded-full bg-card border border-border text-foreground flex items-center justify-center hover:bg-secondary transition-colors disabled:opacity-35 disabled:pointer-events-none"
+          >
+            <ChevronRight size={18} strokeWidth={2.5} />
+          </button>
+        </div>
       </div>
 
-      {/* Swiss Ranking Grid */}
-      <div className="flex overflow-x-auto snap-x snap-mandatory gap-5 pb-6 pt-12 sm:pt-10 sm:pb-0 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 sm:gap-x-6 sm:gap-y-12 scrollbar-none sm:overflow-visible">
-        {trending.map((item, index) => (
-          <motion.div
-            key={`${item.media_type || "m"}-${item.id}`}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{
-              duration: 0.4,
-              delay: (index % 5) * 0.05,
-            }}
-            className="w-[65vw] min-w-[200px] max-w-[250px] sm:w-auto sm:min-w-0 sm:max-w-none shrink-0 sm:shrink snap-start relative"
-          >
-            {/* Oversized Ranking Number */}
-            <div
-              aria-hidden="true"
-              className="absolute -top-[52px] -left-2 sm:-top-[60px] sm:-left-3 z-0 pointer-events-none select-none"
-            >
-              <span
-                className="
-                  block
-                  font-black
-                  text-[140px] sm:text-[160px]
-                  leading-[0.82]
-                  tracking-[-0.12em]
-                  text-primary/35
-                  tabular-nums
-                "
+      {/* Swiss Ranking Carousel */}
+      <div className="relative">
+        <Swiper
+          modules={[Navigation, A11y]}
+          spaceBetween={20}
+          slidesPerView={1.4}
+          loop={Boolean(infiniteLoop && trending.length > 5)}
+          navigation={{ prevEl: ".topten-prev", nextEl: ".topten-next" }}
+          breakpoints={{
+            640: { slidesPerView: 2.3, spaceBetween: 20 },
+            768: { slidesPerView: 3.2, spaceBetween: 22 },
+            1024: { slidesPerView: 4.2, spaceBetween: 24 },
+            1280: { slidesPerView: 5, spaceBetween: 24 },
+          }}
+          className="!pt-14 sm:!pt-16 !pb-2 !overflow-visible"
+        >
+          {trending.map((item, index) => (
+            <SwiperSlide key={`${item.media_type || "m"}-${item.id}`}>
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{
+                  duration: 0.35,
+                  delay: (index % 5) * 0.04,
+                }}
+                className="relative"
               >
-                {String(index + 1).padStart(2, "0")}
-              </span>
-            </div>
+                {/* Oversized Ranking Number */}
+                <div
+                  aria-hidden="true"
+                  className="absolute -top-[52px] -left-2 sm:-top-[60px] sm:-left-3 z-0 pointer-events-none select-none"
+                >
+                  <span
+                    className="
+                      block
+                      font-black
+                      text-[136px] sm:text-[156px]
+                      leading-[0.82]
+                      tracking-[-0.12em]
+                      text-primary/35
+                      tabular-nums
+                    "
+                  >
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                </div>
 
-            {/* Movie Card */}
-            <div className="relative z-10">
-              <HomeCards MovieCard={item} showRating={showRatings} />
-            </div>
+                {/* Movie Card */}
+                <div className="relative z-10">
+                  <HomeCards MovieCard={item} showRating={showRatings} />
+                </div>
 
-            {/* Ranking Footer */}
-            <div className="flex items-center justify-between mt-3 px-0.5">
-              <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-muted-foreground">
-                Ranking / {String(index + 1).padStart(2, "0")}
-              </span>
-              <span className="w-6 h-px bg-primary/40" />
-            </div>
-          </motion.div>
-        ))}
+                {/* Ranking Footer */}
+                <div className="flex items-center justify-between mt-3 px-0.5">
+                  <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-muted-foreground">
+                    Ranking / {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="w-6 h-px bg-primary/40" />
+                </div>
+              </motion.div>
+            </SwiperSlide>
+          ))}
+        </Swiper>
       </div>
     </section>
   );

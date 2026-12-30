@@ -326,7 +326,7 @@ const ContinueWatching = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-primary" />
             <span className="text-xs font-mono text-primary uppercase tracking-widest">
               Library
             </span>
@@ -351,14 +351,7 @@ const ContinueWatching = () => {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {[...Array(5)].map((_, i) => (
-            <div
-              key={i}
-              className="aspect-[2/3] bg-muted/50 rounded-2xl border border-border/40 animate-pulse"
-            />
-          ))}
-        </div>
+        <div className="min-h-[160px]" aria-hidden="true" />
       ) : mediaItems.length > 0 ? (
         viewAll ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">

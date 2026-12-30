@@ -1,9 +1,10 @@
 import React from "react";
+import Link from "next/link";
 import TvPagination from "../pagination/TvPagination";
 import TvCards from "./HomeCard";
-import { Tv } from "lucide-react";
+import { X } from "lucide-react";
 
-const TvDisplay = ({ series, pageid }) => {
+const TvDisplay = ({ series, pageid, filterLabel = "" }) => {
   return (
     <div className="min-h-screen w-full bg-background text-foreground selection:bg-primary/30">
       {/* --- Ambient Background Glow (Blue/Purple for TV) --- */}
@@ -12,13 +13,24 @@ const TvDisplay = ({ series, pageid }) => {
       <div className="relative z-10 mx-auto max-w-[1600px] px-4 sm:px-6 md:px-10 lg:px-16 py-8 sm:py-16">
         {/* --- Header Section --- */}
         <div className="mb-8 sm:mb-16 flex flex-col items-start gap-3 sm:gap-4">
-          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight md:text-7xl text-foreground">
-            TV Series
-          </h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight md:text-7xl text-foreground">
+              {filterLabel || "TV Series"}
+            </h1>
+            {filterLabel && (
+              <Link
+                href="/series"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              >
+                <X size={13} /> Clear filter
+              </Link>
+            )}
+          </div>
 
           <p className="max-w-xl text-base sm:text-lg text-muted-foreground">
-            Binge-worthy collections, trending seasons, and the best of
-            television.
+            {filterLabel
+              ? `Showing curated TV series results for ${filterLabel}.`
+              : "Binge-worthy collections, trending seasons, and the best of television."}
           </p>
         </div>
 

@@ -9,7 +9,9 @@ import {
   Film,
   Sparkles,
   LayoutGrid,
+  Compass,
   PlayCircle,
+  Download,
   Image as ImageIcon,
   Settings,
   MessageSquare,
@@ -51,8 +53,16 @@ const HomepageSection = dynamic(
   () => import("@/components/admin/HomepageSection"),
   { loading: TabFallback },
 );
+const DiscoverySectionsManager = dynamic(
+  () => import("@/components/admin/DiscoverySectionsManager"),
+  { loading: TabFallback },
+);
 const VideoSourcesSection = dynamic(
   () => import("@/components/admin/VideoSourcesSection"),
+  { loading: TabFallback },
+);
+const DownloadsSection = dynamic(
+  () => import("@/components/admin/DownloadsSection"),
   { loading: TabFallback },
 );
 const MediaLibrarySection = dynamic(
@@ -80,7 +90,9 @@ const NAV_GROUPS = [
       { id: "spotlight", label: "Spotlight Studio", icon: Sparkles },
       { id: "content", label: "Content & TMDB", icon: Film },
       { id: "homepage", label: "Homepage Builder", icon: LayoutGrid },
+      { id: "discovery", label: "Discovery Sections", icon: Compass },
       { id: "sources", label: "Video Sources", icon: PlayCircle },
+      { id: "downloads", label: "Downloads", icon: Download },
       { id: "media", label: "Media Library", icon: ImageIcon },
     ],
   },
@@ -280,7 +292,7 @@ export default function AdminShell({
                           {item.label}
                         </span>
                       )}
-                      {isDirty && (item.id === "homepage" || item.id === "spotlight") && (
+                      {isDirty && (item.id === "homepage" || item.id === "spotlight" || item.id === "discovery" || item.id === "downloads") && (
                         <span
                           className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0"
                           title="Unsaved changes"
@@ -454,6 +466,16 @@ export default function AdminShell({
             />
           )}
 
+          {activeNav === "discovery" && (
+            <DiscoverySectionsManager
+              config={config}
+              setConfig={setConfig}
+              onSave={handleSaveConfig}
+              onNotify={notify}
+              isPending={isPending}
+            />
+          )}
+
           {activeNav === "sources" && (
             <VideoSourcesSection
               sources={sources}
@@ -465,6 +487,16 @@ export default function AdminShell({
                 refreshRecentLogs();
               }}
               onNotify={notify}
+            />
+          )}
+
+          {activeNav === "downloads" && (
+            <DownloadsSection
+              config={config}
+              setConfig={setConfig}
+              onSave={handleSaveConfig}
+              onNotify={notify}
+              isPending={isPending}
             />
           )}
 

@@ -14,6 +14,7 @@ import {
 import { getSiteConfig, saveSiteConfig } from "@/lib/site-config";
 import { getMetricsSnapshot } from "@/lib/metrics";
 import { getTmdbApiKey, searchMulti, tmdbFetch } from "@/lib/tmdb";
+import { hydrateDiscoveryData } from "@/lib/discovery-artwork";
 import {
   getAllVideoSources as libGetAllVideoSources,
   saveVideoSource as libSaveVideoSource,
@@ -749,6 +750,94 @@ export async function resetAdminPasswordToEnv({ currentPassword }) {
     return {
       success: false,
       error: error.message || "Failed to reset admin password.",
+    };
+  }
+}
+
+export async function populateDiscoveryArtworkAdmin(discovery, sectionKey = "all") {
+  try {
+    await requireAdmin();
+    if (!discovery || typeof discovery !== "object") {
+      return { success: false, error: "Invalid discovery config." };
+    }
+
+    const validMap = {
+      moods: "moods",
+      services: "services",
+      world: "world",
+      timeMachine: "time_machine",
+    };
+
+    const visibleTypes = new Set(
+      sectionKey === "all"
+        ? Object.values(validMap)
+        : validMap[sectionKey]
+          ? [validMap[sectionKey]]
+          : [],
+    );
+
+    if (visibleTypes.size === 0) {
+      return { success: false, error: "Unsupported discovery section." };
+    }
+
+    // Build a version that includes all items (even hidden) for admin preview/fill
+    const allItemsDiscovery = {};
+    for (const [k, v] of Object.entries(discovery)) {
+      if (v && Array.isArray(v.items)) {
+        allItemsDiscovery[k] = {
+          ...v,
+          items: v.items.map((item) => ({ ...item, visible: true })),
+        };
+      } else {
+        allItemsDiscovery[k] = v;
+      }
+    }
+
+    const hydrated = await hydrateDiscoveryData(allItemsDiscovery, visibleTypes, {
+      forceRefresh: true,
+    });
+
+    const mergeBack = (origItems = [], hydratedItems = []) => {
+      const byId = new Map(hydratedItems.map((h) => [h.id, h]));
+      return origItems.map((item) => {
+        const hit = byId.get(item.id);
+        return {
+          ...item,
+          imageUrl: hit?.resolvedPath || item.imageUrl || "",
+        };
+      });
+    };
+
+    const nextDiscovery = { ...discovery };
+    let filledCount = 0;
+
+    if (visibleTypes.has("moods") && discovery.moods?.items) {
+      const merged = mergeBack(discovery.moods.items, hydrated.moods);
+      filledCount += hydrated.moods.filter((h) => h.resolvedPath).length;
+      nextDiscovery.moods = { ...discovery.moods, items: merged };
+    }
+    if (visibleTypes.has("services") && discovery.services?.items) {
+      const merged = mergeBack(discovery.services.items, hydrated.services);
+      filledCount += hydrated.services.filter((h) => h.resolvedPath).length;
+      nextDiscovery.services = { ...discovery.services, items: merged };
+    }
+    if (visibleTypes.has("world") && discovery.world?.items) {
+      const merged = mergeBack(discovery.world.items, hydrated.world);
+      filledCount += hydrated.world.filter((h) => h.resolvedPath).length;
+      nextDiscovery.world = { ...discovery.world, items: merged };
+    }
+    if (visibleTypes.has("time_machine") && discovery.timeMachine?.items) {
+      const merged = mergeBack(discovery.timeMachine.items, hydrated.timeMachine);
+      filledCount += hydrated.timeMachine.filter((h) => h.resolvedPath).length;
+      nextDiscovery.timeMachine = { ...discovery.timeMachine, items: merged };
+    }
+
+    return { success: true, discovery: nextDiscovery, filledCount };
+  } catch (error) {
+    console.error("populateDiscoveryArtworkAdmin error:", error);
+    return {
+      success: false,
+      error: error.message || "Failed to fetch TMDB artwork.",
     };
   }
 }

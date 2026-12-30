@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Heart, Star, Calendar, Tv, Film, ArrowUpRight } from "lucide-react";
 import { motion } from "framer-motion";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // --- API PLACEHOLDER ---
 const fetchMovieData = async (id, media_type) => {
@@ -96,10 +97,13 @@ const HorizontalfavCard = ({ favoriteItem, toggleFavorite }) => {
   // --- LOADING STATE ---
   if (isLoading && !movieData.title && !movieData.name) {
     return (
-      <div className="w-full h-48 bg-muted border border-border rounded-2xl flex items-center justify-center animate-pulse">
-        <span className="text-[10px] font-mono text-muted-foreground uppercase">
-          Loading_Asset...
-        </span>
+      <div className="flex flex-row w-full bg-card border border-border/50 rounded-2xl overflow-hidden">
+        <Skeleton className="w-24 sm:w-40 md:w-48 aspect-[2/3] shrink-0 rounded-none border-0" />
+        <div className="flex-1 p-4 sm:p-6 flex flex-col justify-center gap-3">
+          <Skeleton className="h-5 w-2/3 rounded" />
+          <Skeleton className="h-3.5 w-full rounded" />
+          <Skeleton className="h-3.5 w-4/5 rounded" />
+        </div>
       </div>
     );
   }

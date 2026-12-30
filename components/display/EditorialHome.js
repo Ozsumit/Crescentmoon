@@ -8,6 +8,13 @@ import HomeCards from "@/components/display/HomeCard";
 import ContinueWatching from "@/components/continuewatching";
 import RecommendedMovies from "@/components/recommended";
 import HomePagination from "@/components/pagination/HomePagination";
+import {
+  MoodSection,
+  ServiceBrowseSection,
+  AroundWorldSection,
+  TimeMachineSection,
+  JustPremieredSection,
+} from "@/components/display/DiscoverySections";
 import useSettingsStore from "@/components/settings-store";
 
 function getMediaLink(item) {
@@ -76,6 +83,7 @@ export default function EditorialHome({
   trendingItems = [],
   topRatedItems = [],
   collections = [],
+  discovery = null,
   features = {},
   enableContinueWatching = true,
   defaultBrowseMode = "pagination",
@@ -385,6 +393,54 @@ export default function EditorialHome({
           items={topRatedItems.slice(0, 12)}
           showRatings={features.showRatings !== false}
           compact={Boolean(features.compactGrid)}
+        />
+      )}
+
+      {/* Discovery Sections (Moods, Services, World, Time Machine, Just Premiered) */}
+      {discovery?.visibleTypes?.includes("moods") && (
+        <MoodSection
+          eyebrow={discovery.config?.moods?.eyebrow}
+          title={discovery.config?.moods?.title}
+          subtitle={discovery.config?.moods?.subtitle}
+          items={discovery.artwork?.moods || []}
+          maxWidthClass="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 py-8"
+        />
+      )}
+      {discovery?.visibleTypes?.includes("services") && (
+        <ServiceBrowseSection
+          eyebrow={discovery.config?.services?.eyebrow}
+          title={discovery.config?.services?.title}
+          subtitle={discovery.config?.services?.subtitle}
+          items={discovery.artwork?.services || []}
+          maxWidthClass="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 py-8"
+        />
+      )}
+      {discovery?.visibleTypes?.includes("world") && (
+        <AroundWorldSection
+          eyebrow={discovery.config?.world?.eyebrow}
+          title={discovery.config?.world?.title}
+          subtitle={discovery.config?.world?.subtitle}
+          items={discovery.artwork?.world || []}
+          maxWidthClass="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 py-8"
+        />
+      )}
+      {discovery?.visibleTypes?.includes("time_machine") && (
+        <TimeMachineSection
+          eyebrow={discovery.config?.timeMachine?.eyebrow}
+          title={discovery.config?.timeMachine?.title}
+          subtitle={discovery.config?.timeMachine?.subtitle}
+          items={discovery.artwork?.timeMachine || []}
+          maxWidthClass="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 py-8"
+        />
+      )}
+      {discovery?.visibleTypes?.includes("just_premiered") && (
+        <JustPremieredSection
+          eyebrow={discovery.config?.justPremiered?.eyebrow}
+          title={discovery.config?.justPremiered?.title}
+          subtitle={discovery.config?.justPremiered?.subtitle}
+          items={discovery.premieredItems || []}
+          showRatings={features.showRatings !== false}
+          maxWidthClass="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 py-8"
         />
       )}
 

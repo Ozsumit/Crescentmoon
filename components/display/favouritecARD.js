@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Heart, Star, Calendar, Tv, Film, ArrowUpRight } from "lucide-react";
 import HorizontalfavCard from "./horfavcard";
+import { PosterCardSkeleton } from "@/components/ui/skeleton";
 import { motion } from "framer-motion";
 
 // --- API PLACEHOLDER ---
@@ -97,14 +98,7 @@ const FavoriteCard = ({ favoriteItem, viewMode, toggleFavorite }) => {
   if (viewMode === "grid") {
     // Loading State
     if (isLoading && !movieData.title && !movieData.name) {
-      return (
-        <div className="bg-muted border border-border rounded-2xl aspect-[2/3] flex flex-col items-center justify-center gap-4 animate-pulse">
-          <div className="w-10 h-10 bg-foreground/5 rounded-full" />
-          <div className="text-[10px] font-mono text-muted-foreground uppercase">
-            Loading_Data...
-          </div>
-        </div>
-      );
+      return <PosterCardSkeleton />;
     }
 
     return (

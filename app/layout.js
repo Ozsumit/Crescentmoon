@@ -40,7 +40,6 @@ export async function generateMetadata() {
         "stream tv shows",
         "HD streaming",
         "movies online",
-        "anime streaming",
         "tv series",
       ];
 
@@ -218,7 +217,7 @@ export default async function RootLayout({ children }) {
         />
       </head>
 
-      <body className="bg-slate-950 text-white antialiased">
+      <body className="bg-background text-foreground antialiased">
         <PostHogProvider>
           <ThemeWrapper defaultSiteConfig={siteConfig}>
             <PublicChrome

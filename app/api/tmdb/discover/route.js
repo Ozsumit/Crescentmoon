@@ -13,6 +13,23 @@ export async function GET(request) {
   const page = Math.max(1, Math.min(500, Number(searchParams.get("page")) || 1));
   const genres = (searchParams.get("genres") || "").replace(/[^0-9,]/g, "");
   const providers = (searchParams.get("providers") || "").replace(/[^0-9|,]/g, "");
+  const language = (searchParams.get("lang") || "").replace(/[^a-zA-Z-]/g, "").slice(0, 8);
+  const maxRuntime = Math.min(Math.max(Number(searchParams.get("maxRuntime")) || 0, 0), 300);
+  const releaseGte = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get("gte") || "")
+    ? searchParams.get("gte")
+    : "";
+  const releaseLte = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get("lte") || "")
+    ? searchParams.get("lte")
+    : "";
+  const sortBy = [
+    "popularity.desc",
+    "vote_average.desc",
+    "primary_release_date.desc",
+    "first_air_date.desc",
+  ].includes(searchParams.get("sort"))
+    ? searchParams.get("sort")
+    : "popularity.desc";
+  const voteCountGte = Math.min(Math.max(Number(searchParams.get("minVotes")) || 0, 0), 5000);
   const id = (searchParams.get("id") || "").replace(/[^0-9]/g, "");
 
   try {
@@ -69,6 +86,12 @@ export async function GET(request) {
       page,
       genres,
       providers,
+      language,
+      maxRuntime,
+      releaseGte,
+      releaseLte,
+      sortBy,
+      voteCountGte,
     });
 
     const results = (data.results || []).map((item) => ({

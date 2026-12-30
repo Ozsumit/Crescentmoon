@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Heart, Star, Play, Plus, X, Volume2, VolumeX } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
+import { Skeleton, PosterCardSkeleton } from "@/components/ui/skeleton";
 
 const API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
@@ -490,9 +491,22 @@ const MovieModalComponent = ({
             </div>
 
             {isLoadingTV || isLoadingEpisodes ? (
-              <div className="animate-pulse space-y-4">
+              <div className="space-y-3 sm:max-h-[500px] sm:pr-4">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-28 bg-muted rounded-2xl w-full" />
+                  <div
+                    key={i}
+                    className="flex flex-col sm:flex-row gap-3 sm:gap-6 p-3 sm:p-4 rounded-2xl border border-border/30"
+                  >
+                    <Skeleton className="w-full sm:w-48 aspect-video rounded-xl shrink-0" />
+                    <div className="flex-1 flex flex-col justify-center py-2 space-y-2.5">
+                      <div className="flex justify-between items-center gap-4">
+                        <Skeleton className="h-5 w-2/3 rounded" />
+                        <Skeleton className="h-4 w-10 rounded shrink-0" />
+                      </div>
+                      <Skeleton className="h-3.5 w-full rounded" />
+                      <Skeleton className="h-3.5 w-4/5 rounded" />
+                    </div>
+                  </div>
                 ))}
               </div>
             ) : (
@@ -552,9 +566,9 @@ const MovieModalComponent = ({
           {isLoadingSimilar ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 md:gap-6">
               {[1, 2, 3, 4].map((i) => (
-                <div
+                <PosterCardSkeleton
                   key={i}
-                  className="aspect-[2/3] bg-muted rounded-[1.5rem] animate-pulse"
+                  className="aspect-[16/9] sm:aspect-[2/3] rounded-xl"
                 />
               ))}
             </div>

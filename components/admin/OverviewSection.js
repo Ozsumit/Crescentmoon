@@ -38,7 +38,6 @@ export default function OverviewSection({
   const featuredCount =
     (config?.homepage?.featuredMovieIds?.length || 0) +
     (config?.homepage?.featuredTvIds?.length || 0) +
-    (config?.homepage?.featuredAnimeIds?.length || 0) +
     (config?.homepage?.spotlightIds?.length || 0);
   const hiddenCount = config?.homepage?.hiddenTmdbIds?.length || 0;
   const draftCount = overrides.filter((o) => o.status === "draft").length;
