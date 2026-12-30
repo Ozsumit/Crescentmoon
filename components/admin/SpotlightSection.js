@@ -259,11 +259,87 @@ export default function SpotlightSection({
     }
   };
 
+  const seedFromLive = (excludeKey = null, extraEntry = null) => {
+    const nextList = [];
+    const nextOverrides = { ...(config.homepage?.contentOverrides || {}) };
+    const seen = new Set();
+
+    for (const item of liveTrending) {
+      const mt = item.media_type === "tv" ? "tv" : "movie";
+      const key = `${mt}:${item.id}`;
+      if (excludeKey && key === excludeKey) continue;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      nextList.push({ mediaType: mt, id: String(item.id) });
+      const prevOv = nextOverrides[key] || {};
+      nextOverrides[key] = {
+        ...prevOv,
+        id: String(item.id),
+        mediaType: mt,
+        tmdbTitle: item.title || item.name || prevOv.tmdbTitle || `TMDB #${item.id}`,
+        posterPath: item.poster_path || prevOv.posterPath || "",
+        backdropPath: item.backdrop_path || prevOv.backdropPath || "",
+        releaseDate: item.release_date || prevOv.releaseDate || "",
+        voteAverage: Number(item.vote_average) || 0,
+        status: prevOv.status || "published",
+        featured: true,
+        syncedAt: new Date().toISOString(),
+      };
+    }
+
+    if (extraEntry) {
+      const { mt, id, meta } = extraEntry;
+      const key = `${mt}:${id}`;
+      if (!seen.has(key)) {
+        nextList.push({ mediaType: mt, id: String(id) });
+        if (meta) {
+          const prevOv = nextOverrides[key] || {};
+          nextOverrides[key] = {
+            ...prevOv,
+            id: String(id),
+            mediaType: mt,
+            tmdbTitle: meta.title || meta.name || prevOv.tmdbTitle || `TMDB #${id}`,
+            posterPath: meta.poster_path || prevOv.posterPath || "",
+            backdropPath: meta.backdrop_path || prevOv.backdropPath || "",
+            releaseDate:
+              meta.release_date || meta.first_air_date || prevOv.releaseDate || "",
+            voteAverage: Number(meta.vote_average) || 0,
+            status: prevOv.status || "published",
+            featured: true,
+            syncedAt: new Date().toISOString(),
+          };
+        }
+      }
+    }
+
+    setConfig((prev) => ({
+      ...prev,
+      homepage: {
+        ...prev.homepage,
+        spotlightIds: nextList,
+        contentOverrides: nextOverrides,
+      },
+    }));
+    return nextList.length;
+  };
+
   const addSpotlightEntry = (mediaType, id, meta = null) => {
     const cleanType = mediaType === "tv" ? "tv" : "movie";
     const cleanId = String(id || "").replace(/[^0-9]/g, "");
     if (!cleanId) return;
     const key = `${cleanType}:${cleanId}`;
+
+    // If starting from the live auto-trending set, keep all existing live items and append this one
+    if (spotlightIds.length === 0 && liveTrending.length > 0) {
+      const len = seedFromLive(null, { mt: cleanType, id: cleanId, meta });
+      setSelectedIndex(Math.max(0, len - 1));
+      if (onNotify) {
+        onNotify(
+          `Kept live spotlight items and added ${meta?.title || meta?.name || key}.`,
+        );
+      }
+      return;
+    }
 
     if (
       spotlightIds.some(
@@ -903,14 +979,30 @@ export default function SpotlightSection({
 
               {spotlightIds.length === 0 ? (
                 <div className="space-y-2.5">
-                  <div className="rounded-md border border-dashed border-zinc-800 bg-zinc-900/40 px-3 py-2.5 text-[11px] text-zinc-400">
-                    No custom queue pinned yet — showing the{" "}
-                    <span className="text-zinc-200 font-medium">
-                      live auto-trending titles
-                    </span>{" "}
-                    currently appearing in the homepage Spotlight. Click{" "}
-                    <span className="text-indigo-300 font-medium">+ Pin</span> to
-                    customize or reorder.
+                  <div className="rounded-md border border-dashed border-zinc-800 bg-zinc-900/40 px-3 py-2.5 text-[11px] text-zinc-400 flex flex-col gap-2">
+                    <p>
+                      Showing the{" "}
+                      <span className="text-zinc-200 font-medium">
+                        live default Spotlight set
+                      </span>
+                      . Remove any show or add a new one — the rest stay automatically.
+                    </p>
+                    {liveTrending.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          seedFromLive();
+                          if (onNotify) {
+                            onNotify(
+                              `Copied ${liveTrending.length} live slides to your custom queue.`,
+                            );
+                          }
+                        }}
+                        className={`${adminBtnSecondary} w-fit py-1 px-2.5 text-[11px]`}
+                      >
+                        <Plus size={11} /> Load All Into Editable Queue
+                      </button>
+                    )}
                   </div>
 
                   {loadingTrending ? (
@@ -961,10 +1053,18 @@ export default function SpotlightSection({
                             </div>
                             <button
                               type="button"
-                              onClick={() => addSpotlightEntry(mt, item.id, item)}
-                              className="rounded border border-indigo-500/40 bg-indigo-500/10 px-2 py-1 text-[10px] font-medium text-indigo-300 hover:bg-indigo-500/20 shrink-0"
+                              onClick={() => {
+                                seedFromLive(`${mt}:${item.id}`);
+                                if (onNotify) {
+                                  onNotify(
+                                    `Removed "${item.title}" — kept the other ${liveTrending.length - 1} slides.`,
+                                  );
+                                }
+                              }}
+                              className="rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[10px] font-medium text-rose-300 hover:bg-rose-500/20 shrink-0"
+                              title="Remove just this item and keep the rest"
                             >
-                              + Pin
+                              Remove
                             </button>
                           </div>
                         );
