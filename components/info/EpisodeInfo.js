@@ -25,6 +25,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import useSettingsStore from "@/components/settings-store";
 import { TV_SERVERS as DEFAULT_TV_SOURCES } from "@/lib/config";
+import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
 // --- CONSTANTS & HELPERS ---
 
@@ -106,6 +107,19 @@ const EpisodeInfo = ({
   const [showAdPopup, setShowAdPopup] = useState(false);
   const [showDownloadPopup, setShowDownloadPopup] = useState(false);
   const [isSeasonDropdownOpen, setIsSeasonDropdownOpen] = useState(false);
+
+  useEffect(() => {
+    if (!showDownloadPopup) return;
+    lockBodyScroll("episode-info-popup");
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setShowDownloadPopup(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      unlockBodyScroll("episode-info-popup");
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showDownloadPopup]);
 
   const lastSavedTime = useRef(0);
   const dropdownRef = useRef(null);
@@ -346,9 +360,9 @@ const EpisodeInfo = ({
     : `https://image.tmdb.org/t/p/original${seriesData.poster_path}`;
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans mt-[2rem] lg:pt-[90px] pb-16 selection:bg-primary/30 relative">
+    <div className="min-h-screen bg-background text-foreground font-sans pt-20 lg:pt-[90px] lg:mt-[2rem] pb-16 selection:bg-primary/30 relative">
       {/* Cinematic Background Layer */}
-      <div className="fixed inset-0 pointer-events-none z-0">
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
         <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background to-background z-10" />
         <img
           src={bgImage}
@@ -384,9 +398,9 @@ const EpisodeInfo = ({
             </div>
 
             {/* 2. HEADER INFO & METADATA */}
-            <div className="flex flex-col sm:flex-row gap-6 justify-between items-start bg-card/40 p-5 rounded-2xl border border-border backdrop-blur-md">
-              <div className="flex-1">
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-foreground mb-2 leading-tight">
+            <div className="flex flex-col sm:flex-row gap-5 sm:gap-6 justify-between items-start bg-card/40 p-4 sm:p-5 rounded-2xl border border-border backdrop-blur-md">
+              <div className="flex-1 min-w-0">
+                <h1 className="text-xl sm:text-3xl lg:text-4xl font-black tracking-tight text-foreground mb-2 leading-tight break-words [overflow-wrap:anywhere]">
                   {seriesData.name}
                 </h1>
 
@@ -444,7 +458,7 @@ const EpisodeInfo = ({
             </div>
 
             {/* 3. SOURCE SELECTION GRID */}
-            <div className="bg-card/40 p-5 rounded-2xl border border-border backdrop-blur-md">
+            <div className="bg-card/40 p-4 sm:p-5 rounded-2xl border border-border backdrop-blur-md">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Server size={14} className="text-primary" />
@@ -462,11 +476,19 @@ const EpisodeInfo = ({
                   const isActive = selectedServer?.name === s.name;
                   const isDefault = s.name === defaultServerName;
                   return (
-                    <button
+                    <div
                       key={s.name}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => handleServerChange(s)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleServerChange(s);
+                        }
+                      }}
                       onDoubleClick={() => handleSetDefault(s.name)}
-                      className={`relative p-3 rounded-xl border text-left flex items-center gap-3 transition-all duration-200 group active:scale-95
+                      className={`relative cursor-pointer p-2.5 sm:p-3 rounded-xl border text-left flex items-center gap-2.5 sm:gap-3 transition-all duration-200 group active:scale-95
                         ${
                           isActive
                             ? "bg-primary/10 border-primary/40 ring-1 ring-primary/20"
@@ -501,16 +523,35 @@ const EpisodeInfo = ({
                         </span>
                       </div>
 
-                      {/* Default Server Indicator */}
-                      {isDefault && (
-                        <div className="absolute top-2 right-2">
-                          <Star
-                            size={10}
-                            className="text-amber-500 fill-amber-500"
-                          />
-                        </div>
-                      )}
-                    </button>
+                      {/* Default Server Indicator / Touch Setter */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSetDefault(s.name);
+                        }}
+                        aria-label={
+                          isDefault
+                            ? `${s.name} is the default source`
+                            : `Set ${s.name} as default source`
+                        }
+                        className={`absolute top-0 right-0 sm:top-2 sm:right-2 flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-0 rounded-full hover:bg-foreground/10 transition-colors sm:after:absolute sm:after:-inset-1.5 sm:after:content-[''] ${
+                          isDefault ? "" : "sm:hidden"
+                        }`}
+                        title={
+                          isDefault ? "Default source" : "Tap to set as default"
+                        }
+                      >
+                        <Star
+                          size={isDefault ? 10 : 12}
+                          className={
+                            isDefault
+                              ? "text-amber-500 fill-amber-500"
+                              : "text-muted-foreground/50 hover:text-amber-500"
+                          }
+                        />
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -525,12 +566,12 @@ const EpisodeInfo = ({
 
             {/* 4. DETAILS TABS (Overview & Cast) */}
             <div className="mt-2">
-              <div className="flex gap-1 p-1 bg-foreground/[0.04] border border-border rounded-2xl w-fit mb-5">
+              <div className="flex gap-1 p-1 bg-foreground/[0.04] border border-border rounded-2xl w-full sm:w-fit mb-5">
                 {["overview", "cast"].map((tab) => (
                   <button
                     key={tab}
                     onClick={() => setActiveTab(tab)}
-                    className="relative px-6 py-2.5 rounded-xl text-xs font-bold capitalize tracking-wide transition-colors shrink-0"
+                    className="relative flex-1 sm:flex-none min-h-[44px] sm:min-h-0 px-6 py-2.5 rounded-xl text-xs font-bold capitalize tracking-wide transition-colors shrink-0 text-center"
                   >
                     {activeTab === tab && (
                       <motion.div
@@ -552,7 +593,7 @@ const EpisodeInfo = ({
                 ))}
               </div>
 
-              <div className="bg-card/40 border border-border rounded-2xl p-5 sm:p-6 backdrop-blur-md min-h-[200px]">
+              <div className="bg-card/40 border border-border rounded-2xl p-4 sm:p-6 backdrop-blur-md min-h-[200px]">
                 <AnimatePresence mode="wait">
                   {activeTab === "overview" && (
                     <motion.div
@@ -679,7 +720,7 @@ const EpisodeInfo = ({
                     onClick={() =>
                       setIsSeasonDropdownOpen(!isSeasonDropdownOpen)
                     }
-                    className="w-full flex items-center justify-between gap-2 px-4 py-2.5 bg-foreground/5 border border-border rounded-xl text-xs font-bold tracking-wide text-foreground hover:bg-foreground/10 hover:border-foreground/20 transition-all"
+                    className="w-full min-h-[44px] sm:min-h-0 flex items-center justify-between gap-2 px-4 py-2.5 bg-foreground/5 border border-border rounded-xl text-xs font-bold tracking-wide text-foreground hover:bg-foreground/10 hover:border-foreground/20 transition-all"
                   >
                     <span className="flex items-center gap-2">
                       <List size={14} className="text-primary" />
@@ -713,7 +754,7 @@ const EpisodeInfo = ({
                                   handleSeasonChange(s.season_number);
                                   setIsSeasonDropdownOpen(false);
                                 }}
-                                className={`w-full text-left px-4 py-3 text-xs font-semibold transition-colors flex items-center justify-between
+                                className={`w-full min-h-[44px] sm:min-h-0 text-left px-4 py-3 text-xs font-semibold transition-colors flex items-center justify-between
                                   ${isActive ? "text-primary bg-primary/10" : "text-foreground/80 hover:bg-foreground/5 hover:text-foreground"}`}
                               >
                                 <span>{s.name}</span>
@@ -730,7 +771,7 @@ const EpisodeInfo = ({
               </div>
 
               {/* Episodes List */}
-              <div className="space-y-4 max-h-[350px] overflow-y-auto custom-scrollbar pr-1 pt-1">
+              <div className="space-y-4 sm:max-h-[350px] overflow-y-auto custom-scrollbar pr-1 pt-1">
                 {selectedSeason.episodes?.map((ep) => {
                   const isCurrentPlaying =
                     selectedEpisode.season_number === ep.season_number &&
@@ -791,7 +832,7 @@ const EpisodeInfo = ({
                 Recommended Shows
               </h3>
 
-              <div className="space-y-4 max-h-[400px] overflow-y-auto custom-scrollbar pr-1">
+              <div className="space-y-4 sm:max-h-[400px] overflow-y-auto custom-scrollbar pr-1">
                 {recommendations.map((m) => (
                   <a
                     key={m.id}
@@ -835,7 +876,7 @@ const EpisodeInfo = ({
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-card border border-border text-foreground px-5 py-3.5 rounded-full shadow-2xl font-bold text-xs flex items-center gap-3 min-w-[250px] justify-center backdrop-blur-xl"
+            className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-50 bg-card border border-border text-foreground px-5 py-3.5 rounded-full shadow-2xl font-bold text-xs flex items-center gap-3 min-w-[250px] max-w-[90vw] justify-center backdrop-blur-xl"
           >
             <div className="w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center shrink-0">
               <Check size={12} strokeWidth={3} />
@@ -850,7 +891,7 @@ const EpisodeInfo = ({
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            className="fixed bottom-6 right-6 z-[100] w-[340px] bg-card border border-border p-5 rounded-2xl shadow-2xl backdrop-blur-xl"
+            className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-4 right-4 sm:left-auto sm:right-6 z-[100] sm:w-[340px] max-w-[calc(100vw-2rem)] bg-card border border-border p-4 sm:p-5 rounded-2xl shadow-2xl backdrop-blur-xl"
           >
             <div className="flex gap-4 items-start">
               <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20">
@@ -867,8 +908,10 @@ const EpisodeInfo = ({
                 </p>
               </div>
               <button
+                type="button"
                 onClick={dismissAd}
-                className="text-muted-foreground hover:text-foreground bg-foreground/5 hover:bg-foreground/10 rounded-full p-1.5 transition-colors"
+                aria-label="Dismiss adblock notice"
+                className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-1.5 shrink-0 text-muted-foreground hover:text-foreground bg-foreground/5 hover:bg-foreground/10 rounded-full transition-colors"
               >
                 <X size={14} />
               </button>
@@ -882,25 +925,28 @@ const EpisodeInfo = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Download episode"
+            className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-4xl h-[80vh] bg-background border border-border rounded-2xl overflow-hidden flex flex-col shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]"
+              className="relative w-full max-w-4xl h-[80dvh] sm:h-[80vh] max-h-[calc(100dvh-1.5rem)] bg-background border border-border rounded-2xl overflow-hidden flex flex-col shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]"
             >
               {/* Header */}
-              <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-foreground/[0.02]">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
+              <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-border bg-foreground/[0.02]">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shrink-0">
                     <Download size={16} />
                   </div>
-                  <div>
-                    <h3 className="font-bold text-sm text-foreground uppercase tracking-wider">
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-sm text-foreground uppercase tracking-wider truncate">
                       Download Options
                     </h3>
-                    <p className="text-[10px] text-muted-foreground font-light">
+                    <p className="text-[10px] text-muted-foreground font-light truncate">
                       S{selectedEpisode?.season_number} E
                       {selectedEpisode?.episode_number} — Access direct lines
                       via VidVault
@@ -908,8 +954,10 @@ const EpisodeInfo = ({
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setShowDownloadPopup(false)}
-                  className="text-muted-foreground hover:text-foreground bg-foreground/5 hover:bg-foreground/10 rounded-full p-2 transition-colors"
+                  aria-label="Close download dialog"
+                  className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 shrink-0 text-muted-foreground hover:text-foreground bg-foreground/5 hover:bg-foreground/10 rounded-full transition-colors"
                 >
                   <X size={16} />
                 </button>
@@ -919,7 +967,7 @@ const EpisodeInfo = ({
               <div className="flex-1 bg-background relative">
                 {selectedEpisode && (
                   <iframe
-                    src={`https://vidvault.ru/tv/${seriesId}/${selectedEpisode.season_number}/${selectedEpisode.episode_number}`}
+                    src={`https://vidvault.to/tv/${seriesId}/${selectedEpisode.season_number}/${selectedEpisode.episode_number}`}
                     className="w-full h-full absolute inset-0 z-10 border-0"
                     allowFullScreen
                     title="Download Portal"

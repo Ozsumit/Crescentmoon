@@ -65,14 +65,17 @@ const HorizontalHomeCard = memo(({ MovieCard, className }) => {
     >
       {/* FAVORITE BUTTON */}
       <button
+        type="button"
         onClick={handleFavoriteToggle}
-        className={`absolute top-3 right-3 z-20 w-9 h-9 flex items-center justify-center rounded-full shadow-md border transition-transform duration-300 ease-out hover:scale-110 active:scale-90 ${
+        aria-label={isFavorite ? `Remove ${title} from favorites` : `Add ${title} to favorites`}
+        aria-pressed={isFavorite}
+        className={`absolute top-2 right-2 sm:top-3 sm:right-3 z-20 w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-full shadow-md border transition-transform duration-300 ease-out hover:scale-110 active:scale-90 ${
           isFavorite
             ? "bg-destructive border-destructive text-destructive-foreground"
             : "bg-background/80 border-border text-foreground hover:bg-background"
         }`}
       >
-        <div className={`transition-all duration-300 ease-[cubic-bezier(0.175,0.885,0.32,1.275)] ${isFavorite ? "scale-100" : "scale-100"}`}>
+        <div className={`transition-all duration-300 ease-spring-pop ${isFavorite ? "scale-100" : "scale-100"}`}>
            {isFavorite ? (
               <Heart size={16} className="fill-[#690005] animate-in zoom-in duration-300 text-rose-500" />
            ) : (
@@ -87,7 +90,7 @@ const HorizontalHomeCard = memo(({ MovieCard, className }) => {
         className={`flex w-full h-40 bg-card rounded-[2rem] overflow-hidden border border-border shadow-md hover:shadow-2xl hover:border-foreground/20 hover:bg-card/80 transition-all duration-300 ${className || ""}`}
       >
         {/* --- LEFT: IMAGE --- */}
-        <div className="p-2 h-full w-[120px] flex-shrink-0">
+        <div className="p-2 h-full w-[104px] min-[400px]:w-[120px] flex-shrink-0">
           <div className="relative h-full w-full rounded-[1.5rem] overflow-hidden bg-neutral-900 shadow-inner">
             <Image
               src={getImagePath()}
@@ -105,7 +108,7 @@ const HorizontalHomeCard = memo(({ MovieCard, className }) => {
         </div>
 
         {/* --- RIGHT: INFO --- */}
-        <div className="flex-1 py-3 pr-4 pl-2 flex flex-col justify-center gap-1.5 relative">
+        <div className="flex-1 min-w-0 py-3 pr-3 sm:pr-4 pl-1.5 sm:pl-2 flex flex-col justify-center gap-1.5 relative">
           <div className="flex items-center gap-2">
             <span
               className={`text-[10px] font-bold px-2.5 py-1 rounded-md transition-colors duration-300 ${
@@ -125,8 +128,8 @@ const HorizontalHomeCard = memo(({ MovieCard, className }) => {
             )}
           </div>
 
-          <div className="pr-8">
-            <h3 className="text-lg font-bold text-foreground leading-tight line-clamp-1 mb-0.5 group-hover:text-primary transition-colors duration-300">
+          <div className="pr-10 sm:pr-8">
+            <h3 className="text-base sm:text-lg font-bold text-foreground leading-tight line-clamp-1 mb-0.5 group-hover:text-primary transition-colors duration-300">
               {title}
             </h3>
           </div>

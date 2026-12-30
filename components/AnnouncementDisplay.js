@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { X, Megaphone, Sparkles, AlertTriangle, CheckCircle2, ArrowRight } from "lucide-react";
+import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
 const VARIANT_STYLES = {
   info: {
@@ -84,6 +85,12 @@ export default function AnnouncementDisplay({ announcement }) {
     }
   }, [enabled, id, frequency]);
 
+  useEffect(() => {
+    if (displayStyle !== "modal" || !enabled || !visible) return;
+    lockBodyScroll("announcement-modal");
+    return () => unlockBodyScroll("announcement-modal");
+  }, [displayStyle, enabled, visible]);
+
   const handleDismiss = () => {
     setVisible(false);
     try {
@@ -97,6 +104,15 @@ export default function AnnouncementDisplay({ announcement }) {
     }
   };
 
+  useEffect(() => {
+    if (!enabled || !visible || displayStyle !== "modal") return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") handleDismiss();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [enabled, visible, displayStyle, frequency, id]);
+
   if (!enabled || !visible) return null;
 
   const style = VARIANT_STYLES[variant];
@@ -105,18 +121,18 @@ export default function AnnouncementDisplay({ announcement }) {
   if (displayStyle === "modal") {
     return (
       <div
-        className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+        className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4"
         role="dialog"
         aria-modal="true"
       >
-        <div className="w-full max-w-md rounded-xl border border-border bg-card text-foreground p-6 shadow-2xl">
+        <div className="w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-xl border border-border bg-card text-foreground p-5 sm:p-6 shadow-2xl">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
                 <Icon size={16} />
               </div>
-              <div>
-                <p className="text-sm font-semibold">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold break-words">
                   {announcement.title || "Announcement"}
                 </p>
               </div>
@@ -124,14 +140,14 @@ export default function AnnouncementDisplay({ announcement }) {
             <button
               type="button"
               onClick={handleDismiss}
-              className="rounded-md p-1 text-muted-foreground hover:text-foreground"
+              className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-1 shrink-0 rounded-md text-muted-foreground hover:text-foreground"
               aria-label="Dismiss announcement"
             >
               <X size={16} />
             </button>
           </div>
 
-          <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
+          <p className="mt-3 text-sm text-muted-foreground leading-relaxed break-words [overflow-wrap:anywhere]">
             {announcement.text}
           </p>
 
@@ -139,7 +155,7 @@ export default function AnnouncementDisplay({ announcement }) {
             <button
               type="button"
               onClick={handleDismiss}
-              className="rounded-md border border-border px-3.5 py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+              className="min-h-[44px] sm:min-h-0 rounded-md border border-border px-3.5 py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
             >
               Dismiss
             </button>
@@ -147,7 +163,7 @@ export default function AnnouncementDisplay({ announcement }) {
               <a
                 href={announcement.link}
                 onClick={handleDismiss}
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground px-3.5 py-2 text-xs font-medium hover:opacity-90"
+                className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 rounded-md bg-primary text-primary-foreground px-3.5 py-2 text-xs font-medium hover:opacity-90"
               >
                 {announcement.linkLabel || "Learn more"}
                 <ArrowRight size={13} />
@@ -161,7 +177,7 @@ export default function AnnouncementDisplay({ announcement }) {
 
   return (
     <div
-      className={`w-full border-b px-4 py-2 text-xs sm:text-sm font-medium z-[110] relative flex items-center justify-center gap-3 ${style.banner}`}
+      className={`w-full border-b pl-4 pr-10 sm:px-4 py-2 text-xs sm:text-sm font-medium z-[110] relative flex items-center justify-center gap-3 ${style.banner}`}
     >
       <div className="flex items-center gap-2 min-w-0">
         <Icon size={14} className="shrink-0" />
@@ -187,7 +203,7 @@ export default function AnnouncementDisplay({ announcement }) {
         type="button"
         onClick={handleDismiss}
         aria-label="Close announcement"
-        className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 opacity-80 hover:opacity-100"
+        className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded opacity-80 hover:opacity-100 after:absolute after:-inset-1.5 after:content-['']"
       >
         <X size={14} />
       </button>

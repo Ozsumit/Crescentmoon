@@ -122,7 +122,7 @@ const SearchPageContent = () => {
 
   return (
     <div className="flex flex-col min-h-screen bg-gradient-to-br from-indigo-950 via-slate-900 to-black text-white font-sans">
-      <div className="container mx-auto mt-16 px-4 py-8 flex-grow">
+      <div className="container mx-auto mt-16 px-4 py-6 sm:py-8 flex-grow">
         <SearchTitle />
         <SearchBar
           initialValue={searchTerm}
@@ -132,7 +132,7 @@ const SearchPageContent = () => {
         />
 
         {/* Dynamic Content Display Area */}
-        <div className="mt-10 min-h-[calc(100vh-300px)] flex flex-col items-center justify-center">
+        <div className="mt-6 sm:mt-10 min-h-[calc(100vh-300px)] flex flex-col items-center justify-center">
           {error && (
             <div
               className="bg-red-900/30 border border-red-700 rounded-xl p-6 my-4 text-center max-w-lg w-full"
@@ -175,10 +175,10 @@ const SearchPageContent = () => {
                   aria-live="polite"
                 >
                   <Film className="mb-4 text-slate-500" size={64} />
-                  <p className="text-2xl font-semibold mb-2">
-                    No results found for "{searchTerm}"
+                  <p className="text-xl sm:text-2xl font-semibold mb-2 break-words max-w-full">
+                    No results found for &quot;{searchTerm}&quot;
                   </p>
-                  <p className="text-lg text-slate-500 max-w-md">
+                  <p className="text-base sm:text-lg text-slate-500 max-w-md">
                     We couldn't find any movies or TV shows matching your
                     search. Try checking your spelling or using different
                     keywords.
@@ -194,10 +194,10 @@ const SearchPageContent = () => {
                     <Film size={72} className="text-indigo-400" />
                     <Tv size={72} className="text-teal-400" />
                   </div>
-                  <p className="text-3xl font-bold text-white mb-3">
+                  <p className="text-2xl sm:text-3xl font-bold text-white mb-3">
                     Discover Your Next Binge
                   </p>
-                  <p className="text-xl max-w-lg text-slate-400">
+                  <p className="text-base sm:text-xl max-w-lg text-slate-400">
                     Search for thousands of movies and TV shows. From
                     blockbusters to hidden gems, find everything here.
                   </p>
@@ -220,7 +220,7 @@ const Search = () => {
   return (
     <Suspense
       fallback={
-        <div className="flex justify-center items-center h-screen bg-slate-900/90 backdrop-blur-sm fixed inset-0 z-50">
+        <div className="flex justify-center items-center h-screen min-h-[100dvh] bg-slate-900/90">
           <Loader2 className="animate-spin text-indigo-400" size={64} />
           <p className="ml-4 text-indigo-300 text-lg">Loading search page...</p>
         </div>

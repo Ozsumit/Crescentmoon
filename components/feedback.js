@@ -160,7 +160,7 @@ const FeedbackFormCore = ({ isPopup = false, onSuccessfulSubmit }) => {
                             setFormData({ ...formData, rating: star })
                           }
                           // Increased padding for mobile touch targets
-                          className={`p-2 sm:p-1.5 rounded-lg transition-all ${formData.rating >= star ? "text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                          className={`flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-1.5 rounded-lg transition-all ${formData.rating >= star ? "text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
                         >
                           <Star
                             size={18}
@@ -185,7 +185,7 @@ const FeedbackFormCore = ({ isPopup = false, onSuccessfulSubmit }) => {
                   onChange={(e) =>
                     setFormData({ ...formData, message: e.target.value })
                   }
-                  className={`w-full bg-foreground/5 border border-border rounded-xl p-3 sm:p-3.5 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:bg-foreground/10 transition-all resize-none ${focusBorderClass}`}
+                  className={`w-full bg-foreground/5 border border-border rounded-xl p-3 sm:p-3.5 text-base sm:text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:bg-foreground/10 transition-all resize-none ${focusBorderClass}`}
                 />
                 {/* Changed to flex-col on mobile, flex-row on larger screens */}
                 <div className="flex flex-col sm:flex-row gap-2 w-full">
@@ -196,7 +196,7 @@ const FeedbackFormCore = ({ isPopup = false, onSuccessfulSubmit }) => {
                     onChange={(e) =>
                       setFormData({ ...formData, email: e.target.value })
                     }
-                    className={`flex-1 min-h-[44px] sm:min-h-0 bg-foreground/5 border border-border rounded-xl p-3 text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:bg-foreground/10 transition-all ${focusBorderClass}`}
+                    className={`flex-1 min-w-0 min-h-[44px] sm:min-h-0 bg-foreground/5 border border-border rounded-xl p-3 text-base sm:text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:bg-foreground/10 transition-all ${focusBorderClass}`}
                   />
                   <button
                     type="submit"
@@ -282,27 +282,29 @@ export function PopupDeveloperFeedback() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 20 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed bottom-4 left-4 right-4 sm:bottom-8 sm:right-8 z-[9999] sm:max-w-md w-11/12"
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-3 sm:left-4 sm:right-8 sm:bottom-8 sm:max-w-md sm:w-11/12 z-[9999]"
         >
           {/* 
             Swiss Style Container: 
             Thick borders, deep corners, solid off-set shadow 
           */}
           <div
-            className={`${theme.bg} border-4 ${theme.border} rounded-[2rem] p-6 sm:p-8 flex flex-col gap-6 relative transition-colors duration-500`}
+            className={`${theme.bg} border-4 ${theme.border} rounded-2xl sm:rounded-[2rem] p-5 sm:p-8 flex flex-col gap-4 sm:gap-6 relative transition-colors duration-500 max-h-[calc(100dvh-2rem)] overflow-y-auto`}
           >
             {/* Header Area */}
             <div className="flex items-start justify-between">
               <h2
-                className={`text-3xl font-black uppercase tracking-tighter leading-none ${theme.text}`}
+                className={`text-2xl sm:text-3xl font-black uppercase tracking-tighter leading-none ${theme.text}`}
               >
                 Feedback
                 <br />
                 Loop.
               </h2>
               <button
+                type="button"
                 onClick={handleDismiss}
-                className={`w-10 h-10 flex items-center justify-center ${theme.accent} ${theme.accentText} rounded-full hover:opacity-80 transition-colors`}
+                aria-label="Dismiss feedback popup"
+                className={`w-11 h-11 sm:w-10 sm:h-10 flex items-center justify-center shrink-0 ${theme.accent} ${theme.accentText} rounded-full hover:opacity-80 transition-colors`}
               >
                 <X size={20} />
               </button>

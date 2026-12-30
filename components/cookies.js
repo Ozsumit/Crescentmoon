@@ -28,15 +28,15 @@ export default function CookieConsent() {
   if (!showConsent) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 md:bottom-8 md:left-8 md:right-auto md:max-w-md z-[100] animate-slide-up">
+    <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-3 sm:left-4 sm:right-4 md:bottom-8 md:left-8 md:right-auto md:max-w-md z-[100] animate-slide-up">
       {/* 
         Dark Stylized Container: 
         Near-black background, pure white thick borders, and a solid white offset shadow.
       */}
-      <div className="bg-card border-2 border-border rounded-[2.5rem] shadow-2xl backdrop-blur-xl p-8 flex flex-col gap-6">
+      <div className="bg-card border-2 border-border rounded-2xl sm:rounded-[2.5rem] shadow-2xl backdrop-blur-xl p-5 sm:p-8 flex flex-col gap-4 sm:gap-6 max-h-[calc(100dvh-2rem)] overflow-y-auto">
         {/* Swiss Style Header: Bold, uppercase, tight tracking */}
         <div className="flex items-start justify-between">
-          <h2 className="text-4xl font-black uppercase tracking-tighter leading-none text-foreground">
+          <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tighter leading-none text-foreground">
             Cookie
             <br />
             Policy.
@@ -53,7 +53,7 @@ export default function CookieConsent() {
           Analytics, functionality, and performance.{" "}
           <Link
             href="/privacy-policy"
-            className="inline-block text-foreground font-black underline decoration-2 underline-offset-4 hover:text-primary transition-colors px-1 -ml-1"
+            className="inline-flex items-center min-h-[44px] sm:inline-block sm:min-h-0 text-foreground font-black underline decoration-2 underline-offset-4 hover:text-primary transition-colors px-1 -ml-1 py-1 sm:py-0 align-middle"
           >
             Read the rules
           </Link>
@@ -65,7 +65,7 @@ export default function CookieConsent() {
           {/* Primary Action - White button, black text */}
           <button
             onClick={acceptCookies}
-            className="flex-1 bg-primary text-primary-foreground border-2 border-primary rounded-full px-6 py-3.5 text-sm font-black uppercase tracking-widest hover:opacity-90 transition-all active:translate-y-1 active:shadow-none"
+            className="flex-1 min-h-[48px] sm:min-h-0 bg-primary text-primary-foreground border-2 border-primary rounded-full px-6 py-3.5 text-sm font-black uppercase tracking-widest hover:opacity-90 transition-all active:translate-y-1 active:shadow-none"
           >
             Accept
           </button>
@@ -73,7 +73,7 @@ export default function CookieConsent() {
           {/* Secondary Action - Black button, white text */}
           <button
             onClick={declineCookies}
-            className="flex-1 bg-transparent text-foreground border-2 border-border rounded-full px-6 py-3.5 text-sm font-black uppercase tracking-widest hover:bg-muted transition-all active:translate-y-1 active:shadow-none"
+            className="flex-1 min-h-[48px] sm:min-h-0 bg-transparent text-foreground border-2 border-border rounded-full px-6 py-3.5 text-sm font-black uppercase tracking-widest hover:bg-muted transition-all active:translate-y-1 active:shadow-none"
           >
             Decline
           </button>

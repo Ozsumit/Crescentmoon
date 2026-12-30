@@ -4,6 +4,7 @@ import React, { useMemo, useState, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { X, Search, Sparkles, Check, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
 const FULL_GENRE_LIST = [
   { id: 28, name: "Action" },
@@ -67,14 +68,10 @@ const GenreSelector = ({
 
   // Lock body scroll on mobile only
   useEffect(() => {
-    if (isOpen && window.innerWidth < 640) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
+    if (!isOpen) return;
+    if (typeof window === "undefined" || window.innerWidth >= 1024) return;
+    lockBodyScroll("genre-selector");
+    return () => unlockBodyScroll("genre-selector");
   }, [isOpen]);
 
   const filteredGenres = useMemo(
@@ -114,7 +111,7 @@ const GenreSelector = ({
               relative z-20 w-full sm:max-w-[620px] bg-card border border-border
               rounded-t-3xl sm:rounded-3xl shadow-2xl sm:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7)]
               flex flex-col overflow-hidden text-card-foreground
-              h-[85dvh] sm:h-auto sm:max-h-[80vh] ring-1 ring-white/10
+              h-[85dvh] max-h-[calc(100dvh-env(safe-area-inset-top))] sm:h-auto sm:max-h-[80vh] ring-1 ring-white/10
             "
           >
             {/* --- HEADER --- */}
@@ -138,7 +135,7 @@ const GenreSelector = ({
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="p-2.5 rounded-full bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-all active:scale-90 cursor-pointer"
+                  className="flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2.5 rounded-full bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-all active:scale-90 cursor-pointer"
                   aria-label="Close modal"
                 >
                   <X size={18} />
@@ -152,7 +149,7 @@ const GenreSelector = ({
                   placeholder="Search genres..."
                   value={genreFilter}
                   onChange={(e) => setGenreFilter(e.target.value)}
-                  className="w-full pl-10 pr-9 py-2.5 bg-muted/40 border border-border/80 rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/50 focus:bg-background transition-all"
+                  className="w-full min-h-[44px] sm:min-h-0 pl-10 pr-12 py-2.5 bg-muted/40 border border-border/80 rounded-xl text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/50 focus:bg-background transition-all"
                 />
                 <Search
                   size={16}
@@ -162,7 +159,8 @@ const GenreSelector = ({
                   <button
                     type="button"
                     onClick={() => setGenreFilter("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
+                    aria-label="Clear genre search"
+                    className="absolute right-1 sm:right-3 top-1/2 -translate-y-1/2 flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-1 text-muted-foreground hover:text-foreground"
                   >
                     <X size={14} />
                   </button>
@@ -185,7 +183,7 @@ const GenreSelector = ({
                       type="button"
                       key={`tag-${genre.id}`}
                       onClick={() => onGenreToggle?.(genre)}
-                      className="group flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-primary/15 text-primary border border-primary/30 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-colors shrink-0"
+                      className="group flex items-center gap-1.5 min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-xs font-semibold bg-primary/15 text-primary border border-primary/30 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive transition-colors shrink-0"
                     >
                       <span>{genre.name}</span>
                       <X size={12} className="opacity-70 group-hover:opacity-100" />
@@ -210,7 +208,7 @@ const GenreSelector = ({
                         key={genre.id}
                         onClick={() => onGenreToggle?.(genre)}
                         className={`
-                          group relative px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-semibold transition-all duration-200
+                          group relative min-h-[44px] sm:min-h-0 px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-semibold transition-all duration-200
                           flex items-center justify-between border text-left active:scale-[0.97] cursor-pointer
                           ${
                             isActive
@@ -254,12 +252,12 @@ const GenreSelector = ({
             </div>
 
             {/* --- ACTION FOOTER --- */}
-            <div className="p-4 sm:p-5 border-t border-border/80 bg-card/90 backdrop-blur-md flex items-center justify-between gap-4">
+            <div className="p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 border-t border-border/80 bg-card/90 backdrop-blur-md flex items-center justify-between gap-4">
               <button
                 type="button"
                 onClick={() => onClearGenres?.()}
                 disabled={activeGenres.length === 0}
-                className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                className="flex items-center gap-2 min-h-[44px] sm:min-h-0 px-3.5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
               >
                 <RotateCcw size={14} />
                 <span>Reset All</span>
@@ -269,7 +267,7 @@ const GenreSelector = ({
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="px-6 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 active:scale-95 transition-all cursor-pointer flex items-center gap-2"
+                  className="min-h-[44px] sm:min-h-0 px-6 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 active:scale-95 transition-all cursor-pointer flex items-center gap-2"
                 >
                   <span>Apply Filters</span>
                   <span className="hidden sm:inline-block text-[10px] opacity-70 px-1.5 py-0.5 rounded bg-primary-foreground/20 font-mono">

@@ -46,10 +46,10 @@ const SearchBar = ({
     <div className="w-full max-w-2xl mx-auto group">
       <div
         className={`
-          relative flex items-center w-full h-[4.5rem] 
+          relative flex items-center w-full h-16 sm:h-[4.5rem] 
           bg-card
           rounded-full 
-          transition-all duration-300 ease-[cubic-bezier(0.25,1,0.5,1)]
+          transition-all duration-300 ease-out-quart
           border border-border
           ${
             isFocused
@@ -59,7 +59,7 @@ const SearchBar = ({
         `}
       >
         {/* Left Icon (Search Decoration) */}
-        <div className="absolute left-6 text-muted-foreground pointer-events-none">
+        <div className="absolute left-4 sm:left-6 text-muted-foreground pointer-events-none">
           <Search
             className={`w-6 h-6 transition-colors duration-300 ${isFocused ? "text-primary" : "text-muted-foreground"}`}
             strokeWidth={2.5}
@@ -77,8 +77,8 @@ const SearchBar = ({
             bg-transparent 
             border-none 
             outline-none 
-            text-foreground text-lg font-medium tracking-tight
-            pl-16 pr-32
+            text-foreground text-base sm:text-lg font-medium tracking-tight
+            pl-12 pr-24 sm:pl-16 sm:pr-32
             placeholder:text-muted-foreground/50
             rounded-full
           "
@@ -103,7 +103,7 @@ const SearchBar = ({
             <button
               onClick={clearSearch}
               className="
-                p-2 rounded-full 
+                flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 rounded-full 
                 text-muted-foreground
                 hover:bg-accent hover:text-foreground
                 transition-all duration-200

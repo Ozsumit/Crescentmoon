@@ -29,14 +29,14 @@ export default function PublicChrome({
   if (maintenanceMode) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background text-foreground px-4">
-        <div className="max-w-md w-full rounded-xl border border-border bg-card p-8 text-center shadow-lg">
+        <div className="max-w-md w-full rounded-xl border border-border bg-card p-5 sm:p-8 text-center shadow-lg">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-muted text-primary">
             <Wrench size={20} />
           </div>
           <h1 className="text-xl font-bold tracking-tight">
             {siteConfig?.general?.siteName || "Crescent Moon"}
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+          <p className="mt-2 text-sm text-muted-foreground leading-relaxed break-words">
             {maintenanceMessage}
           </p>
         </div>

@@ -11,7 +11,7 @@ const EpisodeDisplay = ({ EpisodeInfos, seriesId }) => {
       seriesId,
     });
     return (
-      <div className="p-12 text-center border border-border rounded-[2rem] bg-muted/5">
+      <div className="p-6 sm:p-12 text-center border border-border rounded-2xl sm:rounded-[2rem] bg-muted/5">
         <p className="text-muted-foreground font-mono uppercase">
           Unable to load episodes
         </p>
@@ -20,7 +20,7 @@ const EpisodeDisplay = ({ EpisodeInfos, seriesId }) => {
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
       {EpisodeInfos.map((episode, index) => (
         <EpisodeCard
           key={`${seriesId}-${episode.episode_number}-${index}`}
@@ -54,8 +54,10 @@ const EpisodeCard = ({ episodeinfo, seriesId }) => {
   const episodeLink = `/series/${seriesId}/season/${season_number}/${episode_number}`;
 
   return (
-    <Link href={episodeLink} legacyBehavior>
-      <a className="group relative bg-card border border-border rounded-[2rem] overflow-hidden flex flex-col hover:border-foreground/20 transition-all duration-300">
+    <Link
+      href={episodeLink}
+      className="group relative bg-card border border-border rounded-2xl sm:rounded-[2rem] overflow-hidden flex flex-col hover:border-foreground/20 transition-all duration-300"
+    >
         {/* Episode Image */}
         <div className="relative aspect-video w-full overflow-hidden bg-muted">
           <img
@@ -69,7 +71,7 @@ const EpisodeCard = ({ episodeinfo, seriesId }) => {
           <div className="absolute inset-0 bg-background/20 group-hover:bg-background/40 transition-colors" />
 
           {/* Play Button */}
-          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+          <div className="absolute inset-0 flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-300">
             <div className="bg-background/10 backdrop-blur-md border border-border p-4 rounded-full">
               <Play className="w-6 h-6 text-foreground fill-current" />
             </div>
@@ -82,7 +84,7 @@ const EpisodeCard = ({ episodeinfo, seriesId }) => {
         </div>
 
         {/* Episode Info */}
-        <div className="p-5 flex flex-col flex-1">
+        <div className="p-4 sm:p-5 flex flex-col flex-1">
           <div className="mb-3">
             <h3 className="font-bold text-foreground text-lg leading-tight group-hover:text-muted-foreground transition-colors line-clamp-1">
               {name || `Episode ${episode_number}`}
@@ -109,7 +111,6 @@ const EpisodeCard = ({ episodeinfo, seriesId }) => {
             </p>
           )}
         </div>
-      </a>
     </Link>
   );
 };

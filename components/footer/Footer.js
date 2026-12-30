@@ -9,8 +9,31 @@ import {
   Mail,
   Clapperboard,
   PlayCircle,
+  Download,
 } from "lucide-react";
 import { StaticDeveloperFeedback } from "@/components/feedback";
+
+const AppleIcon = ({ className = "w-5 h-5" }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.59.68-1.11 1.79-.97 2.84 1.04.08 2.09-.52 2.73-1.3" />
+  </svg>
+);
+
+// const AndroidIcon = ({ className = "w-5 h-5" }) => (
+//   <svg
+//     viewBox="0 0 24 24"
+//     fill="currentColor"
+//     aria-hidden="true"
+//     className={className}
+//   >
+//     <path d="M17.6 9.48l1.84-3.18a.49.49 0 00-.18-.67.5.5 0 00-.68.18l-1.87 3.23A11.46 11.46 0 0012 8c-1.71 0-3.32.37-4.71 1.04L5.42 5.81a.5.5 0 00-.68-.18.49.49 0 00-.18.67L6.4 9.48A10.78 10.78 0 001 18h22a10.78 10.78 0 00-5.4-8.52zM7 15.25a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm10 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z" />
+//   </svg>
+// );
 
 const Footer = ({ siteConfig = null }) => {
   const siteName = siteConfig?.general?.siteName || "Crescent Moon";
@@ -19,6 +42,15 @@ const Footer = ({ siteConfig = null }) => {
     "The new standard for digital cinema exploration.";
   const enableFeedback =
     siteConfig?.general?.featureFlags?.enableFeedback !== false;
+
+  // Replace these fallback URLs with your GitHub Release or R2 download links
+  const macDownloadUrl =
+    siteConfig?.downloads?.mac ||
+    "https://github.com/Ozsumit/Crescentmoon/releases/download/v2/Cmoon_0.1.0_aarch64.dmg";
+  // const androidDownloadUrl =
+  //   siteConfig?.downloads?.android ||
+  //   "https://github.com/Ozsumit/Crescentmoon/releases/download/v2/cmoon-0.1.0-universal-release-signed.apk";
+
   const [movieOfTheDay, setMovieOfTheDay] = useState(null);
   const currentYear = new Date().getFullYear();
 
@@ -85,6 +117,21 @@ const Footer = ({ siteConfig = null }) => {
     },
   ];
 
+  const appDownloads = [
+    {
+      platform: "macOS",
+      format: "Download .dmg",
+      href: macDownloadUrl,
+      icon: AppleIcon,
+    },
+    // {
+    //   platform: "Android",
+    //   format: "Download .apk",
+    //   href: androidDownloadUrl,
+    //   icon: AndroidIcon,
+    // },
+  ];
+
   return (
     <footer className="w-full bg-card text-foreground border-t border-border mt-20 relative overflow-hidden">
       {/* Massive Background Brand Text (Subtle) */}
@@ -97,14 +144,14 @@ const Footer = ({ siteConfig = null }) => {
       <div className="max-w-[1600px] mx-auto">
         {/* --- ROW 1: BRAND & FEEDBACK --- */}
         <div className="grid grid-cols-1 lg:grid-cols-2 border-b border-border">
-          {/* Brand Identity */}
-          <div className="p-8 md:p-12 lg:p-16 border-b lg:border-b-0 lg:border-r border-border flex flex-col justify-between h-full">
+          {/* Brand Identity + App Downloads */}
+          <div className="p-5 sm:p-8 md:p-12 lg:p-16 border-b lg:border-b-0 lg:border-r border-border flex flex-col justify-between gap-6 sm:gap-10 h-full">
             <div>
               <div className="flex items-center gap-2 mb-6">
                 <div className="w-8 h-8 bg-none text-primary-foreground rounded-lg flex items-center justify-center">
                   <Image src="/logo.svg" alt="alt" width={50} height={50} />
                 </div>
-                <span className="text-2xl font-sans font-bold tracking-tight leading-10  text-foreground">
+                <span className="text-2xl font-sans font-bold tracking-tight leading-10 text-foreground">
                   {siteName}
                 </span>
               </div>
@@ -112,11 +159,44 @@ const Footer = ({ siteConfig = null }) => {
                 {footerTagline}
               </h2>
             </div>
+
+            {/* App Downloads */}
+            <div className="relative z-10">
+              <p className="text-xs font-mono text-muted-foreground uppercase tracking-widest mb-4">
+                Get the App
+              </p>
+              <div className="flex flex-wrap gap-3">
+                {appDownloads.map(({ platform, format, href, icon: Icon }) => (
+                  <a
+                    key={platform}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    download
+                    className="group flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-foreground/[0.02] hover:bg-foreground/[0.06] hover:border-foreground/30 transition-all duration-300 min-w-[175px]"
+                  >
+                    <Icon className="w-5 h-5 text-foreground shrink-0" />
+                    <div className="flex flex-col leading-tight">
+                      <span className="text-sm font-semibold text-foreground">
+                        {platform}
+                      </span>
+                      <span className="text-[11px] font-mono text-muted-foreground">
+                        {format}
+                      </span>
+                    </div>
+                    <Download
+                      size={14}
+                      className="ml-auto text-muted-foreground group-hover:text-foreground group-hover:translate-y-0.5 transition-all"
+                    />
+                  </a>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Inline Developer Feedback Form */}
           {enableFeedback && (
-            <div className="p-8 md:p-12 lg:p-16 flex flex-col justify-center bg-foreground/[0.01]">
+            <div className="p-5 sm:p-8 md:p-12 lg:p-16 flex flex-col justify-center bg-foreground/[0.01]">
               <StaticDeveloperFeedback />
             </div>
           )}
@@ -129,17 +209,17 @@ const Footer = ({ siteConfig = null }) => {
             {footerSections.map((section) => (
               <div
                 key={section.title}
-                className="p-8 md:p-12 border-r border-border last:border-r-0"
+                className="p-5 sm:p-8 md:p-12 border-r border-border last:border-r-0"
               >
-                <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-widest mb-6">
+                <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-widest mb-4 sm:mb-6">
                   {section.title}
                 </h3>
-                <ul className="space-y-4">
+                <ul className="space-y-0.5 sm:space-y-4">
                   {section.links.map((link) => (
                     <li key={link.href}>
                       <Link
                         href={link.href}
-                        className="block text-sm text-muted-foreground hover:text-foreground transition-colors hover:translate-x-1 duration-300"
+                        className="flex items-center min-h-[44px] md:min-h-0 py-1 md:py-0 text-sm text-muted-foreground hover:text-foreground transition-colors hover:translate-x-1 duration-300"
                       >
                         {link.label}
                       </Link>
@@ -151,14 +231,13 @@ const Footer = ({ siteConfig = null }) => {
           </div>
 
           {/* Movie of the Day (Takes up 4 columns) */}
-          <div className="md:col-span-4 p-8 md:p-12 flex flex-col bg-transparent justify-between min-h-[300px] relative group overflow-hidden">
+          <div className="md:col-span-4 p-5 sm:p-8 md:p-12 flex flex-col bg-transparent justify-between min-h-[240px] sm:min-h-[300px] relative group overflow-hidden">
             <div className="relative z-10">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2 text-xs font-mono uppercase text-muted-foreground">
                   <Clapperboard size={14} />
                   <span>Creator's Pick</span>
                 </div>
-                {/* <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" /> */}
               </div>
 
               {movieOfTheDay ? (
@@ -178,33 +257,26 @@ const Footer = ({ siteConfig = null }) => {
                 <div className="animate-pulse bg-muted w-full h-32 rounded-lg" />
               )}
             </div>
-
-            {/* Subtle Backdrop Image */}
-            {movieOfTheDay && (
-              <>
-                {/* <div className="absolute inset-0 bg-gradient-to-t from-background via-background/90 to-background/40 z-0" />
-                <Image
-                  src={`https://image.tmdb.org/t/p/w500/${movieOfTheDay.poster_path}`}
-                  alt="Backdrop"
-                  fill
-                  className="object-cover opacity-20 group-hover:opacity-30 group-hover:scale-105 transition-all duration-700 z-[-1] grayscale group-hover:grayscale-0"
-                /> */}
-              </>
-            )}
           </div>
         </div>
 
         {/* --- ROW 3: FOOTER BOTTOM --- */}
-        <div className="border-t border-border p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="border-t border-border p-5 sm:p-6 md:p-8 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 md:pb-8 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
           <div className="text-xs text-muted-foreground font-mono">
             © {currentYear} VASS INC. / COMSIC
           </div>
-          <div className="flex items-center gap-6">
-            {[Github, Instagram, Facebook, Mail].map((Icon, i) => (
+          <div className="flex items-center gap-1 sm:gap-6">
+            {[
+              { Icon: Github, label: "GitHub" },
+              { Icon: Instagram, label: "Instagram" },
+              { Icon: Facebook, label: "Facebook" },
+              { Icon: Mail, label: "Email" },
+            ].map(({ Icon, label }, i) => (
               <a
                 key={i}
                 href="#"
-                className="text-muted-foreground hover:text-foreground transition-colors hover:-translate-y-1 duration-300"
+                aria-label={label}
+                className="flex items-center justify-center min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 text-muted-foreground hover:text-foreground transition-colors hover:-translate-y-1 duration-300"
               >
                 <Icon size={20} />
               </a>

@@ -5,8 +5,8 @@ export default function LegalLayout({ title, date, children }) {
   return (
     <PageContainer>
       <div className="max-w-3xl mx-auto">
-        <div className="mb-16">
-          <h1 className="text-4xl md:text-6xl font-bold tracking-tighter text-neutral-900 mb-4">
+        <div className="mb-8 sm:mb-16">
+          <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold tracking-tighter text-neutral-900 mb-4 break-words">
             {title}
           </h1>
           <p className="font-mono text-xs tracking-widest uppercase text-neutral-500">

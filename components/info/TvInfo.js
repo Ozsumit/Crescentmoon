@@ -118,7 +118,7 @@ const SeasonCard = ({ season, viewType, seriesId }) => {
                 ${
                   isGrid
                     ? "rounded-[2rem] h-full flex flex-col"
-                    : "rounded-[2rem] flex items-center gap-6 p-4 h-32"
+                    : "rounded-2xl sm:rounded-[2rem] flex items-center gap-3 sm:gap-6 p-3 sm:p-4 h-28 sm:h-32"
                 }
              `}
       >
@@ -159,7 +159,7 @@ const SeasonCard = ({ season, viewType, seriesId }) => {
         >
           <div className="flex justify-between items-start">
             <div>
-              <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">
+              <h3 className="text-sm sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors line-clamp-2 sm:line-clamp-none">
                 {season.name}
               </h3>
               <div className="flex items-center gap-3 mt-1 text-xs font-mono text-muted-foreground uppercase tracking-wide">
@@ -277,14 +277,14 @@ const TvInfo = ({
         </div>
 
         {/* --- MAIN CONTAINER --- */}
-        <div className="relative z-10 max-w-[2000px] mx-auto px-4 md:px-8 lg:px-12 pt-6 md:pt-12">
+        <div className="relative z-10 max-w-[2000px] mx-auto px-4 md:px-8 lg:px-12 pt-20 md:pt-12">
           {/* Top Nav Placeholder */}
-          <div className="flex justify-between items-center mb-12">
+          <div className="flex justify-between items-center mb-6 md:mb-12">
             <Link
               href="/"
-              className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors group"
+              className="flex items-center gap-2 min-h-[44px] sm:min-h-0 text-muted-foreground hover:text-foreground transition-colors group"
             >
-            <div className="p-2 rounded-full border border-border bg-card group-hover:bg-primary group-hover:text-primary-foreground transition-all">
+            <div className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto p-2 rounded-full border border-border bg-card group-hover:bg-primary group-hover:text-primary-foreground transition-all">
                 <ArrowLeft size={20} />
               </div>
               <span className="font-mono text-xs uppercase tracking-widest hidden sm:block">
@@ -294,17 +294,17 @@ const TvInfo = ({
           </div>
 
           {/* --- CONTENT SURFACE --- */}
-          <div className="bg-card border border-border rounded-[2.5rem] p-6 md:p-12 shadow-2xl relative overflow-hidden min-h-[800px]">
+          <div className="bg-card border border-border rounded-2xl sm:rounded-[2.5rem] p-4 sm:p-6 md:p-12 shadow-2xl relative overflow-hidden md:min-h-[800px]">
             {/* Inner Background Noise */}
             <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.03] pointer-events-none" />
 
-            <div className="relative z-10 grid lg:grid-cols-[350px_1fr] xl:grid-cols-[400px_1fr] gap-12 items-start">
+            <div className="relative z-10 grid lg:grid-cols-[350px_1fr] xl:grid-cols-[400px_1fr] gap-6 sm:gap-10 lg:gap-12 items-start">
               {/* LEFT COLUMN: POSTER & ACTIONS */}
-              <div className="space-y-8 sticky top-12">
+              <div className="space-y-5 sm:space-y-8 lg:sticky lg:top-12">
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                className="aspect-[2/3] rounded-[2rem] overflow-hidden border border-border shadow-2xl relative group"
+                className="aspect-[2/3] max-w-[220px] sm:max-w-[260px] lg:max-w-none mx-auto lg:mx-0 rounded-2xl sm:rounded-[2rem] overflow-hidden border border-border shadow-2xl relative group"
                 >
                   <img
                     src={posterPath}
@@ -343,7 +343,7 @@ const TvInfo = ({
                 </div>
 
                 {/* Quick Stats */}
-                <div className="space-y-4 p-6 rounded-[2rem] bg-muted border border-border">
+                <div className="space-y-4 p-4 sm:p-6 rounded-2xl sm:rounded-[2rem] bg-muted border border-border">
                   <div className="flex justify-between items-center pb-4 border-b border-border">
                     <span className="text-muted-foreground font-mono text-xs uppercase">
                       Rating
@@ -378,9 +378,9 @@ const TvInfo = ({
               </div>
 
               {/* RIGHT COLUMN: DETAILS & TABS */}
-              <div className="space-y-10">
+              <div className="space-y-6 sm:space-y-10 min-w-0">
                 {/* Header Info */}
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-6">
                   {/* Genres */}
                   <div className="flex flex-wrap gap-2">
                     {genreArr?.map((g, i) => (
@@ -393,17 +393,17 @@ const TvInfo = ({
                     ))}
                   </div>
 
-                  <h1 className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter text-foreground leading-[0.9]">
+                  <h1 className="text-3xl sm:text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter text-foreground leading-tight sm:leading-[0.9] break-words [overflow-wrap:anywhere]">
                     {TvDetail.name}
                   </h1>
 
                   {TvDetail.tagline && (
-                    <p className="text-xl text-muted-foreground font-light italic border-l-2 border-foreground/20 pl-4">
+                    <p className="text-base sm:text-xl text-muted-foreground font-light italic border-l-2 border-foreground/20 pl-4">
                       "{TvDetail.tagline}"
                     </p>
                   )}
 
-                  <p className="text-lg text-muted-foreground leading-relaxed font-light max-w-3xl">
+                  <p className="text-sm sm:text-lg text-muted-foreground leading-relaxed font-light max-w-3xl">
                     {TvDetail.overview}
                   </p>
                 </div>
@@ -415,15 +415,15 @@ const TvInfo = ({
                   onValueChange={setActiveTab}
                   className="w-full"
                 >
-                  <div className="border-b border-border pb-1 mb-8">
-                    <TabsList className="bg-transparent p-0 flex gap-8 w-auto justify-start h-auto">
+                  <div className="border-b border-border pb-1 mb-6 sm:mb-8 overflow-x-auto scrollbar-none">
+                    <TabsList className="bg-transparent p-0 flex gap-5 sm:gap-8 w-auto justify-start h-auto">
                       {["seasons", "cast", "reviews", "similar"].map((tab) => (
                         <TabsTrigger
                           key={tab}
                           value={tab}
                           className="
-                                                relative px-0 py-4 bg-transparent 
-                                                text-lg md:text-xl font-medium tracking-tight transition-colors
+                                                relative min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 px-0 py-4 bg-transparent 
+                                                text-base sm:text-lg md:text-xl font-medium tracking-tight transition-colors whitespace-nowrap
                                                 text-muted-foreground hover:text-foreground/80
                                                 data-[state=active]:text-foreground
                                                 data-[state=active]:bg-transparent 
@@ -447,11 +447,12 @@ const TvInfo = ({
                     value="seasons"
                     className="mt-0 focus-visible:outline-none"
                   >
-                    <div className="flex justify-end mb-6">
+                    <div className="flex justify-end mb-4 sm:mb-6">
                       <div className="bg-muted p-1 rounded-lg border border-border flex gap-1">
                         <button
                           onClick={() => setViewType("grid")}
-                          className={`p-2 rounded-md transition-all ${
+                          aria-label="Grid view"
+                          className={`flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 rounded-md transition-all ${
                             viewType === "grid"
                               ? "bg-foreground/10 text-foreground"
                               : "text-muted-foreground"
@@ -461,7 +462,8 @@ const TvInfo = ({
                         </button>
                         <button
                           onClick={() => setViewType("list")}
-                          className={`p-2 rounded-md transition-all ${
+                          aria-label="List view"
+                          className={`flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 rounded-md transition-all ${
                             viewType === "list"
                               ? "bg-foreground/10 text-foreground"
                               : "text-muted-foreground"
@@ -478,7 +480,7 @@ const TvInfo = ({
                       animate={{ opacity: 1, y: 0 }}
                       className={
                         viewType === "grid"
-                          ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
+                          ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6"
                           : "space-y-4"
                       }
                     >
@@ -498,7 +500,7 @@ const TvInfo = ({
                     value="cast"
                     className="mt-0 focus-visible:outline-none"
                   >
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-6">
                       {castInfo.map((cast) => (
                         <CastMember key={cast.id} cast={cast} />
                       ))}
@@ -517,7 +519,7 @@ const TvInfo = ({
                         ))}
                       </div>
                     ) : (
-                      <div className="p-12 text-center border border-border rounded-[2rem] bg-muted/50">
+                      <div className="p-6 sm:p-12 text-center border border-border rounded-2xl sm:rounded-[2rem] bg-muted/50">
                         <MessageCircle className="mx-auto h-12 w-12 text-muted-foreground/30 mb-4" />
                         <p className="text-muted-foreground font-mono uppercase">
                           No Reviews Yet
@@ -531,7 +533,7 @@ const TvInfo = ({
                     value="similar"
                     className="mt-0 focus-visible:outline-none"
                   >
-                    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
                       {recommendations.map((show) => (
                         <HomeCards key={show.id} MovieCard={show} />
                       ))}
@@ -550,7 +552,7 @@ const TvInfo = ({
               initial={{ opacity: 0, y: 50 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 50 }}
-              className="fixed bottom-8 right-8 z-50 bg-card border border-border text-foreground px-6 py-4 rounded-xl shadow-2xl font-bold flex items-center gap-3"
+              className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 right-4 sm:left-auto sm:right-8 sm:bottom-8 z-50 bg-card border border-border text-foreground px-4 sm:px-6 py-3 sm:py-4 rounded-xl shadow-2xl font-bold text-sm sm:text-base flex items-center gap-3 max-w-[calc(100vw-2rem)] sm:max-w-sm"
             >
               <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
               {alertMessage}

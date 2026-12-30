@@ -73,12 +73,12 @@ export default function PageNotFound() {
 
       <div className="relative z-10 w-full max-w-2xl flex flex-col items-center">
         {/* Header Section */}
-        <div className="text-center mb-8">
+        <div className="text-center mb-6 sm:mb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-mono tracking-widest uppercase text-neutral-400 mb-6">
             <Activity size={14} className="text-red-400 animate-pulse" />
             Signal Lost
           </div>
-          <h2 className="text-3xl md:text-5xl font-medium tracking-tight mb-3">
+          <h2 className="text-2xl sm:text-3xl md:text-5xl font-medium tracking-tight mb-3">
             Scene Not Found
           </h2>
           <p className="text-neutral-500 text-sm md:text-base max-w-md mx-auto">
@@ -90,8 +90,8 @@ export default function PageNotFound() {
         {/* Minigame Console */}
         <div className="w-full bg-[#0a0a0a]/80 backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden shadow-2xl mb-8">
           {/* Console Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-white/5 bg-white/[0.02]">
-            <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-neutral-400">
+          <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-4 border-b border-white/5 bg-white/[0.02]">
+            <div className="flex items-center gap-2 font-mono text-[10px] sm:text-xs uppercase tracking-wider text-neutral-400">
               <Crosshair size={14} />
               <span>Uplink Recovery System</span>
             </div>
@@ -186,7 +186,7 @@ export default function PageNotFound() {
         {/* Global Return Action */}
         <Link
           href="/"
-          className="group flex items-center gap-2 px-8 py-4 rounded-full border border-white/10 bg-white/5 font-medium text-white transition-all hover:bg-white/10 hover:border-white/30 active:scale-95"
+          className="group flex items-center gap-2 min-h-[48px] sm:min-h-0 px-6 sm:px-8 py-4 rounded-full border border-white/10 bg-white/5 font-medium text-white transition-all hover:bg-white/10 hover:border-white/30 active:scale-95 text-sm sm:text-base"
         >
           <Home
             size={18}

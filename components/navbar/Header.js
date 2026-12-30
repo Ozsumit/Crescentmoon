@@ -5,6 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import SettingsModal from "@/components/settingsmodal";
+import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
 import {
   Home,
@@ -76,14 +77,18 @@ const Header = ({ siteConfig = null }) => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, [isMobileMenuOpen]);
 
-  // Lock body scroll when overlays are active
+  // Close the mobile menu whenever the route changes
   useEffect(() => {
-    document.body.style.overflow =
-      isMobileMenuOpen || isSettingsOpen ? "hidden" : "unset";
+    setIsMobileMenuOpen(false);
+  }, [pathname]);
 
-    return () => {
-      document.body.style.overflow = "unset";
-    };
+  // Lock body scroll when overlays are active (reference-counted so other
+  // overlays/modals don't have their lock clobbered on cleanup)
+  useEffect(() => {
+    const active = isMobileMenuOpen || isSettingsOpen;
+    if (!active) return;
+    lockBodyScroll("header-overlay");
+    return () => unlockBodyScroll("header-overlay");
   }, [isMobileMenuOpen, isSettingsOpen]);
 
   // Keyboard shortcuts
@@ -140,6 +145,7 @@ const Header = ({ siteConfig = null }) => {
   return (
     <>
       <header
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
         className={`fixed top-0 left-0 right-0 z-[100] border-b transition-all duration-300 ease-out flex flex-col ${
           isHidden ? "-translate-y-full" : "translate-y-0"
         } ${
@@ -233,10 +239,10 @@ const Header = ({ siteConfig = null }) => {
 
             {/* FAVOURITES */}
             {showFavorites && (
-              <div className="flex items-center justify-center h-full w-14 md:w-16 border-l border-border hover:bg-accent transition-colors">
+              <div className="flex items-center justify-center h-full w-12 sm:w-14 md:w-16 border-l border-border hover:bg-accent transition-colors">
                 <Link
                   href="/favourites"
-                  className="text-foreground"
+                  className="flex items-center justify-center w-full h-full min-w-[44px] min-h-[44px] text-foreground"
                   aria-label="Favourites"
                 >
                   <Heart
@@ -252,10 +258,11 @@ const Header = ({ siteConfig = null }) => {
             )}
 
             {/* SETTINGS */}
-            <div className="flex items-center justify-center h-full w-14 md:w-16 border-l border-border hover:bg-accent transition-colors">
+            <div className="flex items-center justify-center h-full w-12 sm:w-14 md:w-16 border-l border-border hover:bg-accent transition-colors">
               <button
+                type="button"
                 onClick={() => setIsSettingsOpen(true)}
-                className="text-foreground focus:outline-none"
+                className="flex items-center justify-center w-full h-full min-w-[44px] min-h-[44px] text-foreground focus:outline-none"
                 aria-label="Open Settings"
               >
                 <Settings
@@ -270,11 +277,14 @@ const Header = ({ siteConfig = null }) => {
             </div>
 
             {/* MOBILE MENU */}
-            <div className="xl:hidden flex items-center justify-center h-full w-16 border-l border-border">
+            <div className="xl:hidden flex items-center justify-center h-full w-12 sm:w-16 border-l border-border">
               <button
+                type="button"
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="text-foreground hover:rotate-90 transition-transform duration-300"
+                className="flex items-center justify-center w-full h-full min-w-[44px] min-h-[44px] text-foreground hover:rotate-90 transition-transform duration-300"
                 aria-label="Toggle Menu"
+                aria-expanded={isMobileMenuOpen}
+                aria-controls="mobile-menu"
               >
                 {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
               </button>
@@ -284,9 +294,12 @@ const Header = ({ siteConfig = null }) => {
 
         {/* MOBILE MENU */}
         {isMobileMenuOpen && (
-          <div className="absolute top-full left-0 right-0 h-[100dvh] bg-background/95 backdrop-blur-xl border-t border-border transition-opacity duration-300">
-            <div className="flex flex-col h-full overflow-y-auto p-8 pb-[25vh]">
-              <nav className="flex flex-col space-y-6">
+          <div
+            id="mobile-menu"
+            className="absolute top-full left-0 right-0 max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] bg-background/95 backdrop-blur-xl border-t border-border transition-opacity duration-300"
+          >
+            <div className="flex flex-col max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] overflow-y-auto overscroll-contain px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8">
+              <nav className="flex flex-col space-y-1">
                 {navLinks.map((item, i) => (
                   <div
                     key={item.label}
@@ -299,13 +312,13 @@ const Header = ({ siteConfig = null }) => {
                     <Link
                       href={item.href}
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className="group flex items-center justify-between"
+                      className="group flex items-center justify-between min-h-[56px] py-2"
                     >
                       <span
-                        className={`text-4xl font-black uppercase tracking-tighter transition-colors ${
+                        className={`text-3xl sm:text-4xl font-black uppercase tracking-tighter transition-colors ${
                           pathname === item.href
                             ? "text-foreground"
-                            : "text-transparent bg-clip-text bg-gradient-to-br from-muted-foreground to-foreground/50 group-hover:text-foreground"
+                            : "text-muted-foreground group-hover:text-foreground"
                         }`}
                       >
                         {item.label}
@@ -313,14 +326,14 @@ const Header = ({ siteConfig = null }) => {
 
                       <ArrowRight
                         size={24}
-                        className="text-foreground opacity-0 group-hover:opacity-100 -rotate-45 group-hover:rotate-0 transition-all"
+                        className="text-foreground opacity-100 sm:opacity-0 sm:group-hover:opacity-100 -rotate-45 group-hover:rotate-0 transition-all"
                       />
                     </Link>
                   </div>
                 ))}
               </nav>
 
-              <div className="mt-auto border-t border-border pt-6">
+              <div className="mt-8 border-t border-border pt-6">
                 <p className="text-[10px] text-muted-foreground font-mono uppercase">
                   © 2025 Crescent Moon.
                 </p>
@@ -345,7 +358,10 @@ const Header = ({ siteConfig = null }) => {
           onClick={() => setIsSettingsOpen(false)}
         >
           <div
-            className="relative w-full max-w-lg mx-4 bg-background border border-border rounded-lg shadow-2xl p-6 md:p-8 animate-in zoom-in-95 duration-200"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Settings"
+            className="relative w-[calc(100%-1.5rem)] max-w-lg max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] my-3 overflow-y-auto overscroll-contain bg-background border border-border rounded-lg shadow-2xl p-4 sm:p-6 md:p-8 animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
@@ -358,8 +374,9 @@ const Header = ({ siteConfig = null }) => {
               </div>
 
               <button
+                type="button"
                 onClick={() => setIsSettingsOpen(false)}
-                className="text-muted-foreground hover:text-foreground transition-colors"
+                className="flex items-center justify-center min-w-[44px] min-h-[44px] -mr-2 sm:min-w-0 sm:min-h-0 sm:mr-0 text-muted-foreground hover:text-foreground transition-colors"
                 aria-label="Close Settings"
               >
                 <X size={20} />
@@ -373,8 +390,9 @@ const Header = ({ siteConfig = null }) => {
 
             <div className="mt-8 pt-4 border-t border-border flex justify-end">
               <button
+                type="button"
                 onClick={() => setIsSettingsOpen(false)}
-                className="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-primary text-primary-foreground rounded hover:opacity-90 transition-opacity"
+                className="min-h-[44px] sm:min-h-0 px-4 py-2 text-xs font-bold uppercase tracking-wider bg-primary text-primary-foreground rounded hover:opacity-90 transition-opacity"
               >
                 Done
               </button>

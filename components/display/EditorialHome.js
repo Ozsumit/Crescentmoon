@@ -36,18 +36,18 @@ function EditorialGridSection({
 
   return (
     <section className="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 py-8">
-      <div className="flex items-end justify-between border-b border-border pb-4 mb-6">
+      <div className="flex items-end justify-between gap-3 border-b border-border pb-4 mb-6">
         <div>
           {eyebrow && (
             <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-primary/80">
               {eyebrow}
             </p>
           )}
-          <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground mt-0.5">
+          <h2 className="text-xl sm:text-3xl font-black tracking-tight text-foreground mt-0.5 break-words">
             {title}
           </h2>
         </div>
-        <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
+        <span className="shrink-0 text-[11px] font-mono text-muted-foreground tabular-nums">
           {items.length} TITLES
         </span>
       </div>
@@ -229,7 +229,7 @@ export default function EditorialHome({
                   </span>
                 </div>
 
-                <h1 className="font-display text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight leading-[1.05]">
+                <h1 className="font-display text-2xl sm:text-4xl xl:text-5xl font-black tracking-tight leading-[1.1] sm:leading-[1.05] break-words [overflow-wrap:anywhere]">
                   {getMediaTitle(activeHero)}
                 </h1>
 
@@ -263,14 +263,14 @@ export default function EditorialHome({
               <div className="flex flex-wrap items-center gap-3">
                 <Link
                   href={getMediaLink(activeHero)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-2.5 text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity"
+                  className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-0 rounded-xl bg-primary text-primary-foreground px-5 py-2.5 text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity"
                 >
                   <Play size={14} className="fill-current" />
                   Watch Now
                 </Link>
                 <Link
                   href={getMediaLink(activeHero)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background/60 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-foreground hover:bg-accent transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 rounded-xl border border-border bg-background/60 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-foreground hover:bg-accent transition-colors"
                 >
                   Details <ArrowUpRight size={14} />
                 </Link>
@@ -283,7 +283,7 @@ export default function EditorialHome({
                       key={`ed-hero-${item.id}`}
                       type="button"
                       onClick={() => setHeroIndex(idx)}
-                      className={`px-2.5 py-1 rounded-lg font-mono text-xs font-bold border transition-colors ${
+                      className={`flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 rounded-lg font-mono text-xs font-bold border transition-colors ${
                         idx === heroIndex
                           ? "border-primary bg-primary/15 text-primary"
                           : "border-border bg-background/40 text-muted-foreground hover:text-foreground"
@@ -318,13 +318,13 @@ export default function EditorialHome({
 
       {/* Quick Filter Pills */}
       {features.showQuickFilters !== false && (
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 pb-2 flex items-center gap-2">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 pb-2 flex items-center gap-2 overflow-x-auto scrollbar-none">
           {FILTER_TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => handleFilterChange(tab.id)}
-              className={`rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider border transition-colors ${
+              className={`flex-shrink-0 min-h-[44px] sm:min-h-0 rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider border transition-colors ${
                 mediaFilter === tab.id
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-card text-muted-foreground border-border hover:text-foreground"
@@ -338,7 +338,7 @@ export default function EditorialHome({
 
       {/* Continue Watching */}
       {enableContinueWatching && (
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12">
+        <div className="max-w-[1600px] mx-auto px-0 sm:px-8 lg:px-12">
           <ContinueWatching />
         </div>
       )}
@@ -422,7 +422,7 @@ export default function EditorialHome({
                   type="button"
                   onClick={() => handlePageChange(catalogPage + 1)}
                   disabled={loadingMore}
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-foreground hover:bg-accent transition-colors disabled:opacity-50"
+                  className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-0 rounded-full border border-border bg-card px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-foreground hover:bg-accent transition-colors disabled:opacity-50"
                 >
                   {loadingMore && (
                     <Loader2 size={14} className="animate-spin" />
@@ -447,7 +447,7 @@ export default function EditorialHome({
 
       {/* Personalized Recommendations */}
       {!isInfinite && features.showRecommended !== false && (
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12">
+        <div className="max-w-[1600px] mx-auto px-0 sm:px-8 lg:px-12">
           <RecommendedMovies />
         </div>
       )}

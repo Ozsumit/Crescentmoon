@@ -45,13 +45,16 @@ const TopTen = ({
 
   if (loading) {
     return (
-      <div className="w-full py-12 px-4 sm:px-6 md:px-12 lg:px-16 bg-background">
-        <div className="h-10 w-56 bg-muted/60 animate-pulse rounded-xl mb-10" />
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
+      <div className="w-full py-8 sm:py-12 px-4 sm:px-6 md:px-12 lg:px-16 bg-background">
+        <div className="border-b border-border pb-6 mb-6 sm:mb-10 space-y-1.5">
+          <div className="h-3 w-28 bg-muted/60 animate-pulse rounded" />
+          <div className="h-9 sm:h-12 w-56 bg-muted/60 animate-pulse rounded-xl" />
+        </div>
+        <div className="flex overflow-x-auto snap-x snap-mandatory gap-5 pb-6 pt-12 sm:pt-10 sm:pb-0 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 sm:gap-x-6 sm:gap-y-12 scrollbar-none sm:overflow-visible">
           {[...Array(5)].map((_, i) => (
             <div
               key={i}
-              className="aspect-[2/3] bg-muted/50 animate-pulse rounded-2xl border border-border/40"
+              className="w-[65vw] min-w-[200px] max-w-[250px] shrink-0 snap-start aspect-[2/3] bg-muted/50 animate-pulse rounded-2xl border border-border/40 sm:w-auto sm:min-w-0 sm:max-w-none"
             />
           ))}
         </div>
@@ -62,7 +65,7 @@ const TopTen = ({
   if (trending.length === 0) return null;
 
   return (
-    <section className="w-full py-12 sm:py-16 px-4 sm:px-6 md:px-12 lg:px-16 bg-background text-foreground overflow-hidden">
+    <section className="w-full py-8 sm:py-16 px-4 sm:px-6 md:px-12 lg:px-16 bg-background text-foreground overflow-hidden">
       {/* Editorial Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-6 mb-10">
         <div className="space-y-1.5">

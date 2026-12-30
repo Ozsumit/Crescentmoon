@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ExternalLink,
 } from "lucide-react";
+import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
 export const WelcomeModalTrigger = ({ children, onClick, className = "" }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -22,7 +23,7 @@ export const WelcomeModalTrigger = ({ children, onClick, className = "" }) => {
     <>
       <button
         onClick={handleClick}
-        className={`bg-primary hover:opacity-90 text-primary-foreground font-semibold py-2 px-4 rounded-lg transition ${className}`}
+        className={`min-h-[44px] sm:min-h-0 bg-primary hover:opacity-90 text-primary-foreground font-semibold py-2 px-4 rounded-lg transition ${className}`}
       >
         {children || "Open Welcome Modal"}
       </button>
@@ -156,7 +157,7 @@ const WelcomeModal = ({ onClose, isTriggered = false }) => {
 
     if (modalVisible) {
       setIsVisible(true);
-      document.body.style.overflow = "hidden";
+      lockBodyScroll("welcome-modal");
       startIdleAnimations();
 
       const handleEscape = (e) => {
@@ -167,7 +168,7 @@ const WelcomeModal = ({ onClose, isTriggered = false }) => {
       return () => {
         window.removeEventListener("keydown", handleEscape);
         stopIdleAnimations();
-        document.body.style.overflow = "unset";
+        unlockBodyScroll("welcome-modal");
       };
     }
   }, [isTriggered, startIdleAnimations, stopIdleAnimations]);
@@ -176,7 +177,7 @@ const WelcomeModal = ({ onClose, isTriggered = false }) => {
     setIsVisible(false);
     localStorage.setItem("hasVisitedCresentMoon", "true");
     localStorage.setItem("cresentMoonVersion", CURRENT_VERSION);
-    document.body.style.overflow = "unset";
+    unlockBodyScroll("welcome-modal");
     stopIdleAnimations();
     onClose?.();
   }, [CURRENT_VERSION, onClose, stopIdleAnimations]);
@@ -239,12 +240,12 @@ const WelcomeModal = ({ onClose, isTriggered = false }) => {
   const currentSectionData = sections[currentSection];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-80 p-4 overflow-hidden">
-      <div className="bg-card/80 backdrop-blur-lg z-20 text-card-foreground rounded-2xl shadow-2xl w-full max-w-md mx-auto relative overflow-hidden border border-border">
-        <div className="p-6 pt-4 z-40 relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-80 p-3 sm:p-4 overflow-hidden">
+      <div role="dialog" aria-modal="true" aria-labelledby="welcome-title" className="bg-card/80 backdrop-blur-lg z-40 text-card-foreground rounded-2xl shadow-2xl w-full max-w-md mx-auto relative max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto border border-border">
+        <div className="p-5 pt-4 sm:p-6 sm:pt-4 z-40 relative">
           <div className="flex items-center mb-4">
             {currentSectionData.icon}
-            <h3 className="text-lg text-left font-semibold text-primary">
+            <h3 id="welcome-title" className="text-lg text-left font-semibold text-primary">
               {currentSectionData.title}
             </h3>
           </div>
@@ -268,7 +269,7 @@ const WelcomeModal = ({ onClose, isTriggered = false }) => {
             {currentSection > 0 && (
               <button
                 onClick={handlePrevious}
-                className="bg-muted hover:bg-accent text-foreground font-semibold py-2 px-4 rounded-lg transition w-1/2 flex items-center justify-center border border-border"
+                className="min-h-[44px] sm:min-h-0 bg-muted hover:bg-accent text-foreground font-semibold py-2 px-4 rounded-lg transition w-1/2 flex items-center justify-center border border-border"
               >
                 <ChevronLeft className="mr-2 w-5 h-5" />
                 Previous
@@ -283,7 +284,7 @@ const WelcomeModal = ({ onClose, isTriggered = false }) => {
                     ? "opacity-50 cursor-not-allowed"
                     : "hover:opacity-90"
                 }
-                bg-primary text-primary-foreground font-semibold py-2 px-4 rounded-lg transition flex-1 flex items-center justify-center
+                min-h-[44px] sm:min-h-0 bg-primary text-primary-foreground font-semibold py-2 px-4 rounded-lg transition flex-1 flex items-center justify-center
               `}
             >
               {currentSection < sections.length - 1
@@ -294,7 +295,7 @@ const WelcomeModal = ({ onClose, isTriggered = false }) => {
           </div>
         </div>
       </div>
-      <div className="absolute bottom-[-50%] sm:bottom-0 left-0 z-30 w-[35rem] h-[35rem] transform transition-all duration-300 ease-in-out">
+      <div className="hidden sm:block absolute bottom-0 left-0 z-30 w-[35rem] h-[35rem] transform transition-all duration-300 ease-in-out pointer-events-none">
         <img
           src={characterImages[characterPose]}
           width={2000}

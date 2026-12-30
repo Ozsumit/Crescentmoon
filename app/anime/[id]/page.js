@@ -131,7 +131,7 @@ const AnimeDetailsPage = ({ params }) => {
           <p className="text-xl">{error}</p>
           <button
             onClick={() => router.back()}
-            className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:opacity-90 transition-colors"
+            className="mt-4 inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:opacity-90 transition-colors"
           >
             Go Back
           </button>
@@ -147,7 +147,7 @@ const AnimeDetailsPage = ({ params }) => {
           <p className="text-xl">No anime details available.</p>
           <button
             onClick={() => router.back()}
-            className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:opacity-90 transition-colors"
+            className="mt-4 inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:opacity-90 transition-colors"
           >
             Go Back
           </button>
@@ -158,7 +158,7 @@ const AnimeDetailsPage = ({ params }) => {
 
   const RelatedAnimeSection = () => (
     <div className="mt-8">
-      <h3 className="text-xl font-semibold text-foreground mb-4">Related Anime</h3>
+      <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-4">Related Anime</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {related.map((relation) => (
           <div
@@ -235,7 +235,7 @@ const AnimeDetailsPage = ({ params }) => {
           <div className="container mx-auto px-4 h-full flex flex-col justify-end pb-8">
             <button
               onClick={() => router.back()}
-              className="absolute top-4 left-4 text-white flex items-center space-x-2 hover:text-primary transition-colors"
+              className="absolute top-2 left-2 sm:top-4 sm:left-4 flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 px-2 sm:px-0 text-white hover:text-primary transition-colors"
             >
               <ArrowLeft size={20} />
               <span>Back</span>
@@ -251,7 +251,7 @@ const AnimeDetailsPage = ({ params }) => {
               </div>
 
               <div className="flex-1">
-                <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
+                <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold text-foreground mb-4 break-words [overflow-wrap:anywhere]">
                   {anime.title}
                 </h1>
                 <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
@@ -280,7 +280,7 @@ const AnimeDetailsPage = ({ params }) => {
 
       {/* Content Section */}
       <div className="container mx-auto px-4 -mt-6">
-        <div className="bg-card/50 backdrop-blur-xl rounded-xl p-6 border border-border">
+        <div className="bg-card/50 backdrop-blur-xl rounded-xl p-4 sm:p-6 border border-border">
           {/* Tabs */}
           <div className="flex space-x-4 mb-6 border-b border-border overflow-x-auto">
             {["overview", "characters", "staff", "seasons"].map((tab) => (
@@ -293,7 +293,7 @@ const AnimeDetailsPage = ({ params }) => {
                     setActiveTab(tab);
                   }
                 }}
-                className={`pb-3 px-4 text-sm font-medium capitalize transition-colors whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-0 pb-3 px-4 text-sm font-medium capitalize transition-colors whitespace-nowrap ${
                   activeTab === tab
                     ? "text-primary border-b-2 border-primary"
                     : "text-muted-foreground hover:text-foreground"

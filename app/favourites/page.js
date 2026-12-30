@@ -149,12 +149,12 @@ const Favorites = () => {
 
       <div className="relative container mx-auto px-4 sm:px-6 lg:px-8 max-w-[2000px]">
         {/* --- PAGE HEADER (Swiss Style) --- */}
-        <header className="mb-12 flex flex-col md:flex-row items-end justify-between gap-6 border-b border-border pb-8">
+        <header className="mb-8 sm:mb-12 flex flex-col md:flex-row items-start md:items-end justify-between gap-5 sm:gap-6 border-b border-border pb-6 sm:pb-8">
           <div>
             <motion.h1
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="text-5xl md:text-7xl font-black tracking-tighter text-foreground mb-2"
+              className="text-4xl sm:text-5xl md:text-7xl font-black tracking-tighter text-foreground mb-2"
             >
               ARCHIVE
             </motion.h1>
@@ -169,7 +169,7 @@ const Favorites = () => {
           </div>
 
           {/* Stats Tiles (Material Cards) */}
-          <div className="flex gap-4">
+          <div className="flex gap-3 sm:gap-4">
             {[
               {
                 label: "Movies",
@@ -187,7 +187,7 @@ const Favorites = () => {
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.2 + i * 0.1 }}
-                className="px-5 py-3 bg-card border border-border rounded-xl backdrop-blur-sm shadow-sm"
+                className="px-4 sm:px-5 py-2.5 sm:py-3 bg-card border border-border rounded-xl backdrop-blur-sm shadow-sm"
               >
                 <div className={`text-2xl font-bold ${stat.color}`}>
                   {stat.count}
@@ -225,7 +225,7 @@ const Favorites = () => {
         />
 
         {/* --- FOOTER --- */}
-        <footer className="mt-20 border-t border-border pt-8 text-center md:text-left">
+        <footer className="mt-12 sm:mt-20 border-t border-border pt-6 sm:pt-8 text-center md:text-left">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] font-mono text-muted-foreground uppercase tracking-widest">
             <span>Database_Version: 2.4.0</span>
             <span>Last_Sync: {new Date().toLocaleDateString()}</span>

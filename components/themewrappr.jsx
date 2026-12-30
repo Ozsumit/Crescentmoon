@@ -84,7 +84,7 @@ export default function ThemeWrapper({ children }) {
 
   return (
     <div
-      className={`relative min-h-screen transition-colors duration-700 ${currentTheme.type === "dark" ? "dark" : ""}`}
+      className={`relative flow-root min-h-screen transition-colors duration-700 ${currentTheme.type === "dark" ? "dark" : ""}`}
       style={{
         "--accent-color": accentColor,
         background: `hsl(${currentTheme.colors.background})`,
@@ -205,7 +205,7 @@ export function PageContainer({ children }) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-      className="container mx-auto px-6 py-24 relative z-10"
+      className="container mx-auto px-4 sm:px-6 py-20 sm:py-24 relative z-10"
     >
       {children}
     </motion.div>

@@ -328,7 +328,8 @@ const SearchDisplay = ({ media }) => {
         </div>
         <button
           onClick={() => setShowMobileFilters(!showMobileFilters)}
-          className="p-2 bg-card border border-border rounded-lg shadow-md flex items-center gap-1 text-sm"
+          aria-expanded={showMobileFilters}
+          className="min-h-[44px] px-3 py-2 bg-card border border-border rounded-lg shadow-md flex items-center gap-1 text-sm"
         >
           <SlidersHorizontal className="w-4 h-4 text-primary" />
           <span className="text-foreground">Filters</span>
@@ -345,7 +346,8 @@ const SearchDisplay = ({ media }) => {
             <h3 className="text-lg font-medium text-foreground">Filters</h3>
             <button
               onClick={() => setShowMobileFilters(false)}
-              className="text-muted-foreground hover:text-foreground"
+              aria-label="Close filters"
+              className="flex items-center justify-center w-11 h-11 -mr-2 text-muted-foreground hover:text-foreground"
             >
               <X className="w-5 h-5" />
             </button>
@@ -368,7 +370,7 @@ const SearchDisplay = ({ media }) => {
                     setShowAllResults(!showAllResults);
                     setCurrentPage(1);
                   }}
-                  className={`px-2 py-1 text-xs rounded-full transition duration-200 ${
+                  className={`min-w-[56px] min-h-[44px] px-4 py-2 text-xs rounded-full transition duration-200 ${
                     showAllResults
                       ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground"
@@ -385,7 +387,7 @@ const SearchDisplay = ({ media }) => {
                 </span>
                 <button
                   onClick={() => setHideAdultContent(!hideAdultContent)}
-                  className={`px-2 py-1 text-xs rounded-full transition duration-200 ${
+                  className={`min-w-[56px] min-h-[44px] px-4 py-2 text-xs rounded-full transition duration-200 ${
                     hideAdultContent
                       ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground"
@@ -408,7 +410,7 @@ const SearchDisplay = ({ media }) => {
                     setMinRating(Number(e.target.value));
                     setCurrentPage(1);
                   }}
-                  className="w-full"
+                  className="w-full h-11 accent-primary"
                   disabled={showAllResults}
                 />
                 <span className="text-foreground bg-muted px-2 py-1 rounded min-w-[40px] text-center">
@@ -419,7 +421,7 @@ const SearchDisplay = ({ media }) => {
             <div className="flex flex-col gap-1">
               <label className="text-muted-foreground text-sm">Year:</label>
               <select
-                className="w-full bg-muted text-foreground rounded px-3 py-2 text-sm border border-border focus:border-primary focus:outline-none"
+                className="w-full min-h-[44px] bg-muted text-foreground rounded px-3 py-2 text-base border border-border focus:border-primary focus:outline-none"
                 value={yearFilter}
                 onChange={(e) => {
                   setYearFilter(e.target.value);
@@ -438,7 +440,7 @@ const SearchDisplay = ({ media }) => {
             <div className="flex flex-col gap-1">
               <label className="text-muted-foreground text-sm">Content Type:</label>
               <select
-                className="w-full bg-muted text-foreground rounded px-3 py-2 text-sm border border-border focus:border-primary focus:outline-none"
+                className="w-full min-h-[44px] bg-muted text-foreground rounded px-3 py-2 text-base border border-border focus:border-primary focus:outline-none"
                 value={typeFilter}
                 onChange={(e) => {
                   setTypeFilter(e.target.value);
@@ -455,7 +457,7 @@ const SearchDisplay = ({ media }) => {
               <label className="text-muted-foreground text-sm">Sort By:</label>
               <div className="flex gap-2">
                 <select
-                  className="flex-grow bg-muted text-foreground rounded px-3 py-2 text-sm border border-border focus:border-primary focus:outline-none"
+                  className="flex-grow min-w-0 min-h-[44px] bg-muted text-foreground rounded px-3 py-2 text-base border border-border focus:border-primary focus:outline-none"
                   value={sortField}
                   onChange={(e) => {
                     setSortField(e.target.value);
@@ -473,7 +475,8 @@ const SearchDisplay = ({ media }) => {
                   <option value="rating">Rating</option>
                 </select>
                 <button
-                  className="p-2 bg-muted rounded hover:bg-accent border border-border"
+                  aria-label="Toggle sort direction"
+                  className="flex items-center justify-center w-11 h-11 shrink-0 bg-muted rounded hover:bg-accent border border-border"
                   onClick={() =>
                     setSortDirection(sortDirection === "asc" ? "desc" : "asc")
                   }
@@ -486,16 +489,16 @@ const SearchDisplay = ({ media }) => {
                 </button>
               </div>
             </div>
-            <div className="flex justify-between pt-2">
+            <div className="flex justify-between gap-3 pt-2">
               <button
                 onClick={resetFilters}
-                className="px-4 py-2 bg-muted hover:bg-accent rounded border border-border text-muted-foreground hover:text-foreground text-sm"
+                className="min-h-[44px] px-4 py-2 bg-muted hover:bg-accent rounded border border-border text-muted-foreground hover:text-foreground text-sm"
               >
                 Reset All
               </button>
               <button
                 onClick={() => setShowMobileFilters(false)}
-                className="px-4 py-2 bg-primary hover:opacity-90 rounded text-primary-foreground text-sm"
+                className="min-h-[44px] px-5 py-2 bg-primary hover:opacity-90 rounded text-primary-foreground text-sm"
               >
                 Apply Filters
               </button>
@@ -529,7 +532,7 @@ const SearchDisplay = ({ media }) => {
             {activeFiltersCount() > 0 && (
               <button
                 onClick={resetFilters}
-                className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm hover:opacity-90 transition"
+                className="mt-4 min-h-[44px] sm:min-h-0 px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm hover:opacity-90 transition"
               >
                 Reset All Filters
               </button>
@@ -562,19 +565,21 @@ const SearchDisplay = ({ media }) => {
               ))}
             </div>
           </div>
-          <div className="flex items-center justify-center gap-2 mt-4 mb-8 bg-card border border-border rounded-full px-2 py-1 shadow-md w-fit mx-auto">
+          <div className="flex items-center justify-center gap-1 sm:gap-2 mt-4 mb-8 bg-card border border-border rounded-full px-1.5 sm:px-2 py-1 shadow-md w-fit mx-auto max-w-full">
             <button
-              className="p-2 rounded-full hover:bg-accent disabled:opacity-50 disabled:hover:bg-transparent transition duration-200"
+              aria-label="Previous page"
+              className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 rounded-full hover:bg-accent disabled:opacity-50 disabled:hover:bg-transparent transition duration-200"
               onClick={() => setCurrentPage(currentPage - 1)}
               disabled={currentPage === 1}
             >
               <ChevronLeft className="w-5 h-5 text-primary" />
             </button>
-            <span className="text-foreground px-2">
+            <span className="text-foreground px-1 sm:px-2 text-sm sm:text-base whitespace-nowrap">
               Page {currentPage} of {totalPages}
             </span>
             <button
-              className="p-2 rounded-full hover:bg-accent disabled:opacity-50 disabled:hover:bg-transparent transition duration-200"
+              aria-label="Next page"
+              className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 rounded-full hover:bg-accent disabled:opacity-50 disabled:hover:bg-transparent transition duration-200"
               onClick={() => setCurrentPage(currentPage + 1)}
               disabled={currentPage === totalPages}
             >
@@ -594,7 +599,7 @@ const SearchDisplay = ({ media }) => {
                     setCurrentPage(page);
                   }
                 }}
-                className="w-16 bg-muted text-foreground rounded px-3 py-2 text-sm border border-border focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none text-center"
+                className="w-16 min-h-[44px] sm:min-h-0 bg-muted text-foreground rounded px-3 py-2 text-base sm:text-sm border border-border focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none text-center"
               />
               <button
                 onClick={() => {
@@ -604,7 +609,7 @@ const SearchDisplay = ({ media }) => {
                     setCurrentPage(page);
                   }
                 }}
-                className="ml-2 px-3 py-2 bg-primary text-primary-foreground hover:opacity-90 rounded text-sm"
+                className="ml-2 min-h-[44px] sm:min-h-0 px-3 py-2 bg-primary text-primary-foreground hover:opacity-90 rounded text-sm"
               >
                 Go
               </button>

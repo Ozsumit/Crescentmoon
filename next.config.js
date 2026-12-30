@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  turbopack: {
+    root: __dirname,
+  },
   experimental: {
     optimizePackageImports: ['lucide-react', 'framer-motion', 'react-icons'],
   },
@@ -69,7 +72,9 @@ const isVercel = process.env.VERCEL === "1" || process.env.NOW_BUILDER === "1";
 // Only initialize OpenNext-Cloudflare hooks if we are NOT on Vercel
 if (!isVercel) {
   try {
-    require("@opennextjs/cloudflare").initOpenNextCloudflareForDev();
+    require("@opennextjs/cloudflare").initOpenNextCloudflareForDev({
+      remoteBindings: process.env.CF_REMOTE_BINDINGS === "true",
+    });
   } catch (e) {
     // Graceful fallback if dependency is missing or architecture fails
   }

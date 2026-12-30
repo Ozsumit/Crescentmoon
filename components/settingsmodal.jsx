@@ -19,6 +19,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
 const SettingsModal = ({ isOpen, onClose }) => {
   const settings = useSettingsStore();
@@ -69,7 +70,7 @@ const SettingsModal = ({ isOpen, onClose }) => {
   // Lock body scroll when open and listen for Esc key
   useEffect(() => {
     if (!isOpen) return;
-    document.body.style.overflow = "hidden";
+    lockBodyScroll("settings-modal");
 
     const handleKeyDown = (e) => {
       if (e.key === "Escape") onClose();
@@ -77,7 +78,7 @@ const SettingsModal = ({ isOpen, onClose }) => {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = "unset";
+      unlockBodyScroll("settings-modal");
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);
@@ -147,25 +148,26 @@ const SettingsModal = ({ isOpen, onClose }) => {
   return (
     <AnimatePresence>
       <div
-        className="fixed inset-0 z-[150] flex items-center justify-center bg-background/80 backdrop-blur-md p-4 animate-in fade-in duration-200"
+        className="fixed inset-0 z-[150] flex items-center justify-center bg-background/80 backdrop-blur-md p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] animate-in fade-in duration-200"
         onClick={onClose}
       >
         {/* Modal Outer Container */}
         <div
-          className="relative w-full max-w-3xl bg-background border border-border rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden animate-in zoom-in-95 duration-200"
+          className="relative w-full max-w-3xl bg-background border border-border rounded-2xl shadow-2xl flex flex-col max-h-[85dvh] overflow-hidden animate-in zoom-in-95 duration-200"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/20 shrink-0">
-            <div className="flex items-center gap-2">
-              <Sliders size={18} className="text-primary" />
-              <h2 className="text-sm font-bold uppercase tracking-wider text-foreground">
+          <div className="flex items-center justify-between pl-4 pr-2 sm:px-6 py-2.5 sm:py-4 border-b border-border bg-muted/20 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <Sliders size={18} className="text-primary shrink-0" />
+              <h2 className="text-sm font-bold uppercase tracking-wider text-foreground truncate">
                 Settings & Preferences
               </h2>
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              className="flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors shrink-0"
               aria-label="Close Settings"
             >
               <X size={18} />
@@ -175,7 +177,7 @@ const SettingsModal = ({ isOpen, onClose }) => {
           {/* Main Body (Sidebar + Tab Area) */}
           <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-[380px]">
             {/* Sidebar Navigation */}
-            <div className="w-full md:w-56 border-b md:border-b-0 md:border-r border-border bg-muted/10 p-3 flex md:flex-col gap-1.5 overflow-x-auto shrink-0">
+            <div className="w-full md:w-56 border-b md:border-b-0 md:border-r border-border bg-muted/10 p-2 sm:p-3 flex md:flex-col gap-1.5 overflow-x-auto shrink-0 scrollbar-none">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -183,7 +185,7 @@ const SettingsModal = ({ isOpen, onClose }) => {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold tracking-wide transition-all whitespace-nowrap ${
+                    className={`flex items-center gap-2 sm:gap-3 min-h-[44px] sm:min-h-0 px-3 py-2.5 rounded-xl text-xs font-semibold tracking-wide transition-all whitespace-nowrap shrink-0 ${
                       isActive
                         ? "bg-primary text-primary-foreground shadow-sm font-bold"
                         : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
@@ -207,7 +209,7 @@ const SettingsModal = ({ isOpen, onClose }) => {
             </div>
 
             {/* Scrollable Tab Content Container */}
-            <div className="flex-1 p-6 overflow-y-auto space-y-6">
+            <div className="flex-1 min-w-0 p-4 sm:p-6 overflow-y-auto overscroll-contain space-y-5 sm:space-y-6">
               {/* THEMING TAB */}
               {activeTab === "theming" && (
                 <div className="space-y-6 animate-in fade-in duration-150">
@@ -360,7 +362,7 @@ const SettingsModal = ({ isOpen, onClose }) => {
                               settings.setHomepageLayout(opt.id);
                               triggerToast();
                             }}
-                            className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                            className={`min-h-[44px] sm:min-h-0 rounded-lg border px-2 sm:px-3 py-2 text-xs font-semibold transition-colors ${
                               isActive
                                 ? "border-primary bg-primary/15 text-primary"
                                 : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
@@ -399,7 +401,7 @@ const SettingsModal = ({ isOpen, onClose }) => {
                               settings.setHomepageBrowseMode(opt.id);
                               triggerToast();
                             }}
-                            className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                            className={`min-h-[44px] sm:min-h-0 rounded-lg border px-2 sm:px-3 py-2 text-xs font-semibold transition-colors ${
                               isActive
                                 ? "border-primary bg-primary/15 text-primary"
                                 : "border-border bg-muted/40 text-muted-foreground hover:text-foreground"
@@ -722,11 +724,12 @@ const SettingsModal = ({ isOpen, onClose }) => {
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between px-6 py-3 border-t border-border bg-muted/20 shrink-0">
+          <div className="flex items-center justify-between px-4 sm:px-6 py-2 sm:py-3 border-t border-border bg-muted/20 shrink-0">
             <div className="md:hidden">
               <button
+                type="button"
                 onClick={handleReset}
-                className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-destructive transition-colors"
+                className="flex items-center gap-1.5 min-h-[44px] px-1 text-xs font-bold text-muted-foreground hover:text-destructive transition-colors"
               >
                 <RotateCcw size={14} />
                 Reset
@@ -734,8 +737,9 @@ const SettingsModal = ({ isOpen, onClose }) => {
             </div>
             <div className="ml-auto flex items-center gap-3">
               <button
+                type="button"
                 onClick={onClose}
-                className="px-4 py-1.5 text-xs font-bold uppercase tracking-wider bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity"
+                className="min-h-[44px] sm:min-h-0 px-5 sm:px-4 py-1.5 text-xs font-bold uppercase tracking-wider bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity"
               >
                 Done
               </button>
@@ -750,7 +754,7 @@ const SettingsModal = ({ isOpen, onClose }) => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 20 }}
-              className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[200] bg-primary text-primary-foreground px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2 font-bold text-xs"
+              className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[200] bg-primary text-primary-foreground px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2 font-bold text-xs whitespace-nowrap max-w-[calc(100vw-2rem)]"
             >
               <Check size={16} />
               Settings saved automatically

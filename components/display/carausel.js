@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -33,9 +33,27 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
   const [isLoading, setIsLoading] = useState(!hasInitial);
   const [isMobile, setIsMobile] = useState(false);
 
-  const videoRef = useRef(null);
+  const iframeRef = useRef(null);
   const autoplayRef = useRef(null);
   const fetchedDetailsRef = useRef(new Set());
+
+  const currentTrailerKey = spotlights[currentSlide]
+    ? trailers[spotlights[currentSlide].id]
+    : null;
+
+  const sendYTCommand = useCallback((func, args = []) => {
+    iframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: "command", func, args }),
+      "https://www.youtube.com",
+    );
+  }, []);
+
+  const stopAutoplay = useCallback(() => {
+    if (autoplayRef.current) {
+      clearInterval(autoplayRef.current);
+      autoplayRef.current = null;
+    }
+  }, []);
 
   // --- SKELETON LOADER ---
   const SpotlightSkeleton = () => (
@@ -80,7 +98,7 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
     fetchSpotlights();
   }, [hasInitial, initialSpotlights]);
 
-  const fetchMediaDetails = async (id, mediaType) => {
+  const fetchMediaDetails = useCallback(async (id, mediaType) => {
     const key = `${mediaType}-${id}`;
     if (fetchedDetailsRef.current.has(key)) return;
     fetchedDetailsRef.current.add(key);
@@ -101,47 +119,92 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
     } catch (error) {
       console.error("Error fetching media details:", error);
     }
-  };
+  }, []);
 
-  const startAutoplay = () => {
-    stopAutoplay();
-    if (!isPaused) {
-      autoplayRef.current = setInterval(handleNextSlide, 10000);
-    }
-  };
-
-  const stopAutoplay = () => {
-    if (autoplayRef.current) {
-      clearInterval(autoplayRef.current);
-      autoplayRef.current = null;
-    }
-  };
-
+  // Reset trailer visibility whenever the slide or trailer key changes
   useEffect(() => {
-    if (!isLoading && spotlights.length > 0) startAutoplay();
-    return () => stopAutoplay();
-  }, [isPaused, currentSlide, isLoading, spotlights.length]);
+    setShowTrailer(false);
+  }, [currentSlide, currentTrailerKey]);
 
+  // Listen to YouTube IFrame postMessage events so we only reveal the iframe when actually playing
+  useEffect(() => {
+    if (isMobile) return;
+
+    const handleMessage = (event) => {
+      if (event.origin !== "https://www.youtube.com") return;
+      if (
+        iframeRef.current &&
+        event.source !== iframeRef.current.contentWindow
+      ) {
+        return;
+      }
+
+      try {
+        const data =
+          typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+
+        if (data?.event === "onReady") {
+          sendYTCommand(isMuted ? "mute" : "unMute");
+          sendYTCommand("playVideo");
+          return;
+        }
+
+        const state =
+          data?.event === "onStateChange"
+            ? data.info
+            : data?.event === "infoDelivery"
+              ? data.info?.playerState
+              : undefined;
+
+        if (state === 1) {
+          // 1 = PLAYING
+          setShowTrailer(true);
+        } else if (state === 0 || state === 2 || state === -1) {
+          // 0 = ENDED, 2 = PAUSED, -1 = UNSTARTED
+          setShowTrailer(false);
+        }
+      } catch {
+        // Ignore non-JSON messages
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [isMobile, isMuted, sendYTCommand]);
+
+  // Carousel auto-advance timer
+  useEffect(() => {
+    stopAutoplay();
+    if (!isLoading && spotlights.length > 0 && !isPaused) {
+      autoplayRef.current = setInterval(() => {
+        setShowTrailer(false);
+        setCurrentSlide((prev) => (prev + 1) % spotlights.length);
+      }, 10000);
+    }
+    return () => stopAutoplay();
+  }, [isPaused, currentSlide, isLoading, spotlights.length, stopAutoplay]);
+
+  // Fetch details for current and next slide
   useEffect(() => {
     if (spotlights.length > 0) {
       const currentItem = spotlights[currentSlide];
-      if (!trailers[currentItem.id] || !logos[currentItem.id]) {
+      if (
+        currentItem &&
+        (!trailers[currentItem.id] || !logos[currentItem.id])
+      ) {
         fetchMediaDetails(currentItem.id, currentItem.media_type);
       }
       const nextSlide = (currentSlide + 1) % spotlights.length;
       const nextItem = spotlights[nextSlide];
-      if (!trailers[nextItem.id] || !logos[nextItem.id]) {
+      if (nextItem && (!trailers[nextItem.id] || !logos[nextItem.id])) {
         fetchMediaDetails(nextItem.id, nextItem.media_type);
       }
     }
-  }, [currentSlide, spotlights]);
+  }, [currentSlide, spotlights, trailers, logos, fetchMediaDetails]);
 
   const handleNextSlide = () => {
     setShowTrailer(false);
     setCurrentSlide((prev) => (prev + 1) % spotlights.length);
-    if (!isMobile) {
-      setTimeout(() => setShowTrailer(true), 4000);
-    }
   };
 
   const handlePrevSlide = () => {
@@ -159,11 +222,15 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
   };
 
   const toggleMute = () => {
-    setIsMuted((prev) => !prev);
+    setIsMuted((prev) => {
+      const next = !prev;
+      sendYTCommand(next ? "mute" : "unMute");
+      return next;
+    });
   };
 
   if (!isMounted || isLoading) return <SpotlightSkeleton />;
-  if (!spotlights.length)
+  if (!spotlights.length || !spotlights[currentSlide])
     return (
       <div className="bg-background text-foreground p-10 flex h-[100svh] items-center justify-center">
         No content available
@@ -182,10 +249,10 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
   // Mobile uses TMDB poster art; Desktop uses backdrop art
   const posterImage = currentItem.poster_path
     ? `https://image.tmdb.org/t/p/w780${currentItem.poster_path}`
-    : `https://image.tmdb.org/t/p/original/${currentItem.backdrop_path}`;
+    : `https://image.tmdb.org/t/p/original${currentItem.backdrop_path}`;
 
   const backdropImage = currentItem.backdrop_path
-    ? `https://image.tmdb.org/t/p/original/${currentItem.backdrop_path}`
+    ? `https://image.tmdb.org/t/p/original${currentItem.backdrop_path}`
     : posterImage;
 
   const trailerKey = trailers[currentItem.id];
@@ -195,6 +262,17 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
   const rating = currentItem.vote_average?.toFixed(1) || "N/A";
   const isTV = currentItem.media_type === "tv";
   const href = isTV ? `/series/${currentItem.id}` : `/movie/${currentItem.id}`;
+
+  const handleIframeLoad = () => {
+    // Subscribe to YouTube player events
+    iframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: "listening", id: trailerKey }),
+      "https://www.youtube.com",
+    );
+    // Explicitly sync mute state and nudge playback
+    sendYTCommand(isMuted ? "mute" : "unMute");
+    sendYTCommand("playVideo");
+  };
 
   return (
     <div className="relative w-full h-[100svh] overflow-hidden bg-black text-white font-sans selection:bg-primary/30 select-none">
@@ -249,18 +327,20 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
             <div className="absolute inset-x-0 top-0 h-32 z-10 pointer-events-none bg-gradient-to-b from-black/60 to-transparent" />
 
             {/* Cinematic Desktop Video Trailer */}
-            {trailerKey && (
+            {!isMobile && trailerKey && (
               <div
                 className={`absolute inset-0 z-0 transition-opacity duration-1000 ${
                   showTrailer ? "opacity-100" : "opacity-0"
                 }`}
               >
                 <iframe
-                  key={`${trailerKey}-${isMuted}`}
+                  ref={iframeRef}
+                  key={trailerKey}
+                  onLoad={handleIframeLoad}
                   className="absolute w-full h-[140%] -top-[20%] pointer-events-none scale-110"
-                  src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=${
-                    isMuted ? 1 : 0
-                  }&controls=0&modestbranding=1&loop=1&playlist=${trailerKey}&vq=hd1080&rel=0&playsinline=1&enablejsapi=1`}
+                  src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&loop=1&playlist=${trailerKey}&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(
+                    window.location.origin,
+                  )}`}
                   allow="autoplay; encrypted-media; picture-in-picture"
                   title={`${title} Trailer`}
                   loading="eager"
@@ -274,7 +354,7 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
       {/* ========================================== */}
       {/* 1. MOBILE LAYOUT (Clean, Native Mobile UI) */}
       {/* ========================================== */}
-      <div className="flex md:hidden relative z-30 h-full flex-col justify-end pb-8 px-5 pointer-events-none">
+      <div className="flex md:hidden relative z-30 h-full flex-col justify-end pb-[max(2rem,env(safe-area-inset-bottom))] px-5 pointer-events-none">
         <AnimatePresence mode="wait">
           <motion.div
             key={currentSlide}
@@ -297,7 +377,7 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
                   />
                 </div>
               ) : (
-                <h1 className="text-3xl font-black tracking-tight leading-tight text-white drop-shadow-md">
+                <h1 className="text-2xl min-[400px]:text-3xl font-black tracking-tight leading-tight text-white drop-shadow-md break-words max-w-full px-1">
                   {title}
                 </h1>
               )}
@@ -323,11 +403,12 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
 
             {/* Mobile Action Row */}
             <div className="flex items-center gap-3 w-full max-w-xs pt-1">
-              <Link href={href} className="flex-1">
-                <button className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground py-3.5 rounded-xl font-bold text-sm transition-transform active:scale-95 shadow-lg shadow-primary/20">
-                  <Play size={18} className="fill-current" />
-                  <span>Play</span>
-                </button>
+              <Link
+                href={href}
+                className="flex-1 min-h-[48px] w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground py-3.5 rounded-xl font-bold text-sm transition-transform active:scale-95 shadow-lg shadow-primary/20"
+              >
+                <Play size={18} className="fill-current" />
+                <span>Play</span>
               </Link>
 
               {/* <Link href={href}>
@@ -338,18 +419,28 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
               </Link> */}
             </div>
 
-            {/* Dot Indicators */}
-            <div className="flex items-center justify-center gap-1.5 pt-2">
+            {/* Dot Indicators (44px-tall hit area, compact visual bars) */}
+            <div className="-mb-3 flex items-center justify-center gap-0.5 pt-1">
               {spotlights.map((_, idx) => (
                 <button
                   key={idx}
-                  onClick={() => setCurrentSlide(idx)}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    idx === currentSlide
-                      ? "w-6 bg-primary"
-                      : "w-1.5 bg-white/30"
-                  }`}
-                />
+                  type="button"
+                  aria-label={`Go to slide ${idx + 1}`}
+                  aria-current={idx === currentSlide ? "true" : undefined}
+                  onClick={() => {
+                    setShowTrailer(false);
+                    setCurrentSlide(idx);
+                  }}
+                  className="relative flex items-center justify-center w-11 h-11 sm:w-7 after:absolute after:inset-y-0 after:-inset-x-2 after:content-['']"
+                >
+                  <span
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      idx === currentSlide
+                        ? "w-5 bg-primary"
+                        : "w-1.5 bg-white/40"
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           </motion.div>
@@ -465,13 +556,12 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
                   <motion.div
                     className="h-full bg-primary"
                     initial={{ width: "0%" }}
-                    animate={{ width: "100%" }}
+                    animate={{ width: isPaused ? "0%" : "100%" }}
                     transition={{
-                      duration: 10,
+                      duration: isPaused ? 0.2 : 10,
                       ease: "linear",
-                      repeat: isPaused ? Infinity : 0,
                     }}
-                    key={currentSlide}
+                    key={`${currentSlide}-${isPaused}`}
                   />
                 </div>
               </div>

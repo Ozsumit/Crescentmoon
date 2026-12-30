@@ -85,13 +85,13 @@ const SettingsPage = () => {
   };
 
   const SettingSection = ({ icon: Icon, title, description, children }) => (
-    <section className="mb-12">
-      <div className="flex items-center gap-3 mb-6">
+    <section className="mb-8 sm:mb-12">
+      <div className="flex items-center gap-3 mb-4 sm:mb-6">
         <div className="w-10 h-10 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground">
           <Icon size={20} />
         </div>
         <div>
-          <h2 className="text-xl font-bold text-foreground tracking-tight">
+          <h2 className="text-lg sm:text-xl font-bold text-foreground tracking-tight">
             {title}
           </h2>
           <p className="text-sm text-muted-foreground font-medium">
@@ -105,13 +105,23 @@ const SettingsPage = () => {
 
   const ToggleCard = ({ title, description, value, onToggle, icon: Icon }) => (
     <div
-      className="group flex items-center justify-between p-5 bg-card border border-border rounded-2xl hover:border-primary/30 transition-all cursor-pointer"
+      role="switch"
+      tabIndex={0}
+      aria-checked={value}
+      className="group flex items-center justify-between gap-3 p-4 sm:p-5 bg-card border border-border rounded-2xl hover:border-primary/30 transition-all cursor-pointer"
       onClick={() => {
         onToggle(!value);
         triggerToast();
       }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onToggle(!value);
+          triggerToast();
+        }
+      }}
     >
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
         {Icon && (
           <div
             className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${value ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}
@@ -127,7 +137,8 @@ const SettingsPage = () => {
         </div>
       </div>
       <div
-        className={`w-12 h-6 rounded-full relative transition-colors duration-300 ${value ? "bg-primary" : "bg-muted"}`}
+        aria-hidden="true"
+        className={`w-12 h-6 shrink-0 rounded-full relative transition-colors duration-300 ${value ? "bg-primary" : "bg-muted"}`}
       >
         <motion.div
           animate={{ x: value ? 26 : 2 }}
@@ -140,18 +151,18 @@ const SettingsPage = () => {
 
   return (
     <PageContainer>
-      <div className="max-w-3xl mx-auto mt-16">
-        <header className="mb-16">
+      <div className="max-w-3xl mx-auto mt-8 sm:mt-16">
+        <header className="mb-8 sm:mb-16">
           <div className="flex items-center gap-2 mb-4">
             {/* <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
             <span className="text-xs font-mono text-primary uppercase tracking-widest">
               Configuration
             </span> */}
           </div>
-          <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-foreground mb-4">
+          <h1 className="text-3xl sm:text-4xl md:text-6xl font-black tracking-tighter text-foreground mb-3 sm:mb-4">
             Settings
           </h1>
-          <p className="text-muted-foreground text-lg max-w-xl">
+          <p className="text-muted-foreground text-base sm:text-lg max-w-xl">
             Personalize your viewing experience. These settings are saved
             locally to your browser.
           </p>
@@ -164,7 +175,7 @@ const SettingsPage = () => {
           description="Customize the visual appearance of Cmoon."
         >
           {/* Homepage Layout Selector */}
-          <div className="p-6 bg-card border border-border rounded-2xl mb-4">
+          <div className="p-4 sm:p-6 bg-card border border-border rounded-2xl mb-4">
             <h3 className="text-sm font-bold text-foreground mb-1 uppercase tracking-wider">
               Homepage Layout
             </h3>
@@ -199,7 +210,7 @@ const SettingsPage = () => {
                       settings.setHomepageLayout(opt.id);
                       triggerToast();
                     }}
-                    className={`p-4 rounded-xl border-2 text-left transition-all ${
+                    className={`min-h-[44px] sm:min-h-0 p-3 sm:p-4 rounded-xl border-2 text-left transition-all ${
                       isActive
                         ? "border-primary bg-primary/10"
                         : "border-border bg-muted/40 hover:border-primary/50"
@@ -218,7 +229,7 @@ const SettingsPage = () => {
           </div>
 
           {/* Homepage Browse Mode Selector */}
-          <div className="p-6 bg-card border border-border rounded-2xl mb-4">
+          <div className="p-4 sm:p-6 bg-card border border-border rounded-2xl mb-4">
             <h3 className="text-sm font-bold text-foreground mb-1 uppercase tracking-wider">
               Homepage Browse Mode
             </h3>
@@ -253,7 +264,7 @@ const SettingsPage = () => {
                       settings.setHomepageBrowseMode(opt.id);
                       triggerToast();
                     }}
-                    className={`p-4 rounded-xl border-2 text-left transition-all ${
+                    className={`min-h-[44px] sm:min-h-0 p-3 sm:p-4 rounded-xl border-2 text-left transition-all ${
                       isActive
                         ? "border-primary bg-primary/10"
                         : "border-border bg-muted/40 hover:border-primary/50"
@@ -272,7 +283,7 @@ const SettingsPage = () => {
           </div>
 
           {/* Site Theme Selector */}
-          <div className="p-6 bg-card border border-border rounded-2xl mb-4">
+          <div className="p-4 sm:p-6 bg-card border border-border rounded-2xl mb-4">
             <h3 className="text-sm font-bold text-foreground mb-4 uppercase tracking-wider">
               Site Theme
             </h3>
@@ -287,7 +298,7 @@ const SettingsPage = () => {
                       settings.setSiteTheme(themeKey);
                       triggerToast();
                     }}
-                    className={`group relative p-3 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${isActive ? "border-primary bg-primary/10 scale-105" : "border-border bg-muted/50 hover:border-primary/50"}`}
+                    className={`group relative min-h-[44px] sm:min-h-0 p-2.5 sm:p-3 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${isActive ? "border-primary bg-primary/10 scale-105" : "border-border bg-muted/50 hover:border-primary/50"}`}
                   >
                     <div
                       className="w-full aspect-video rounded-lg border border-border overflow-hidden flex"
@@ -326,7 +337,7 @@ const SettingsPage = () => {
                   settings.setSiteTheme("custom");
                   triggerToast();
                 }}
-                className={`group relative p-3 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${settings.siteTheme === "custom" ? "border-primary bg-primary/10 scale-105" : "border-border bg-muted/50 hover:border-primary/50"}`}
+                className={`group relative min-h-[44px] sm:min-h-0 p-2.5 sm:p-3 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${settings.siteTheme === "custom" ? "border-primary bg-primary/10 scale-105" : "border-border bg-muted/50 hover:border-primary/50"}`}
               >
                 <div
                   className="w-full aspect-video rounded-lg border border-border overflow-hidden flex"
@@ -361,14 +372,14 @@ const SettingsPage = () => {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="p-6 bg-card border border-border rounded-2xl mb-4 overflow-hidden"
+              className="p-4 sm:p-6 bg-card border border-border rounded-2xl mb-4 overflow-hidden"
             >
               <h3 className="text-sm font-bold text-foreground mb-6 uppercase tracking-wider flex items-center gap-2">
                 <Palette size={16} className="text-primary" />
                 Custom Theme Builder
               </h3>
 
-              <div className="space-y-8">
+              <div className="space-y-6 sm:space-y-8">
                 {/* Primary Color Picker (The Source) */}
                 <div>
                   <label className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-4 block">
@@ -440,7 +451,7 @@ const SettingsPage = () => {
                             triggerToast();
                           }
                         }}
-                        className="w-10 h-10 rounded-full border-2 border-border transition-transform hover:scale-110 active:scale-95"
+                        className="w-11 h-11 sm:w-10 sm:h-10 rounded-full border-2 border-border transition-transform hover:scale-110 active:scale-95"
                         style={{ backgroundColor: color }}
                       />
                     ))}
@@ -460,7 +471,7 @@ const SettingsPage = () => {
                         onChange={(e) => {
                           settings.setCustomTheme({ [key]: e.target.value });
                         }}
-                        className="w-full bg-muted border border-border rounded-xl px-4 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        className="w-full min-h-[44px] sm:min-h-0 bg-muted border border-border rounded-xl px-4 py-2 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                       />
                     </div>
                   ))}
@@ -469,7 +480,7 @@ const SettingsPage = () => {
             </motion.div>
           )}
 
-          {/* <div className="p-6 bg-card border border-border rounded-2xl mb-4">
+          {/* <div className="p-4 sm:p-6 bg-card border border-border rounded-2xl mb-4">
             <h3 className="text-sm font-bold text-foreground mb-4 uppercase tracking-wider">
               Accent Color
             </h3>
@@ -517,7 +528,7 @@ const SettingsPage = () => {
                   : "Never"}
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {(settings.movieServerUserSet || settings.tvServerUserSet) && (
                 <button
                   type="button"
@@ -525,7 +536,7 @@ const SettingsPage = () => {
                     settings.resetToAdminServers();
                     triggerToast();
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 rounded-xl border border-border bg-muted px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent transition-colors"
                 >
                   <RotateCcw size={12} />
                   Use Admin Defaults
@@ -535,7 +546,7 @@ const SettingsPage = () => {
                 type="button"
                 onClick={handleManualSync}
                 disabled={syncingDb}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3.5 py-1.5 text-xs font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 rounded-xl bg-primary text-primary-foreground px-3.5 py-1.5 text-xs font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 <RefreshCw
                   size={12}
@@ -548,7 +559,7 @@ const SettingsPage = () => {
 
           <div className="grid sm:grid-cols-2 gap-4">
             {/* Default Movie Server Dropdown */}
-            <div className="p-5 bg-card border border-border rounded-2xl relative">
+            <div className="p-4 sm:p-5 bg-card border border-border rounded-2xl relative">
               <div className="flex items-center gap-2 mb-4 text-muted-foreground">
                 <Monitor size={16} />
                 <h3 className="text-xs font-bold uppercase tracking-wider">
@@ -567,7 +578,7 @@ const SettingsPage = () => {
                     settings.setDefaultMovieServer(e.target.value);
                     triggerToast();
                   }}
-                  className="w-full bg-muted border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all appearance-none cursor-pointer"
+                  className="w-full min-h-[44px] sm:min-h-0 bg-muted border border-border rounded-xl px-4 py-3 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all appearance-none cursor-pointer"
                 >
                   {movieServers.map((s) => (
                     <option
@@ -586,7 +597,7 @@ const SettingsPage = () => {
             </div>
 
             {/* Default TV Server Dropdown */}
-            <div className="p-5 bg-card border border-border rounded-2xl relative">
+            <div className="p-4 sm:p-5 bg-card border border-border rounded-2xl relative">
               <div className="flex items-center gap-2 mb-4 text-muted-foreground">
                 <Tv size={16} />
                 <h3 className="text-xs font-bold uppercase tracking-wider">
@@ -605,7 +616,7 @@ const SettingsPage = () => {
                     settings.setDefaultTvServer(e.target.value);
                     triggerToast();
                   }}
-                  className="w-full bg-muted border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all appearance-none cursor-pointer"
+                  className="w-full min-h-[44px] sm:min-h-0 bg-muted border border-border rounded-xl px-4 py-3 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all appearance-none cursor-pointer"
                 >
                   {tvServers.map((s) => (
                     <option
@@ -662,10 +673,10 @@ const SettingsPage = () => {
         </SettingSection>
 
         {/* DANGER ZONE */}
-        <div className="mt-20 pt-10 border-t border-border">
+        <div className="mt-12 sm:mt-20 pt-8 sm:pt-10 border-t border-border">
           <button
             onClick={handleReset}
-            className="flex items-center gap-2 px-6 py-3 rounded-full bg-muted hover:bg-destructive/10 text-muted-foreground hover:text-destructive border border-border hover:border-destructive/20 transition-all text-sm font-bold"
+            className="flex items-center gap-2 min-h-[44px] sm:min-h-0 w-full sm:w-auto justify-center px-5 sm:px-6 py-3 rounded-full bg-muted hover:bg-destructive/10 text-muted-foreground hover:text-destructive border border-border hover:border-destructive/20 transition-all text-sm font-bold"
           >
             <RotateCcw size={16} />
             Reset all settings to default
@@ -679,7 +690,7 @@ const SettingsPage = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 20 }}
-              className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[100] bg-primary text-primary-foreground px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 font-bold text-sm"
+              className="fixed bottom-[max(2.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[100] w-max max-w-[calc(100vw-2rem)] bg-primary text-primary-foreground px-5 sm:px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 font-bold text-sm"
             >
               <Check size={18} />
               Settings saved automatically

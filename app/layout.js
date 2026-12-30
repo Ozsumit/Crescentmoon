@@ -3,6 +3,7 @@ import Script from "next/script"; // <--- Make sure this line is here!
 import nextDynamic from "next/dynamic";
 import ThemeWrapper from "@/components/themewrappr";
 import PublicChrome from "@/components/PublicChrome";
+import PostHogProvider from "@/components/PostHogProvider";
 import { getSiteConfig } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
@@ -154,7 +155,7 @@ export default async function RootLayout({ children }) {
         {/* Mobile Optimization */}
         <meta
           name="viewport"
-          content="width=device-width, initial-scale=1, maximum-scale=5"
+          content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover"
         />
 
         {/* Preconnects */}
@@ -218,14 +219,16 @@ export default async function RootLayout({ children }) {
       </head>
 
       <body className="bg-slate-950 text-white antialiased">
-        <ThemeWrapper defaultSiteConfig={siteConfig}>
-          <PublicChrome
-            siteConfig={siteConfig}
-            feedbackSlot={enableFeedback ? <PopupDeveloperFeedback /> : null}
-          >
-            {children}
-          </PublicChrome>
-        </ThemeWrapper>
+        <PostHogProvider>
+          <ThemeWrapper defaultSiteConfig={siteConfig}>
+            <PublicChrome
+              siteConfig={siteConfig}
+              feedbackSlot={enableFeedback ? <PopupDeveloperFeedback /> : null}
+            >
+              {children}
+            </PublicChrome>
+          </ThemeWrapper>
+        </PostHogProvider>
       </body>
     </html>
   );

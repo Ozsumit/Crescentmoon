@@ -17,6 +17,7 @@ import {
   Layers,
 } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/dialog";
+import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 import { motion, AnimatePresence } from "framer-motion";
 
 const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
@@ -268,6 +269,25 @@ const QuickSearch = ({ open, onOpenChange }) => {
     setSelectedIndex(0);
   }, [searchTerm]);
 
+  // Lock body scroll while the search dialog is open. Radix Dialog handles
+  // pointer-events, but we also need a hard scroll lock for mobile browsers.
+  useEffect(() => {
+    if (!open) return;
+    lockBodyScroll("quick-search");
+    return () => unlockBodyScroll("quick-search");
+  }, [open]);
+
+  // Only auto-focus on desktop; auto-focus on mobile pops the keyboard
+  // immediately and hides most of the results behind it.
+  useEffect(() => {
+    if (!open) return;
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(min-width: 768px)").matches) {
+      const t = setTimeout(() => inputRef.current?.focus(), 50);
+      return () => clearTimeout(t);
+    }
+  }, [open]);
+
   // Scroll active item safely into view
   useEffect(() => {
     if (scrollRef.current && selectedIndex >= 0) {
@@ -411,9 +431,9 @@ const QuickSearch = ({ open, onOpenChange }) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="p-0 gap-0 w-full max-w-2xl bg-card/95 backdrop-blur-2xl border border-border shadow-2xl rounded-[24px] overflow-hidden">
+      <DialogContent className="p-0 gap-0 w-[calc(100%-1rem)] max-w-2xl max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] bg-card/95 backdrop-blur-2xl border border-border shadow-2xl rounded-[24px] overflow-hidden sm:w-full">
         {/* --- HEADER: INPUT FIELD --- */}
-        <div className="relative flex items-center h-16 sm:h-20 px-4 sm:px-6 border-b border-border bg-muted/20">
+        <div className="relative flex items-center h-16 sm:h-20 pl-4 pr-12 sm:pl-6 sm:pr-6 border-b border-border bg-muted/20">
           <Search
             className={`w-5 h-5 transition-colors duration-300 ${
               isLoading ? "text-primary" : "text-muted-foreground"
@@ -427,7 +447,8 @@ const QuickSearch = ({ open, onOpenChange }) => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             onKeyDown={handleKeyDown}
-            autoFocus
+            inputMode="search"
+            enterKeyHint="search"
             autoComplete="off"
             spellCheck="false"
           />
@@ -442,7 +463,7 @@ const QuickSearch = ({ open, onOpenChange }) => {
         </div>
 
         {/* --- BODY: RESULTS --- */}
-        <div className="min-h-[340px] max-h-[60vh] sm:max-h-[480px] flex flex-col">
+        <div className="min-h-[min(340px,50dvh)] max-h-[min(60dvh,480px)] sm:min-h-[340px] sm:max-h-[480px] flex flex-col min-w-0">
           {/* Empty State */}
           {!searchTerm && trending.length === 0 && (
             <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-4 p-8">

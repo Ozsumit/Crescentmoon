@@ -111,9 +111,9 @@ const HorizontalfavCard = ({ favoriteItem, toggleFavorite }) => {
       animate={{ opacity: 1, y: 0 }}
       className="group relative w-full bg-card backdrop-blur-sm border border-border rounded-2xl overflow-hidden transition-all duration-300 hover:bg-card/80 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/50"
     >
-      <Link href={getLink()} className="flex flex-col sm:flex-row h-full">
+      <Link href={getLink()} className="flex flex-row h-full">
         {/* --- LEFT: IMAGE SPINE --- */}
-        <div className="relative w-full sm:w-40 md:w-48 aspect-[2/3] sm:aspect-auto sm:h-auto flex-shrink-0 overflow-hidden">
+        <div className="relative w-24 sm:w-40 md:w-48 aspect-[2/3] sm:aspect-auto sm:h-auto flex-shrink-0 overflow-hidden">
           {/* Image */}
           <Image
             src={getImagePath() || "/placeholder.svg"}
@@ -141,7 +141,7 @@ const HorizontalfavCard = ({ favoriteItem, toggleFavorite }) => {
         </div>
 
         {/* --- RIGHT: CONTENT GRID --- */}
-        <div className="flex-1 p-5 md:p-6 flex flex-col relative z-20">
+        <div className="flex-1 min-w-0 p-3 sm:p-5 md:p-6 flex flex-col relative z-20">
           {/* Header Row */}
           <div className="flex justify-between items-start gap-4">
             <div>
@@ -172,7 +172,7 @@ const HorizontalfavCard = ({ favoriteItem, toggleFavorite }) => {
               </div>
 
               {/* Title */}
-              <h3 className="text-xl md:text-2xl font-black text-foreground leading-tight group-hover:text-primary transition-colors">
+              <h3 className="text-base sm:text-xl md:text-2xl font-black break-words text-foreground leading-tight group-hover:text-primary transition-colors">
                 {renderTitle()}
               </h3>
             </div>
@@ -180,7 +180,7 @@ const HorizontalfavCard = ({ favoriteItem, toggleFavorite }) => {
             {/* Favorite Action */}
             <button
               onClick={handleFavoriteToggle}
-              className="flex-shrink-0 p-2.5 rounded-full bg-foreground/5 border border-border hover:bg-foreground/10 text-muted-foreground hover:text-primary transition-all active:scale-95 group/heart"
+              className="flex items-center justify-center flex-shrink-0 w-11 h-11 sm:w-auto sm:h-auto sm:p-2.5 rounded-full bg-foreground/5 border border-border hover:bg-foreground/10 text-muted-foreground hover:text-primary transition-all active:scale-95 group/heart"
             >
               <Heart
                 size={18}
@@ -192,7 +192,7 @@ const HorizontalfavCard = ({ favoriteItem, toggleFavorite }) => {
           </div>
 
           {/* Overview */}
-          <div className="mt-4 mb-6 flex-1">
+          <div className="mt-2 sm:mt-4 mb-3 sm:mb-6 flex-1">
             <p className="text-sm text-muted-foreground line-clamp-2 md:line-clamp-3 leading-relaxed">
               {movieData.overview || "No overview available for this title."}
             </p>

@@ -65,7 +65,7 @@ const HomePagination = ({ page, setPage, totalPages }) => {
   if (totalPages === 0) return null;
 
   return (
-    <div className="w-full flex flex-col items-center gap-6 py-12 px-4">
+    <div className="w-full flex flex-col items-center gap-6 py-8 sm:py-12 px-2 sm:px-4">
       {/* --- PAGINATION DOCK --- */}
       <motion.div
         initial={{ y: 20, opacity: 0 }}
@@ -165,7 +165,7 @@ const PaginationButton = ({
       onClick={onClick}
       disabled={disabled}
       className={`
-        flex items-center justify-center gap-1.5 h-10 sm:h-12 px-2 sm:px-5 rounded-full text-sm font-bold tracking-wide transition-colors
+        flex items-center justify-center gap-1.5 min-w-[44px] sm:min-w-0 h-11 sm:h-12 px-2 sm:px-5 rounded-full text-sm font-bold tracking-wide transition-colors
         ${disabled ? "opacity-30 cursor-not-allowed" : "cursor-pointer"}
         ${
           variant === "primary"

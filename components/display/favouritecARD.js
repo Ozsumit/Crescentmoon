@@ -142,7 +142,7 @@ const FavoriteCard = ({ favoriteItem, viewMode, toggleFavorite }) => {
           </div>
 
           {/* TOP BADGES (Swiss Mono) */}
-          <div className="absolute top-3 left-3 right-3 flex justify-between items-start z-10">
+          <div className="absolute top-2 right-2 left-2 sm:top-3 sm:left-3 sm:right-3 flex justify-between items-start z-10">
             <div className="flex items-center gap-2">
               <div className="px-2 py-1 bg-background/40 backdrop-blur-md border border-border rounded text-[10px] font-mono text-foreground uppercase tracking-wider flex items-center gap-1.5">
                 {isTV ? (
@@ -162,8 +162,11 @@ const FavoriteCard = ({ favoriteItem, viewMode, toggleFavorite }) => {
 
             {/* FAVORITE BUTTON */}
             <button
+              type="button"
               onClick={handleFavoriteToggle}
-              className="p-2 rounded-full bg-background/40 backdrop-blur-md border border-border text-foreground hover:bg-foreground/10 hover:scale-110 transition-all active:scale-95"
+              aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+              aria-pressed={isFavorite}
+              className="flex shrink-0 items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 rounded-full bg-background/40 backdrop-blur-md border border-border text-foreground hover:bg-foreground/10 hover:scale-110 transition-all active:scale-95"
             >
               <Heart
                 size={16}
@@ -175,7 +178,7 @@ const FavoriteCard = ({ favoriteItem, viewMode, toggleFavorite }) => {
           </div>
 
           {/* CONTENT LAYER (Material Motion) */}
-          <div className="absolute inset-x-0 bottom-0 p-5 z-20 flex flex-col justify-end">
+          <div className="absolute inset-x-0 bottom-0 p-3 sm:p-5 z-20 flex flex-col justify-end">
             {/* Year Label */}
             <div className="transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 delay-75">
               <span className="text-[10px] font-mono text-primary uppercase tracking-widest bg-primary/10 px-2 py-0.5 rounded border border-primary/20">
@@ -184,7 +187,7 @@ const FavoriteCard = ({ favoriteItem, viewMode, toggleFavorite }) => {
             </div>
 
             {/* Title */}
-            <h3 className="text-lg md:text-xl font-black text-foreground leading-tight tracking-tight mt-2 line-clamp-2 drop-shadow-lg group-hover:line-clamp-none transition-all">
+            <h3 className="text-sm sm:text-lg md:text-xl font-black text-foreground leading-tight tracking-tight mt-2 line-clamp-2 drop-shadow-lg group-hover:line-clamp-none transition-all">
               {renderTitle()}
             </h3>
 

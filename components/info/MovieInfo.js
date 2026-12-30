@@ -26,6 +26,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import useSettingsStore from "@/components/settings-store";
 import { MOVIE_SERVERS as DEFAULT_VIDEO_SOURCES } from "@/lib/config";
+import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
 // --- SOCIAL BRAND SVGS ---
 
@@ -106,6 +107,22 @@ const MovieInfo = ({
   const [showAdPopup, setShowAdPopup] = useState(false);
   const [showDownloadPopup, setShowDownloadPopup] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+
+  useEffect(() => {
+    if (!showShareModal && !showDownloadPopup) return;
+    lockBodyScroll("movie-info-popup");
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setShowShareModal(false);
+        setShowDownloadPopup(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      unlockBodyScroll("movie-info-popup");
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showShareModal, showDownloadPopup]);
 
   const lastSavedTime = useRef(0);
   const progressCache = useRef(null);
@@ -523,7 +540,7 @@ const MovieInfo = ({
   }, [MovieDetail.title, copyToClipboard]);
 
   return (
-    <div className="min-h-screen lg:pt-8 pt-20 bg-background text-foreground font-sans sm:pt-6 pb-12 sm:pb-16 selection:bg-primary/30 relative">
+    <div className="min-h-screen lg:pt-8 pt-20 bg-background text-foreground font-sans pb-12 sm:pb-16 selection:bg-primary/30 relative">
       {/* Dynamic Meta Elements for React/Next Document Head Insertion */}
       <title>{`${MovieDetail.title} - Watch Online`}</title>
       <meta
@@ -557,7 +574,7 @@ const MovieInfo = ({
       <meta name="twitter:image" content={bgImage} />
 
       {/* Cinematic Background Layer */}
-      <div className="fixed inset-0 pointer-events-none z-0">
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
         <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background to-background z-10" />
         <img
           src={bgImage}
@@ -608,7 +625,7 @@ const MovieInfo = ({
                   ))}
                 </div>
 
-                <h1 className="text-xl sm:text-3xl lg:text-4xl font-black tracking-tight text-foreground mb-1 leading-tight">
+                <h1 className="text-xl sm:text-3xl lg:text-4xl font-black tracking-tight text-foreground mb-1 leading-tight break-words [overflow-wrap:anywhere]">
                   {MovieDetail.title}
                 </h1>
 
@@ -644,7 +661,7 @@ const MovieInfo = ({
               <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border">
                 <button
                   onClick={toggleFav}
-                  className={`flex-1 sm:flex-none h-11 sm:w-12 sm:h-12 flex items-center justify-center gap-2 px-3 sm:px-0 rounded-xl transition-all active:scale-95 shadow-md border ${
+                  className={`flex-1 min-w-0 sm:flex-none h-11 sm:w-12 sm:h-12 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-0 rounded-xl transition-all active:scale-95 shadow-md border ${
                     isFavorite
                       ? "bg-destructive/10 border-destructive/20 text-destructive hover:bg-destructive/20"
                       : "bg-primary text-primary-foreground border-primary hover:opacity-90"
@@ -655,25 +672,25 @@ const MovieInfo = ({
                     size={18}
                     className={isFavorite ? "fill-current" : ""}
                   />
-                  <span className="sm:hidden text-xs font-bold">
+                  <span className="sm:hidden text-[11px] font-bold whitespace-nowrap">
                     {isFavorite ? "Saved" : "Save"}
                   </span>
                 </button>
                 <button
                   onClick={handleNativeShare}
-                  className="flex-1 sm:flex-none h-11 sm:w-12 sm:h-12 flex items-center justify-center gap-2 px-3 sm:px-0 rounded-xl transition-all active:scale-95 shadow-md bg-muted border border-border text-foreground hover:bg-muted/80"
+                  className="flex-1 min-w-0 sm:flex-none h-11 sm:w-12 sm:h-12 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-0 rounded-xl transition-all active:scale-95 shadow-md bg-muted border border-border text-foreground hover:bg-muted/80"
                   title="Share"
                 >
                   <Share2 size={18} />
-                  <span className="sm:hidden text-xs font-bold">Share</span>
+                  <span className="sm:hidden text-[11px] font-bold whitespace-nowrap">Share</span>
                 </button>
                 <button
                   onClick={() => setShowDownloadPopup(true)}
-                  className="flex-1 sm:flex-none h-11 sm:w-12 sm:h-12 flex items-center justify-center gap-2 px-3 sm:px-0 rounded-xl transition-all active:scale-95 shadow-md border border-primary text-foreground hover:bg-primary/5"
+                  className="flex-1 min-w-0 sm:flex-none h-11 sm:w-12 sm:h-12 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-0 rounded-xl transition-all active:scale-95 shadow-md border border-primary text-foreground hover:bg-primary/5"
                   title="Download Movie"
                 >
                   <Download size={18} />
-                  <span className="sm:hidden text-xs font-bold">Download</span>
+                  <span className="sm:hidden text-[11px] font-bold whitespace-nowrap">Download</span>
                 </button>
               </div>
             </div>
@@ -697,11 +714,19 @@ const MovieInfo = ({
                   const isActive = selectedServer?.name === s.name;
                   const isDefault = s.name === defaultServerName;
                   return (
-                    <button
+                    <div
                       key={s.name}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => handleServerChange(s)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleServerChange(s);
+                        }
+                      }}
                       onDoubleClick={(e) => handleSetDefault(e, s.name)}
-                      className={`relative p-2.5 sm:p-3 rounded-xl border text-left flex items-center gap-2.5 sm:gap-3 transition-all duration-200 group active:scale-95
+                      className={`relative cursor-pointer p-2.5 sm:p-3 rounded-xl border text-left flex items-center gap-2.5 sm:gap-3 transition-all duration-200 group active:scale-95
                         ${
                           isActive
                             ? "bg-primary/10 border-primary/40 ring-1 ring-primary/20"
@@ -741,8 +766,16 @@ const MovieInfo = ({
                       {/* Default Server Indicator / Direct Setter for Touch Devices */}
                       <button
                         type="button"
-                        onClick={(e) => handleSetDefault(e, s.name)}
-                        className="absolute top-1.5 right-1.5 p-1 rounded-full hover:bg-foreground/10 transition-colors"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSetDefault(e, s.name);
+                        }}
+                        aria-label={
+                          isDefault
+                            ? `${s.name} is the default source`
+                            : `Set ${s.name} as default source`
+                        }
+                        className="absolute top-0 right-0 sm:top-1.5 sm:right-1.5 flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-1 rounded-full hover:bg-foreground/10 transition-colors sm:after:absolute sm:after:-inset-1.5 sm:after:content-['']"
                         title={
                           isDefault ? "Default source" : "Tap to set as default"
                         }
@@ -756,7 +789,7 @@ const MovieInfo = ({
                           }
                         />
                       </button>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -776,7 +809,7 @@ const MovieInfo = ({
                   <button
                     key={tab}
                     onClick={() => setActiveTab(tab)}
-                    className="relative flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-xs font-bold capitalize tracking-wide transition-colors shrink-0 text-center"
+                    className="relative flex-1 sm:flex-none min-h-[44px] sm:min-h-0 px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-xs font-bold capitalize tracking-wide transition-colors shrink-0 text-center"
                   >
                     {activeTab === tab && (
                       <motion.div
@@ -937,7 +970,7 @@ const MovieInfo = ({
                   href={`/movie/${topRecommendation.id}`}
                   className="flex gap-3 cursor-pointer group"
                 >
-                  <div className="relative w-30 sm:w-44 md:w-56 aspect-video bg-muted rounded-lg overflow-hidden shrink-0 border border-border">
+                  <div className="relative w-28 sm:w-44 md:w-56 aspect-video bg-muted rounded-lg overflow-hidden shrink-0 border border-border">
                     {topRecommendation.backdrop_path ||
                     topRecommendation.poster_path ? (
                       <img
@@ -988,7 +1021,7 @@ const MovieInfo = ({
                 More Recommendations
               </h3>
 
-              <div className="space-y-3 max-h-[700px] sm:max-h-[500px] overflow-y-auto custom-scrollbar pr-1">
+              <div className="space-y-3 sm:max-h-[500px] overflow-y-auto custom-scrollbar pr-1">
                 {(remainingRecommendations.length > 0
                   ? remainingRecommendations
                   : recommendations
@@ -998,7 +1031,7 @@ const MovieInfo = ({
                     href={`/movie/${m.id}`}
                     className="flex gap-3 cursor-pointer group"
                   >
-                    <div className="relative w-24 sm:w-42 md:w-52 aspect-video bg-muted rounded-md overflow-hidden shrink-0 border border-border">
+                    <div className="relative w-24 sm:w-44 md:w-52 aspect-video bg-muted rounded-md overflow-hidden shrink-0 border border-border">
                       <img
                         src={`https://image.tmdb.org/t/p/w300${
                           m.backdrop_path || m.poster_path
@@ -1042,7 +1075,7 @@ const MovieInfo = ({
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-card border border-border text-foreground px-4 py-3 rounded-full shadow-2xl font-bold text-xs flex items-center gap-2.5 min-w-[220px] max-w-[90vw] justify-center backdrop-blur-xl"
+            className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-50 bg-card border border-border text-foreground px-4 py-3 rounded-full shadow-2xl font-bold text-xs flex items-center gap-2.5 min-w-[220px] max-w-[90vw] justify-center backdrop-blur-xl"
           >
             <div className="w-4 h-4 rounded-full bg-primary/20 text-primary flex items-center justify-center shrink-0">
               <Check size={10} strokeWidth={3} />
@@ -1057,7 +1090,7 @@ const MovieInfo = ({
             initial={{ opacity: 0, scale: 0.9, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 z-[100] sm:w-[340px] bg-card border border-border p-4 sm:p-5 rounded-xl sm:rounded-2xl shadow-2xl backdrop-blur-xl"
+            className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 right-4 sm:left-auto sm:right-6 z-[100] sm:w-[340px] max-w-[calc(100vw-2rem)] bg-card border border-border p-4 sm:p-5 rounded-xl sm:rounded-2xl shadow-2xl backdrop-blur-xl"
           >
             <div className="flex gap-3.5 items-start">
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20">
@@ -1074,8 +1107,10 @@ const MovieInfo = ({
                 </p>
               </div>
               <button
+                type="button"
                 onClick={dismissAd}
-                className="text-muted-foreground hover:text-foreground bg-foreground/5 hover:bg-foreground/10 rounded-full p-1 transition-colors"
+                aria-label="Dismiss adblock notice"
+                className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-1 shrink-0 text-muted-foreground hover:text-foreground bg-foreground/5 hover:bg-foreground/10 rounded-full transition-colors"
               >
                 <X size={14} />
               </button>
@@ -1089,7 +1124,10 @@ const MovieInfo = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Share movie"
+            className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md"
             onClick={() => setShowShareModal(false)}
           >
             <motion.div
@@ -1097,15 +1135,17 @@ const MovieInfo = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-sm bg-card border border-border/80 p-5 sm:p-6 rounded-2xl shadow-2xl"
+              className="relative w-full max-w-sm max-h-[calc(100dvh-1.5rem)] overflow-y-auto bg-card border border-border/80 p-4 sm:p-6 rounded-2xl shadow-2xl"
             >
               <div className="flex items-center justify-between mb-3.5">
                 <h3 className="font-bold text-xs sm:text-sm text-foreground uppercase tracking-wider flex items-center gap-2">
                   <Share2 size={16} className="text-primary" /> Share Movie
                 </h3>
                 <button
+                  type="button"
                   onClick={() => setShowShareModal(false)}
-                  className="text-muted-foreground hover:text-foreground p-1 rounded-lg transition-colors"
+                  aria-label="Close share dialog"
+                  className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-1 shrink-0 text-muted-foreground hover:text-foreground rounded-lg transition-colors"
                 >
                   <X size={16} />
                 </button>
@@ -1124,7 +1164,7 @@ const MovieInfo = ({
                     <button
                       key={item.name}
                       onClick={item.action}
-                      className={`flex items-center gap-2 p-2.5 sm:p-3 rounded-xl border text-xs font-bold transition-all ${item.color}`}
+                      className={`flex items-center gap-2 min-h-[44px] sm:min-h-0 p-2.5 sm:p-3 rounded-xl border text-xs font-bold transition-all ${item.color}`}
                     >
                       <Icon />
                       <span className="truncate">{item.name}</span>
@@ -1135,7 +1175,7 @@ const MovieInfo = ({
 
               <button
                 onClick={() => setShowShareModal(false)}
-                className="w-full py-2.5 rounded-xl bg-muted border border-border text-xs font-bold text-muted-foreground hover:text-foreground transition-colors"
+                className="w-full min-h-[44px] sm:min-h-0 py-2.5 rounded-xl bg-muted border border-border text-xs font-bold text-muted-foreground hover:text-foreground transition-colors"
               >
                 Close
               </button>
@@ -1149,13 +1189,16 @@ const MovieInfo = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Download movie"
             className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-4xl h-[85vh] sm:h-[80vh] bg-background border border-border rounded-2xl overflow-hidden flex flex-col shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]"
+              className="relative w-full max-w-4xl h-[85dvh] sm:h-[80vh] max-h-[calc(100dvh-1.5rem)] bg-background border border-border rounded-2xl overflow-hidden flex flex-col shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]"
             >
               {/* Header */}
               <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-border bg-foreground/[0.02]">
@@ -1173,8 +1216,10 @@ const MovieInfo = ({
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setShowDownloadPopup(false)}
-                  className="text-muted-foreground hover:text-foreground bg-foreground/5 hover:bg-foreground/10 rounded-full p-1.5 sm:p-2 transition-colors shrink-0"
+                  aria-label="Close download dialog"
+                  className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 text-muted-foreground hover:text-foreground bg-foreground/5 hover:bg-foreground/10 rounded-full transition-colors shrink-0"
                 >
                   <X size={16} />
                 </button>
@@ -1183,7 +1228,7 @@ const MovieInfo = ({
               {/* Iframe Body */}
               <div className="flex-1 bg-background relative">
                 <iframe
-                  src={`https://vidvault.ru/movie/${id}`}
+                  src={`https://vidvault.to/movie/${id}`}
                   className="w-full h-full absolute inset-0 z-10 border-0"
                   allowFullScreen
                   title="Download Portal"

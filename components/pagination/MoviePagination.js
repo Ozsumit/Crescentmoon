@@ -20,13 +20,13 @@ const MoviePagination = ({ pageid }) => {
             currentPage <= 1
               ? "pointer-events-none opacity-50"
               : "hover:bg-primary/20"
-          } bg-muted px-4 py-2 rounded-md text-foreground transition-all ease-in-out duration-300 border border-border`}
+          } inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 bg-muted px-3 sm:px-4 py-2 rounded-md text-foreground transition-all ease-in-out duration-300 border border-border`}
           aria-label="Previous Page"
         >
           {"<"}
         </Link>
 
-        {/* Page Number Links */}
+        {/* Page Number Links (windowed on mobile so the row stays compact) */}
         {pagenum.map((pageNumber) => (
           <Link
             key={pageNumber}
@@ -35,7 +35,11 @@ const MoviePagination = ({ pageid }) => {
               currentPage === pageNumber
                 ? "bg-primary text-primary-foreground font-bold"
                 : "bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
-            } px-4 py-2 rounded-md transition-all ease-in-out duration-300 border border-border`}
+            } ${
+              Math.abs(pageNumber - currentPage) <= 1
+                ? "inline-flex"
+                : "hidden sm:inline-flex"
+            } items-center justify-center min-w-[44px] min-h-[44px] sm:min-h-0 sm:min-w-0 px-3 sm:px-4 py-2 rounded-md transition-all ease-in-out duration-300 border border-border`}
             aria-label={`Go to page ${pageNumber}`}
           >
             {pageNumber}
@@ -53,7 +57,7 @@ const MoviePagination = ({ pageid }) => {
             currentPage >= pagenum.length
               ? "pointer-events-none opacity-50"
               : "hover:bg-primary/20"
-          } bg-muted px-4 py-2 rounded-md text-foreground transition-all ease-in-out duration-300 border border-border`}
+          } inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 bg-muted px-3 sm:px-4 py-2 rounded-md text-foreground transition-all ease-in-out duration-300 border border-border`}
           aria-label="Next Page"
         >
           {">"}

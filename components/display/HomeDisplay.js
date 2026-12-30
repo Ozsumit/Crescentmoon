@@ -41,15 +41,11 @@ const DEBOUNCE_MS = 300; // wait for rapid genre/provider toggling to settle
 
 // --- STATIC SKELETONS ---
 const CardSkeleton = React.memo(() => (
-  <div className="flex flex-col gap-2.5 contain-layout">
-    <div className="w-full aspect-[2/3] bg-muted/60 rounded-2xl sm:rounded-[2rem] animate-pulse border border-border/40" />
-    <div className="h-3.5 sm:h-4 w-3/4 bg-muted/60 rounded-full animate-pulse mt-1" />
-    <div className="h-2.5 sm:h-3 w-1/3 bg-muted/50 rounded-full animate-pulse" />
-  </div>
+  <div className="w-full aspect-[2/3] bg-muted/60 rounded-2xl animate-pulse border border-border/40 contain-layout" />
 ));
 CardSkeleton.displayName = "CardSkeleton";
 
-const PRECOMPILED_SKELETONS = Array.from({ length: 12 }).map((_, i) => (
+const PRECOMPILED_SKELETONS = Array.from({ length: 20 }).map((_, i) => (
   <CardSkeleton key={`skel-${i}`} />
 ));
 
@@ -420,7 +416,7 @@ const HomeDisplay = ({
   const renderSkeletons = useCallback(
     () => (
       <div className="w-full contain-paint">
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-6 xl:gap-8">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3.5 sm:gap-6 xl:gap-8">
           {PRECOMPILED_SKELETONS}
         </div>
       </div>
@@ -461,7 +457,7 @@ const HomeDisplay = ({
             <button
               type="button"
               onClick={() => setIsGenreOpen((prev) => !prev)}
-              className={`flex items-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-bold tracking-wide transition-all border ${
+              className={`flex items-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 min-h-[44px] sm:min-h-0 rounded-full text-xs sm:text-sm font-bold tracking-wide transition-all border ${
                 activeGenres?.length > 0
                   ? "bg-primary text-primary-foreground border-primary shadow-lg shadow-primary/20"
                   : "bg-muted/80 text-foreground border-border hover:border-foreground/30 active:scale-95"
@@ -491,7 +487,7 @@ const HomeDisplay = ({
                   clearGenres();
                   setIsGenreOpen(false);
                 }}
-                className="p-2.5 sm:p-3 rounded-full bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors active:scale-95"
+                className="flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2.5 sm:p-3 rounded-full bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors active:scale-95"
                 aria-label="Clear genres"
               >
                 <X size={16} className="sm:w-5 sm:h-5" />
@@ -615,7 +611,7 @@ const HomeDisplay = ({
       {showTopBtn && (
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-6 right-4 sm:bottom-8 sm:right-8 z-50 p-3 sm:p-4 rounded-full sm:rounded-[1.5rem] bg-primary text-primary-foreground shadow-2xl hover:scale-110 active:scale-95 transition-transform transform-gpu animate-in zoom-in duration-300 border border-primary-foreground/20"
+          className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-4 sm:bottom-8 sm:right-8 z-50 p-3 sm:p-4 rounded-full sm:rounded-[1.5rem] bg-primary text-primary-foreground shadow-2xl hover:scale-110 active:scale-95 transition-transform transform-gpu animate-in zoom-in duration-300 border border-primary-foreground/20"
           aria-label="Back to top"
         >
           <ArrowUp size={20} className="sm:w-6 sm:h-6" />

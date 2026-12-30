@@ -13,7 +13,7 @@ export default function PressKit() {
           </span>
         </div>
 
-        <h1 className="text-5xl md:text-7xl font-bold tracking-tighter leading-[0.9] text-foreground mb-16">
+        <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold tracking-tighter leading-[0.95] sm:leading-[0.9] text-foreground mb-8 sm:mb-16">
           Press Kit.
         </h1>
 
@@ -42,9 +42,9 @@ export default function PressKit() {
           ].map((asset, i) => (
             <div
               key={i}
-              className="interactive-card group flex items-center justify-between p-6 bg-card rounded-2xl border border-border shadow-sm cursor-pointer hover:border-primary transition-colors"
+              className="interactive-card group flex items-center justify-between gap-3 p-4 sm:p-6 bg-card rounded-2xl border border-border shadow-sm cursor-pointer hover:border-primary transition-colors"
             >
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                 <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                   <ImageIcon size={20} />
                 </div>

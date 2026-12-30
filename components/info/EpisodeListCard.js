@@ -11,21 +11,23 @@ const EpisodeListCard = ({ episode, seriesId, seasonNumber }) => {
 
   return (
     <div className="bg-card/50 rounded-lg overflow-hidden shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-2xl border border-border">
-      <Link href={episodeLink} legacyBehavior>
-        <a className="flex flex-row items-center gap-4 p-3 w-full transition-colors hover:bg-foreground/5">
-          <div className="relative w-32 aspect-square flex-shrink-0">
+      <Link
+        href={episodeLink}
+        className="flex flex-row items-center gap-3 sm:gap-4 p-2.5 sm:p-3 w-full transition-colors hover:bg-foreground/5"
+      >
+          <div className="relative w-24 sm:w-32 aspect-square flex-shrink-0">
             <img
               src={imageUrl}
               alt={episode.name || `Episode ${episode.episode_number}`}
               className="w-full h-full object-cover rounded-lg"
               loading="lazy"
             />
-            <div className="absolute top-2 right-2 bg-background/60 px-2 py-1 rounded text-xs text-foreground backdrop-blur-md">
+            <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 bg-background/60 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded text-[10px] sm:text-xs text-foreground backdrop-blur-md whitespace-nowrap">
               S{seasonNumber} E{episode.episode_number}
             </div>
           </div>
           <div className="flex-grow min-w-0">
-            <h3 className="font-semibold text-foreground hover:text-primary transition-colors truncate">
+            <h3 className="text-sm sm:text-base font-semibold text-foreground hover:text-primary transition-colors truncate">
               {episode.episode_number}.{" "}
               {episode.name || `Episode ${episode.episode_number}`}
             </h3>
@@ -41,7 +43,6 @@ const EpisodeListCard = ({ episode, seriesId, seasonNumber }) => {
               </p>
             )}
           </div>
-        </a>
       </Link>
     </div>
   );

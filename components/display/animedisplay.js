@@ -118,7 +118,7 @@ const AnimeDisplay = () => {
 
     return (
       <Link href={`/anime?id=${anime.id}`} key={anime.id}>
-        <div className="bg-card rounded-xl h-[14rem] cursor-pointer sm:h-auto overflow-hidden shadow-xl transform transition-all duration-300 hover:scale-105 hover:shadow-2xl border border-border relative group">
+        <div className="bg-card rounded-xl h-auto cursor-pointer overflow-hidden shadow-xl transform transition-all duration-300 hover:scale-105 hover:shadow-2xl border border-border relative group">
           <div className="block relative">
             <div
               className={`relative ${
@@ -173,7 +173,7 @@ const AnimeDisplay = () => {
               e.stopPropagation();
               toggleFavorite(anime);
             }}
-            className="absolute top-2 right-2 z-20 bg-background/50 rounded-full p-2 hover:bg-background/70 transition-colors border border-border"
+            className="absolute top-2 right-2 z-20 flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 bg-background/50 rounded-full hover:bg-background/70 transition-colors border border-border"
             aria-label={
               isFavorite ? "Remove from favorites" : "Add to favorites"
             }
@@ -191,7 +191,7 @@ const AnimeDisplay = () => {
   };
 
   return (
-    <div className="w-full px-2 sm:px-4 md:px-6 mb-8 mt-12 lg:px-8 xl:px-12">
+    <div className="w-full px-2 sm:px-4 md:px-6 mb-8 mt-4 sm:mt-12 lg:px-8 xl:px-12">
       <div className="bg-card/70 backdrop-blur-xl rounded-2xl shadow-2xl overflow-hidden border border-border">
         <div className="p-4 sm:p-6 md:p-8">
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-center mb-6 text-foreground tracking-tighter uppercase">
@@ -204,7 +204,7 @@ const AnimeDisplay = () => {
             <div className="flex flex-wrap justify-end items-center gap-2 sm:gap-4">
               <button
                 onClick={() => setIsGenreMenuOpen(!isGenreMenuOpen)}
-                className="flex items-center space-x-2 bg-primary text-primary-foreground px-4 py-2 rounded-full hover:opacity-90 transition-all font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/20"
+                className="flex items-center space-x-2 min-h-[44px] sm:min-h-0 bg-primary text-primary-foreground px-4 py-2 rounded-full hover:opacity-90 transition-all font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/20"
               >
                 <Filter className="w-4 h-4 sm:w-5 sm:h-5" />
                 <span className="text-xs sm:text-sm">Filter Genres</span>
@@ -218,7 +218,7 @@ const AnimeDisplay = () => {
               {activeGenres.length > 0 && (
                 <button
                   onClick={clearGenres}
-                  className="text-muted-foreground hover:text-foreground flex items-center space-x-1 text-xs sm:text-sm font-bold uppercase tracking-widest transition-colors"
+                  className="text-muted-foreground hover:text-foreground flex items-center space-x-1 min-h-[44px] sm:min-h-0 text-xs sm:text-sm font-bold uppercase tracking-widest transition-colors"
                 >
                   <X className="w-3 h-3 sm:w-4 sm:h-4" />
                   <span>Clear Filters</span>
@@ -227,13 +227,13 @@ const AnimeDisplay = () => {
             </div>
 
             {isGenreMenuOpen && (
-              <div className="absolute z-50 mt-2 p-6 bg-card border border-border rounded-[2rem] shadow-2xl max-h-96 overflow-y-auto backdrop-blur-2xl">
+              <div className="absolute z-50 mt-2 w-[min(92vw,32rem)] sm:w-auto max-w-[calc(100vw-2rem)] sm:max-w-none p-4 sm:p-6 bg-card border border-border rounded-2xl sm:rounded-[2rem] shadow-2xl max-h-[60dvh] sm:max-h-96 overflow-y-auto backdrop-blur-2xl">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {genres.map((genre) => (
                     <button
                       key={genre.mal_id}
                       onClick={() => toggleGenre(genre)}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all border ${
+                      className={`min-h-[44px] sm:min-h-0 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all border ${
                         activeGenres.some((g) => g.mal_id === genre.mal_id)
                           ? "bg-primary text-primary-foreground border-primary"
                           : "bg-muted text-muted-foreground border-border hover:bg-foreground/5 hover:text-foreground"
@@ -259,7 +259,7 @@ const AnimeDisplay = () => {
           )}
 
           {!isLoading && !error && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4">
               {animes.map((anime) => (
                 <AnimeCard key={anime.id} anime={anime} />
               ))}
@@ -271,7 +271,7 @@ const AnimeDisplay = () => {
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className="px-6 py-2.5 bg-primary text-primary-foreground rounded-full disabled:opacity-30 hover:opacity-90 transition-all font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/20"
+                className="min-h-[44px] sm:min-h-0 px-5 sm:px-6 py-2.5 bg-primary text-primary-foreground rounded-full disabled:opacity-30 hover:opacity-90 transition-all font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/20"
               >
                 Previous
               </button>
@@ -281,7 +281,7 @@ const AnimeDisplay = () => {
               <button
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
-                className="px-6 py-2.5 bg-primary text-primary-foreground rounded-full disabled:opacity-30 hover:opacity-90 transition-all font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/20"
+                className="min-h-[44px] sm:min-h-0 px-5 sm:px-6 py-2.5 bg-primary text-primary-foreground rounded-full disabled:opacity-30 hover:opacity-90 transition-all font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/20"
               >
                 Next
               </button>

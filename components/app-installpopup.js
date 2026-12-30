@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { X, ArrowDown, Monitor } from "lucide-react";
+import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
 const AppInstallPopup = () => {
   const [isRendered, setIsRendered] = useState(false); // Controls conditional rendering (DOM existence)
@@ -55,6 +56,12 @@ const AppInstallPopup = () => {
     checkLogic();
   }, []);
 
+  useEffect(() => {
+    if (!isRendered) return;
+    lockBodyScroll("app-install-popup");
+    return () => unlockBodyScroll("app-install-popup");
+  }, [isRendered]);
+
   const handleClose = () => {
     // Fade out first
     setIsVisible(false);
@@ -63,6 +70,15 @@ const AppInstallPopup = () => {
       setIsRendered(false);
     }, 500);
   };
+
+  useEffect(() => {
+    if (!isRendered) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isRendered]);
 
   const handleDownload = () => {
     window.open(
@@ -76,7 +92,7 @@ const AppInstallPopup = () => {
   if (!isRendered) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="app-install-title">
       {/* Dimmed Backdrop */}
       <div
         className={`absolute inset-0 bg-neutral-900/40 backdrop-blur-sm transition-opacity duration-500 ease-out ${
@@ -87,7 +103,7 @@ const AppInstallPopup = () => {
 
       {/* Swiss Style Card */}
       <div
-        className={`relative bg-white text-black w-full max-w-md p-8 rounded-[2rem] shadow-2xl transform transition-all duration-500 cubic-bezier(0.16, 1, 0.3, 1) ${
+        className={`relative bg-white text-black w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-5 sm:p-8 rounded-2xl sm:rounded-[2rem] shadow-2xl transform transition-all duration-500 ease-out-expo ${
           isVisible
             ? "translate-y-0 opacity-100 scale-100"
             : "translate-y-12 opacity-0 scale-95"
@@ -95,13 +111,15 @@ const AppInstallPopup = () => {
       >
         {/* Close Button */}
         <button
+          type="button"
           onClick={handleClose}
-          className="absolute top-6 right-6 p-2 rounded-full bg-neutral-100 hover:bg-neutral-200 transition-colors"
+          aria-label="Close app install popup"
+          className="absolute top-3 right-3 sm:top-6 sm:right-6 flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 rounded-full bg-neutral-100 hover:bg-neutral-200 transition-colors"
         >
           <X className="w-5 h-5 text-neutral-900" strokeWidth={2.5} />
         </button>
 
-        <div className="flex flex-col items-start space-y-6">
+        <div className="flex flex-col items-start space-y-4 sm:space-y-6">
           {/* Iconography */}
           <div className="bg-black text-white p-4 rounded-full">
             <Monitor className="w-8 h-8" strokeWidth={1.5} />
@@ -109,10 +127,10 @@ const AppInstallPopup = () => {
 
           {/* Typography */}
           <div className="space-y-2">
-            <h2 className="text-3xl font-bold tracking-tight leading-tight">
+            <h2 id="app-install-title" className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
               Mac Experience.
             </h2>
-            <p className="text-neutral-500 font-medium text-lg leading-relaxed max-w-xs">
+            <p className="text-neutral-500 font-medium text-base sm:text-lg leading-relaxed max-w-xs">
               Install the dedicated macOS application for a faster, ad-free
               workflow.
             </p>
@@ -132,7 +150,7 @@ const AppInstallPopup = () => {
 
             <button
               onClick={handleClose}
-              className="w-full text-neutral-400 font-medium py-2 hover:text-neutral-600 transition-colors text-sm"
+              className="w-full min-h-[44px] sm:min-h-0 text-neutral-400 font-medium py-2 hover:text-neutral-600 transition-colors text-sm"
             >
               No, stick to browser
             </button>

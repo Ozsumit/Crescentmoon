@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Heart, Star, Play, Plus, X, Volume2, VolumeX } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
 const API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
@@ -111,11 +112,7 @@ const MoreLikeThisCard = memo(
           />
         )}
 
-        <div
-          className={`absolute inset-0 bg-gradient-to-t from-card/90 via-card/20 to-transparent transition-opacity duration-300 ${
-            isActive ? "opacity-100" : "opacity-0 sm:opacity-100"
-          }`}
-        >
+        <div className="absolute inset-0 bg-gradient-to-t from-card/90 via-card/20 to-transparent transition-opacity duration-300 opacity-100">
           <div className="absolute bottom-0 p-4 w-full">
             <div className="flex items-center gap-2 mb-2">
               <span
@@ -242,9 +239,14 @@ const MovieModalComponent = ({
 
   useEffect(() => {
     setMounted(true);
-    document.body.style.overflow = "hidden";
+    lockBodyScroll("movie-modal");
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = "unset";
+      unlockBodyScroll("movie-modal");
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
 
@@ -346,12 +348,14 @@ const MovieModalComponent = ({
         animate={{ y: 0, opacity: 1, scale: 1 }}
         exit={{ y: 20, opacity: 0, scale: 0.98 }}
         transition={{ type: "spring", damping: 30, stiffness: 300 }}
-        className="relative w-full max-w-[1000px] bg-card/95 sm:rounded-[2.5rem] shadow-2xl border border-border overflow-hidden h-fit my-auto"
+        className="relative w-full max-w-[1000px] min-h-[100dvh] sm:min-h-0 bg-card/95 sm:rounded-[2.5rem] shadow-2xl border border-border overflow-hidden h-fit my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-6 right-6 z-50 p-3 bg-card/90 border border-border rounded-full text-foreground hover:bg-foreground hover:text-background hover:scale-110 transition-all duration-300"
+          aria-label="Close"
+          className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 sm:top-6 sm:right-6 z-50 flex items-center justify-center min-w-[48px] min-h-[48px] p-3 bg-card/90 border border-border rounded-full text-foreground hover:bg-foreground hover:text-background hover:scale-110 transition-all duration-300"
         >
           <X size={24} strokeWidth={2.5} />
         </button>
@@ -384,32 +388,38 @@ const MovieModalComponent = ({
           )}
 
           <div className="absolute inset-0 bg-gradient-to-t from-card via-card/30 to-transparent z-10" />
-          <div className="absolute bottom-0 left-0 p-8 md:p-12 w-full z-20">
-            <h1 className="text-5xl sm:text-7xl font-black text-foreground mb-6 tracking-tighter drop-shadow-2xl leading-none">
+          <div className="absolute bottom-0 left-0 p-5 sm:p-8 md:p-12 w-full z-20">
+            <h1 className="text-3xl sm:text-7xl font-black text-foreground mb-4 sm:mb-6 tracking-tighter drop-shadow-2xl leading-[1.05] sm:leading-none break-words [overflow-wrap:anywhere]">
               {title}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <Link href={getLink()}>
-                <button className="group flex items-center gap-3 bg-primary text-primary-foreground px-8 py-3.5 rounded-full font-extrabold text-lg hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-300 shadow-lg">
-                  <Play
-                    size={22}
-                    className="fill-primary-foreground group-hover:scale-110 transition-transform"
-                  />
-                  Play
-                </button>
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
+              <Link
+                href={getLink()}
+                className="group inline-flex items-center justify-center gap-2 sm:gap-3 min-h-[44px] bg-primary text-primary-foreground px-5 sm:px-8 py-2.5 sm:py-3.5 rounded-full font-extrabold text-sm sm:text-lg hover:opacity-90 hover:scale-105 active:scale-95 transition-all duration-300 shadow-lg"
+              >
+                <Play
+                  size={22}
+                  className="fill-primary-foreground group-hover:scale-110 transition-transform"
+                />
+                Play
               </Link>
               {heroTrailer && (
                 <button
+                  type="button"
                   onClick={() => setIsHeroMuted(!isHeroMuted)}
-                  className="flex items-center gap-3 bg-foreground/90 text-background px-8 py-3.5 rounded-full font-bold text-lg border border-border hover:bg-foreground active:scale-95 transition-all duration-300"
+                  aria-label={isHeroMuted ? "Unmute trailer" : "Mute trailer"}
+                  className="flex items-center justify-center min-w-[44px] min-h-[44px] gap-2 sm:gap-3 bg-foreground/90 text-background px-4 sm:px-8 py-2.5 sm:py-3.5 rounded-full font-bold text-sm sm:text-lg border border-border hover:bg-foreground active:scale-95 transition-all duration-300"
                 >
                   {isHeroMuted ? <VolumeX size={22} /> : <Volume2 size={22} />}
                 </button>
               )}
               <button
+                type="button"
                 onClick={toggleFavorite}
-                className={`flex items-center gap-3 px-6 py-3.5 rounded-full font-bold text-lg border transition-all duration-300 active:scale-95
+                aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+                aria-pressed={isFavorite}
+                className={`flex items-center justify-center gap-2 sm:gap-3 min-h-[44px] min-w-[44px] px-4 sm:px-6 py-2.5 sm:py-3.5 rounded-full font-bold text-sm sm:text-lg border transition-all duration-300 active:scale-95
                   ${
                     isFavorite
                       ? "bg-primary/20 text-primary border-primary/50 hover:bg-primary/30"
@@ -426,8 +436,8 @@ const MovieModalComponent = ({
           </div>
         </div>
 
-        <div className="px-8 md:px-12 py-10 grid grid-cols-1 md:grid-cols-3 gap-12 border-b border-border">
-          <div className="md:col-span-2 space-y-6">
+        <div className="px-5 sm:px-8 md:px-12 py-6 sm:py-10 grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-12 border-b border-border">
+          <div className="md:col-span-2 space-y-4 sm:space-y-6">
             <div className="flex items-center flex-wrap gap-4 text-base font-bold text-muted-foreground">
               {movie.vote_average > 0 && (
                 <span className="text-primary font-extrabold">
@@ -445,16 +455,16 @@ const MovieModalComponent = ({
                     : "HD"}
               </span>
             </div>
-            <p className="text-xl text-foreground/90 leading-relaxed font-medium tracking-tight">
+            <p className="text-base sm:text-xl text-foreground/90 leading-relaxed font-medium tracking-tight [overflow-wrap:anywhere]">
               {movie.overview || "No overview available."}
             </p>
           </div>
         </div>
 
         {isTV && (
-          <div className="px-8 md:px-12 py-10 border-b border-border bg-foreground/[0.02]">
-            <div className="mb-6">
-              <h3 className="text-3xl font-bold text-foreground tracking-tight mb-6">
+          <div className="px-5 sm:px-8 md:px-12 py-6 sm:py-10 border-b border-border bg-foreground/[0.02]">
+            <div className="mb-5 sm:mb-6">
+              <h3 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight mb-4 sm:mb-6">
                 Episodes
               </h3>
               {!isLoadingTV && seasons.length > 1 && (
@@ -466,7 +476,7 @@ const MovieModalComponent = ({
                         setSelectedSeason(s.season_number);
                         fetchEpisodes(s.season_number);
                       }}
-                      className={`whitespace-nowrap px-6 py-2.5 rounded-full font-bold text-sm transition-all duration-300 border ${
+                      className={`whitespace-nowrap min-h-[44px] sm:min-h-0 px-5 sm:px-6 py-2.5 rounded-full font-bold text-sm transition-all duration-300 border ${
                         selectedSeason === s.season_number
                           ? "bg-primary text-primary-foreground border-primary shadow-sm"
                           : "bg-muted text-muted-foreground border-border hover:bg-accent"
@@ -486,13 +496,13 @@ const MovieModalComponent = ({
                 ))}
               </div>
             ) : (
-              <div className="space-y-3 max-h-[500px] overflow-y-auto pr-4">
+              <div className="space-y-3 sm:max-h-[500px] sm:overflow-y-auto sm:pr-4">
                 {episodes.map((ep) => (
                   <Link
                     href={`${getLink()}/season/${selectedSeason}/${ep.episode_number}`}
                     key={ep.id}
                   >
-                    <div className="flex flex-col sm:flex-row gap-6 p-4 rounded-2xl hover:bg-muted transition-all duration-300 group cursor-pointer border border-transparent hover:border-border">
+                    <div className="flex flex-col sm:flex-row gap-3 sm:gap-6 p-3 sm:p-4 rounded-2xl hover:bg-muted transition-all duration-300 group cursor-pointer border border-transparent hover:border-border">
                       <div className="relative w-full sm:w-48 aspect-video rounded-xl overflow-hidden shrink-0 bg-background shadow-lg border border-border">
                         <Image
                           src={getImageUrl(
@@ -514,7 +524,7 @@ const MovieModalComponent = ({
                       </div>
                       <div className="flex-1 flex flex-col justify-center py-2">
                         <div className="flex justify-between items-start mb-2 gap-4">
-                          <h4 className="text-foreground font-bold text-lg line-clamp-1 tracking-tight">
+                          <h4 className="text-foreground font-bold text-base sm:text-lg line-clamp-1 tracking-tight">
                             {ep.episode_number}. {ep.name}
                           </h4>
                           {ep.runtime && (
@@ -535,8 +545,8 @@ const MovieModalComponent = ({
           </div>
         )}
 
-        <div className="px-8 md:px-12 py-10 pb-20">
-          <h3 className="text-3xl font-bold text-foreground mb-8 tracking-tight">
+        <div className="px-5 sm:px-8 md:px-12 py-6 sm:py-10 pb-12 sm:pb-20">
+          <h3 className="text-2xl sm:text-3xl font-bold text-foreground mb-5 sm:mb-8 tracking-tight">
             More Like This
           </h3>
           {isLoadingSimilar ? (

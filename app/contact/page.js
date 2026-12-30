@@ -534,9 +534,9 @@ const ContactArcade = () => {
   }, [uploadProgress]);
 
   return (
-    <div className="min-h-screen bg-background mt-20 text-foreground font-sans flex flex-col relative overflow-hidden">
+    <div className="min-h-screen bg-background pt-20 sm:pt-0 sm:mt-20 text-foreground font-sans flex flex-col relative overflow-x-clip sm:overflow-hidden">
       {/* Navbar / HUD */}
-      <nav className="w-full p-6 flex flex-col md:flex-row justify-between items-center z-20 gap-4">
+      <nav className="w-full p-4 sm:p-6 flex flex-col md:flex-row justify-between items-center z-20 gap-4">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center text-primary-foreground">
             <Terminal size={24} />
@@ -584,11 +584,11 @@ const ContactArcade = () => {
         </div>
       </nav>
 
-      <main className="flex-1 container mx-auto px-4 pb-6 grid lg:grid-cols-12 gap-6 h-[calc(100vh-140px)]">
+      <main className="flex-1 container mx-auto px-4 pb-6 grid lg:grid-cols-12 gap-6 lg:h-[calc(100vh-140px)]">
         {/* LEFT: Contact Information */}
-        <div className="lg:col-span-4 flex flex-col gap-4 h-full overflow-y-auto pr-2">
+        <div className="lg:col-span-4 flex flex-col gap-4 lg:h-full lg:overflow-y-auto lg:pr-2 min-w-0">
           {/* 1. PUBLIC INFO (Always Visible) */}
-          <div className="bg-card rounded-2xl p-6 border border-border shadow-sm relative group overflow-hidden">
+          <div className="bg-card rounded-2xl p-4 sm:p-6 border border-border shadow-sm relative group overflow-hidden">
             <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
               <Mail size={80} />
             </div>
@@ -604,7 +604,7 @@ const ContactArcade = () => {
                 </p>
                 <a
                   href="mailto:sumitp@sumit.info.np"
-                  className="text-lg font-medium hover:underline decoration-2"
+                  className="inline-flex items-center min-h-[44px] sm:inline sm:min-h-0 text-base sm:text-lg font-medium hover:underline decoration-2"
                 >
                   sumitp@sumit.info.np
                 </a>
@@ -618,7 +618,7 @@ const ContactArcade = () => {
                     href="https://x.com/ozsumit"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-full bg-muted flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-all"
+                    className="flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-muted hover:bg-primary hover:text-primary-foreground transition-all"
                   >
                     <Twitter size={18} />
                   </a>
@@ -626,7 +626,7 @@ const ContactArcade = () => {
                     href="https://github.com/ozsumit"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-full bg-muted flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-all"
+                    className="flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-muted hover:bg-primary hover:text-primary-foreground transition-all"
                   >
                     <Github size={18} />
                   </a>
@@ -634,7 +634,7 @@ const ContactArcade = () => {
                     href="https://linkedin.com/in/ozsumit"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-full bg-muted flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-all"
+                    className="flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-muted hover:bg-primary hover:text-primary-foreground transition-all"
                   >
                     <Linkedin size={18} />
                   </a>
@@ -642,7 +642,7 @@ const ContactArcade = () => {
                     href="https://figma.com/@ozsumit"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-full bg-muted flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-all"
+                    className="flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-muted hover:bg-primary hover:text-primary-foreground transition-all"
                   >
                     <span className="font-bold text-lg">F</span>
                   </a>
@@ -653,7 +653,7 @@ const ContactArcade = () => {
 
           {/* 2. PREMIUM INFO (Locked -> Unlocks at 50%) */}
           <div
-            className={`p-6 rounded-2xl border-2 transition-all duration-500 relative overflow-hidden ${
+            className={`p-4 sm:p-6 rounded-2xl border-2 transition-all duration-500 relative overflow-hidden ${
               unlockedPremium.cellphone
                 ? "bg-primary text-primary-foreground border-primary"
                 : "bg-muted border-dashed border-border"
@@ -694,7 +694,7 @@ const ContactArcade = () => {
 
           {/* 3. ULTRA RARE INFO (Locked -> Unlocks at 100%) */}
           <div
-            className={`p-6 rounded-2xl border-2 transition-all duration-500 ${
+            className={`p-4 sm:p-6 rounded-2xl border-2 transition-all duration-500 ${
               unlockedPremium.vipCode
                 ? "bg-primary text-primary-foreground border-primary"
                 : "bg-muted border-dashed border-border"
@@ -743,7 +743,7 @@ const ContactArcade = () => {
         </div>
 
         {/* RIGHT: Game Area */}
-        <div className="lg:col-span-8 relative flex flex-col h-full bg-card rounded-[2rem] border-4 border-border shadow-xl overflow-hidden">
+        <div className="lg:col-span-8 relative flex flex-col h-[min(70dvh,420px)] lg:h-full bg-card rounded-2xl sm:rounded-[2rem] border-4 border-border shadow-xl overflow-hidden">
           {/* Health Bar Overlay */}
           <div className="absolute top-0 left-0 w-full h-1 bg-muted z-10">
             <motion.div
@@ -768,9 +768,9 @@ const ContactArcade = () => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="absolute inset-0 bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center p-8 z-20"
+                className="absolute inset-0 bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-8 z-20 overflow-y-auto"
               >
-                <div className="bg-card p-8 rounded-3xl shadow-2xl border border-border text-center max-w-sm w-full">
+                <div className="bg-card p-4 sm:p-8 rounded-2xl sm:rounded-3xl shadow-2xl border border-border text-center max-w-sm w-full">
                   <div className="flex justify-center gap-4 mb-6">
                     <div className="p-3 bg-muted rounded-lg">
                       <Crosshair size={24} className="text-primary" />
@@ -780,7 +780,7 @@ const ContactArcade = () => {
                     </div>
                   </div>
 
-                  <h2 className="text-3xl font-black tracking-tight mb-2 text-foreground">
+                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight mb-2 text-foreground">
                     DECRYPT DATA
                   </h2>
                   <p className="text-muted-foreground mb-6 text-sm">
@@ -788,7 +788,7 @@ const ContactArcade = () => {
                     discount code.
                   </p>
 
-                  <div className="flex justify-center gap-8 mb-8 text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                  <div className="hidden sm:flex justify-center gap-8 mb-8 text-xs font-bold text-muted-foreground uppercase tracking-widest">
                     <div className="flex flex-col items-center gap-2">
                       <div className="flex gap-1">
                         <div className="w-6 h-6 border rounded border-border flex items-center justify-center">
@@ -816,7 +816,7 @@ const ContactArcade = () => {
 
                   <button
                     onClick={startGame}
-                    className="w-full py-4 bg-primary text-primary-foreground font-bold rounded-xl hover:opacity-90 hover:scale-105 transition-all flex items-center justify-center gap-2"
+                    className="w-full min-h-[48px] sm:min-h-0 py-4 bg-primary text-primary-foreground font-bold rounded-xl hover:opacity-90 hover:scale-105 transition-all flex items-center justify-center gap-2"
                   >
                     START DECRYPTION
                   </button>
@@ -830,9 +830,9 @@ const ContactArcade = () => {
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0 }}
-                className="absolute inset-0 z-30 flex items-center justify-center"
+                className="absolute inset-0 z-30 flex items-center justify-center p-3 overflow-y-auto"
               >
-                <div className="bg-card p-8 rounded-3xl shadow-2xl border border-destructive/20 text-center max-w-sm w-full">
+                <div className="bg-card p-4 sm:p-8 rounded-2xl sm:rounded-3xl shadow-2xl border border-destructive/20 text-center max-w-sm w-full">
                   <AlertTriangle
                     size={48}
                     className="text-destructive mx-auto mb-4"
@@ -843,7 +843,7 @@ const ContactArcade = () => {
                   </p>
                   <button
                     onClick={startGame}
-                    className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-xl hover:opacity-90 transition-all"
+                    className="w-full min-h-[44px] sm:min-h-0 py-3 bg-primary text-primary-foreground font-bold rounded-xl hover:opacity-90 transition-all"
                   >
                     RETRY
                   </button>
@@ -866,24 +866,24 @@ const ContactArcade = () => {
                   >
                     <Star size={40} fill="currentColor" />
                   </motion.div>
-                  <h2 className="text-4xl font-black tracking-tight mb-2 text-foreground">
+                  <h2 className="text-2xl sm:text-4xl font-black tracking-tight mb-2 text-foreground">
                     ALL DATA UNLOCKED
                   </h2>
                   <p className="text-muted-foreground mb-8">
                     You have full access to our VIP channels.
                   </p>
-                  <div className="flex gap-4 justify-center">
+                  <div className="flex flex-wrap gap-4 justify-center">
                     <button
                       onClick={() =>
                         (window.location.href = "mailto:sumitp@sumit.info.np")
                       }
-                      className="px-6 py-3 bg-primary text-primary-foreground rounded-full font-bold"
+                      className="min-h-[44px] sm:min-h-0 px-6 py-3 bg-primary text-primary-foreground rounded-full font-bold"
                     >
                       Claim Reward
                     </button>
                     <button
                       onClick={startGame}
-                      className="px-6 py-3 border border-border rounded-full font-bold hover:bg-muted text-foreground transition-all"
+                      className="min-h-[44px] sm:min-h-0 px-6 py-3 border border-border rounded-full font-bold hover:bg-muted text-foreground transition-all"
                     >
                       Play Again
                     </button>

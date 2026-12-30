@@ -40,7 +40,7 @@ export default function DomainsPage() {
           01 / Primary Gateway
         </h3>
         <div className="my-6 bg-card border border-border rounded-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
             <span className="font-mono text-base font-bold text-foreground tracking-wide">
               {mainDomain}
@@ -52,7 +52,7 @@ export default function DomainsPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => handleCopy(`https://${mainDomain}`, "main")}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground bg-muted hover:bg-accent transition-colors rounded-sm"
+              className="flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-1.5 text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground bg-muted hover:bg-accent transition-colors rounded-sm"
             >
               {copiedIndex === "main" ? (
                 <>
@@ -68,7 +68,7 @@ export default function DomainsPage() {
               href={`https://${mainDomain}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-bold uppercase tracking-wider text-primary-foreground bg-primary hover:opacity-90 transition-colors rounded-sm"
+              className="flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-1.5 text-xs font-mono font-bold uppercase tracking-wider text-primary-foreground bg-primary hover:opacity-90 transition-colors rounded-sm"
             >
               Launch <ExternalLink size={12} />
             </a>
@@ -123,7 +123,7 @@ export default function DomainsPage() {
                         onClick={() =>
                           handleCopy(`https://${domain.url}`, index)
                         }
-                        className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"
+                        className="inline-flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-1.5 text-muted-foreground hover:text-foreground transition-colors"
                         title="Copy URL"
                       >
                         {copiedIndex === index ? (
@@ -136,7 +136,7 @@ export default function DomainsPage() {
                         href={`https://${domain.url}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"
+                        className="inline-flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-1.5 text-muted-foreground hover:text-foreground transition-colors"
                         title="Open External Link"
                       >
                         <ExternalLink size={14} />

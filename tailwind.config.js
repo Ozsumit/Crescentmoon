@@ -17,6 +17,11 @@ module.exports = {
       animation: {
         "slide-up": "slideUp 0.5s ease-out forwards",
       },
+      transitionTimingFunction: {
+        "out-expo": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "out-quart": "cubic-bezier(0.25, 1, 0.5, 1)",
+        "spring-pop": "cubic-bezier(0.175, 0.885, 0.32, 1.275)",
+      },
       backgroundImage: {
         "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
         "gradient-conic":

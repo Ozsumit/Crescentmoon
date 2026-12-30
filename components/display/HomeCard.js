@@ -81,12 +81,14 @@ const HomeCard = memo(({ MovieCard, showRating = true }) => {
 
       {/* Top Right: Unobtrusive Favorite Heart */}
       <button
+        type="button"
         onClick={handleFavoriteToggle}
-        aria-label="Favorite"
-        className={`absolute top-3 right-3 z-10 p-2 rounded-full transition-all duration-200 active:scale-90 ${
+        aria-label={isFavorite ? `Remove ${title} from favorites` : `Add ${title} to favorites`}
+        aria-pressed={isFavorite}
+        className={`absolute top-2 right-2 md:top-3 md:right-3 z-10 flex items-center justify-center w-11 h-11 md:w-auto md:h-auto p-2 rounded-full transition-all duration-200 active:scale-90 ${
           isFavorite
             ? "bg-destructive text-destructive-foreground opacity-100 shadow-md"
-            : "bg-black/40 text-white opacity-0 group-hover:opacity-100"
+            : "bg-black/50 text-white opacity-100 md:opacity-0 md:group-hover:opacity-100"
         }`}
       >
         <Heart size={14} className={isFavorite ? "fill-current" : ""} />

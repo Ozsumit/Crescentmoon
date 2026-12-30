@@ -64,6 +64,7 @@ const AboutUs = () => {
       {/* Custom Cursor: Subtle Ring */}
       <motion.div
         ref={cursorRef}
+        className="hidden md:block"
         style={{
           position: "fixed",
           left: springX,
@@ -95,16 +96,16 @@ const AboutUs = () => {
         </motion.div>
       </motion.div>
 
-      <div className="container mx-auto px-6 py-24 relative z-10">
+      <div className="container mx-auto px-4 sm:px-6 py-16 sm:py-24 relative z-10">
         {/* Header Section */}
         <motion.div
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true }}
           variants={sectionVariants}
-          className="mb-20"
+          className="mb-10 sm:mb-20"
         >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-12 border-b border-border pb-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 sm:gap-12 border-b border-border pb-8 sm:pb-12">
             <div>
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
@@ -117,13 +118,13 @@ const AboutUs = () => {
                   Established 2024
                 </span>
               </motion.div>
-              <h1 className="text-6xl md:text-8xl font-bold tracking-tighter leading-[0.9] text-foreground">
+              <h1 className="text-4xl sm:text-6xl md:text-8xl font-bold tracking-tighter leading-[0.95] sm:leading-[0.9] text-foreground break-words">
                 Crescent<span className="text-muted-foreground">Moon</span>.
               </h1>
             </div>
 
             <div className="md:max-w-md">
-              <p className="text-lg md:text-xl text-muted-foreground font-medium leading-relaxed">
+              <p className="text-base sm:text-lg md:text-xl text-muted-foreground font-medium leading-relaxed">
                 Curating the invisible threads between storytelling and
                 audience. Cinema, redefined for the modern purist.
               </p>
@@ -164,7 +165,7 @@ const AboutUs = () => {
                   transition: { delay: index * 0.15, duration: 0.8 },
                 },
               }}
-              className="interactive-card group relative bg-card rounded-3xl p-8 border border-border shadow-[0_5px_15px_-5px_rgba(0,0,0,0.02)]"
+              className="interactive-card group relative bg-card rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-border shadow-[0_5px_15px_-5px_rgba(0,0,0,0.02)]"
             >
               {/* Card Hover Micro-interaction */}
               <motion.div
@@ -199,17 +200,17 @@ const AboutUs = () => {
           whileInView="visible"
           viewport={{ once: true }}
           variants={sectionVariants}
-          className="mt-24 bg-card rounded-[2.5rem] p-12 md:p-16 text-foreground overflow-hidden relative border border-border"
+          className="mt-12 sm:mt-24 bg-card rounded-2xl sm:rounded-[2.5rem] p-6 sm:p-12 md:p-16 text-foreground overflow-hidden relative border border-border"
         >
           {/* Subtle Background Pattern */}
           <div className="absolute top-0 right-0 w-96 h-96 bg-primary rounded-full blur-[100px] opacity-10 -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
 
           <div className="relative z-10 flex flex-col md:flex-row justify-between items-center gap-10">
             <div className="max-w-xl">
-              <h3 className="text-4xl md:text-5xl font-bold tracking-tight mb-6">
+              <h3 className="text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight mb-4 sm:mb-6">
                 Ready to stream?
               </h3>
-              <p className="text-muted-foreground text-lg">
+              <p className="text-muted-foreground text-base sm:text-lg">
                 Join thousands of cinephiles discovering their next obsession.
                 Start your journey with us today.
               </p>
@@ -220,7 +221,7 @@ const AboutUs = () => {
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  className="w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-4 bg-primary text-primary-foreground rounded-full font-bold text-lg hover:shadow-[0_0_20px_-5px_rgba(var(--primary),0.3)] transition-shadow duration-300"
+                  className="w-full sm:w-auto min-h-[48px] sm:min-h-0 flex items-center justify-center gap-3 px-6 sm:px-8 py-4 bg-primary text-primary-foreground rounded-full font-bold text-base sm:text-lg hover:shadow-[0_0_20px_-5px_rgba(var(--primary),0.3)] transition-shadow duration-300"
                 >
                   <Play className="w-5 h-5 fill-current" />
                   <span>Start Watching</span>
@@ -234,7 +235,7 @@ const AboutUs = () => {
                     backgroundColor: "hsl(var(--muted))",
                   }}
                   whileTap={{ scale: 0.95 }}
-                  className="w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-4 bg-transparent border border-border text-foreground rounded-full font-bold text-lg transition-colors duration-300"
+                  className="w-full sm:w-auto min-h-[48px] sm:min-h-0 flex items-center justify-center gap-3 px-6 sm:px-8 py-4 bg-transparent border border-border text-foreground rounded-full font-bold text-base sm:text-lg transition-colors duration-300"
                 >
                   <Heart className="w-5 h-5" />
                   <span>Join Community</span>
@@ -246,17 +247,17 @@ const AboutUs = () => {
       </div>
 
       {/* Minimal Footer */}
-      <footer className="w-full py-12 px-6 border-t border-border mt-12 bg-card">
+      <footer className="w-full py-8 sm:py-12 px-4 sm:px-6 border-t border-border mt-8 sm:mt-12 bg-card">
         <div className="container mx-auto flex flex-col md:flex-row justify-between items-center text-sm font-medium text-muted-foreground">
           <p className="tracking-wide">&copy; 2024 CINEMOON.</p>
           <div className="flex gap-8 mt-4 md:mt-0">
-            <Link href="#" className="hover:text-primary transition-colors">
+            <Link href="#" className="inline-flex items-center min-h-[44px] sm:inline sm:min-h-0 hover:text-primary transition-colors">
               Instagram
             </Link>
-            <Link href="#" className="hover:text-primary transition-colors">
+            <Link href="#" className="inline-flex items-center min-h-[44px] sm:inline sm:min-h-0 hover:text-primary transition-colors">
               Twitter
             </Link>
-            <Link href="#" className="hover:text-primary transition-colors">
+            <Link href="#" className="inline-flex items-center min-h-[44px] sm:inline sm:min-h-0 hover:text-primary transition-colors">
               LinkedIn
             </Link>
           </div>

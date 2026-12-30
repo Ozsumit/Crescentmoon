@@ -243,7 +243,7 @@ const EpisodeCard = ({ episode, onPlay, viewMode, anime, isPlaying }) => {
       }`}
     >
       <CardContent className="p-4 flex gap-4">
-        <div className="flex-shrink-0 w-48 relative aspect-video">
+        <div className="flex-shrink-0 w-28 sm:w-48 relative aspect-video">
           <img
             src={episodePoster}
             alt={`Episode ${episode.mal_id}`}
@@ -607,8 +607,8 @@ const AnimeSeasonPage = ({ params }) => {
       )}
 
       {/* Episodes Section */}
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex justify-between items-center mb-6">
+      <div className="container mx-auto px-3 sm:px-4 py-6 sm:py-8">
+        <div className="flex justify-between items-center gap-3 mb-6">
           <div>
             <h2 className="text-2xl font-bold text-foreground">Episodes</h2>
             <p className="text-muted-foreground mt-1">
@@ -641,8 +641,8 @@ const AnimeSeasonPage = ({ params }) => {
         <div
           className={
             viewMode === "grid"
-              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-              : "grid gap-6"
+              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6"
+              : "grid gap-4 sm:gap-6"
           }
         >
           {paginatedEpisodes.map((episode) => (
@@ -658,18 +658,18 @@ const AnimeSeasonPage = ({ params }) => {
         </div>
 
         {/* Enhanced Pagination */}
-        <div className="mt-8 flex justify-center gap-2">
+        <div className="mt-8 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => setCurrentPage(1)}
             disabled={currentPage === 1}
-            className="px-4 py-2 rounded bg-card border border-border text-muted-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
+            className="min-h-[44px] sm:min-h-0 px-4 py-2 rounded bg-card border border-border text-muted-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
           >
             First
           </button>
           <button
             onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
             disabled={currentPage === 1}
-            className="px-4 py-2 rounded bg-card border border-border text-muted-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
+            className="min-h-[44px] sm:min-h-0 px-4 py-2 rounded bg-card border border-border text-muted-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -680,7 +680,7 @@ const AnimeSeasonPage = ({ params }) => {
                 <button
                   key={pageNumber}
                   onClick={() => setCurrentPage(pageNumber)}
-                  className={`px-4 py-2 rounded border ${
+                  className={`min-h-[44px] sm:min-h-0 px-4 py-2 rounded border ${
                     currentPage === pageNumber
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-card border-border text-muted-foreground hover:bg-accent"
@@ -697,14 +697,14 @@ const AnimeSeasonPage = ({ params }) => {
               setCurrentPage((prev) => Math.min(totalPages, prev + 1))
             }
             disabled={currentPage === totalPages}
-            className="px-4 py-2 rounded bg-card border border-border text-muted-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
+            className="min-h-[44px] sm:min-h-0 px-4 py-2 rounded bg-card border border-border text-muted-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
           <button
             onClick={() => setCurrentPage(totalPages)}
             disabled={currentPage === totalPages}
-            className="px-4 py-2 rounded bg-card border border-border text-muted-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
+            className="min-h-[44px] sm:min-h-0 px-4 py-2 rounded bg-card border border-border text-muted-foreground hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Last
           </button>

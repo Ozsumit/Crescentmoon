@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { ShieldAlert, Info, ExternalLink } from "lucide-react";
+import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
 // Add common ad-related class names and identifiers
 const adClassNames = [
@@ -123,29 +124,38 @@ const AdblockerModal = () => {
       // Show modal every 5th visit
       if (newCount % 5 === 0) {
         setIsVisible(true);
-        document.body.style.overflow = "hidden";
+        lockBodyScroll("adblock-modal");
       }
     }
 
     return () => {
-      document.body.style.overflow = "unset";
+      unlockBodyScroll("adblock-modal");
     };
   }, []);
 
   const handleClose = () => {
     setIsVisible(false);
-    document.body.style.overflow = "unset";
+    unlockBodyScroll("adblock-modal");
   };
+
+  useEffect(() => {
+    if (!isVisible) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isVisible]);
 
   if (!isVisible) return null;
 
   return (
     <div className="ad-container adsbox banner-ad" data-ad="true">
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
-        <div className="bg-card text-foreground rounded-2xl shadow-2xl border border-border w-full max-w-md mx-auto p-6 relative">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-3">
+        <div className="bg-card text-foreground rounded-2xl shadow-2xl border border-border w-[calc(100%-0.5rem)] max-w-md mx-auto p-5 sm:p-6 max-h-[calc(100dvh-1.5rem)] overflow-y-auto relative">
           <button
             onClick={handleClose}
-            className="absolute top-3 right-3 text-muted-foreground hover:text-foreground p-2 rounded-full hover:bg-muted transition-colors"
+            className="absolute top-2 right-2 sm:top-3 sm:right-3 flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 text-muted-foreground hover:text-foreground p-2 rounded-full hover:bg-muted transition-colors"
             aria-label="Close modal"
           >
             ✕
@@ -175,7 +185,7 @@ const AdblockerModal = () => {
                 href="https://chrome.google.com/webstore/detail/ublock-origin/cjpalhdlnbpafiamejdnhcphjbkeiagm"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-primary text-primary-foreground font-semibold py-2 px-4 rounded-lg transition flex items-center justify-center hover:opacity-90"
+                className="min-h-[44px] sm:min-h-0 bg-primary text-primary-foreground font-semibold py-2 px-4 rounded-lg transition flex items-center justify-center hover:opacity-90"
               >
                 <ExternalLink className="mr-2" size={20} />
                 Install uBlock Origin (Chrome)
@@ -185,7 +195,7 @@ const AdblockerModal = () => {
                 href="https://addons.mozilla.org/en-US/firefox/addon/ublock-origin/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-primary text-primary-foreground font-semibold py-2 px-4 rounded-lg transition flex items-center justify-center hover:opacity-90"
+                className="min-h-[44px] sm:min-h-0 bg-primary text-primary-foreground font-semibold py-2 px-4 rounded-lg transition flex items-center justify-center hover:opacity-90"
               >
                 <ExternalLink className="mr-2" size={20} />
                 Install uBlock Origin (Firefox)
@@ -195,7 +205,7 @@ const AdblockerModal = () => {
                 href="https://www.opera.com/mobile"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-secondary text-secondary-foreground font-semibold py-2 px-4 rounded-lg transition flex items-center justify-center hover:opacity-90"
+                className="min-h-[44px] sm:min-h-0 bg-secondary text-secondary-foreground font-semibold py-2 px-4 rounded-lg transition flex items-center justify-center hover:opacity-90"
               >
                 <ExternalLink className="mr-2" size={20} />
                 Download Opera Mobile
@@ -203,8 +213,9 @@ const AdblockerModal = () => {
             </div>
 
             <button
+              type="button"
               onClick={handleClose}
-              className="mt-4 text-muted-foreground hover:text-foreground underline"
+              className="mt-4 min-h-[44px] sm:min-h-0 inline-flex items-center text-muted-foreground hover:text-foreground underline"
             >
               Close and Continue
             </button>
