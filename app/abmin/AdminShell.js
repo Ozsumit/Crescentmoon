@@ -10,6 +10,7 @@ import {
   Sparkles,
   LayoutGrid,
   PlayCircle,
+  Download,
   Image as ImageIcon,
   Settings,
   MessageSquare,
@@ -55,6 +56,10 @@ const VideoSourcesSection = dynamic(
   () => import("@/components/admin/VideoSourcesSection"),
   { loading: TabFallback },
 );
+const DownloadsSection = dynamic(
+  () => import("@/components/admin/DownloadsSection"),
+  { loading: TabFallback },
+);
 const MediaLibrarySection = dynamic(
   () => import("@/components/admin/MediaLibrarySection"),
   { loading: TabFallback },
@@ -81,6 +86,7 @@ const NAV_GROUPS = [
       { id: "content", label: "Content & TMDB", icon: Film },
       { id: "homepage", label: "Homepage Builder", icon: LayoutGrid },
       { id: "sources", label: "Video Sources", icon: PlayCircle },
+      { id: "downloads", label: "Downloads", icon: Download },
       { id: "media", label: "Media Library", icon: ImageIcon },
     ],
   },
@@ -280,7 +286,7 @@ export default function AdminShell({
                           {item.label}
                         </span>
                       )}
-                      {isDirty && (item.id === "homepage" || item.id === "spotlight") && (
+                      {isDirty && (item.id === "homepage" || item.id === "spotlight" || item.id === "downloads") && (
                         <span
                           className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0"
                           title="Unsaved changes"
@@ -465,6 +471,16 @@ export default function AdminShell({
                 refreshRecentLogs();
               }}
               onNotify={notify}
+            />
+          )}
+
+          {activeNav === "downloads" && (
+            <DownloadsSection
+              config={config}
+              setConfig={setConfig}
+              onSave={handleSaveConfig}
+              onNotify={notify}
+              isPending={isPending}
             />
           )}
 
