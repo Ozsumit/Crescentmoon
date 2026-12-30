@@ -70,7 +70,6 @@ test("mergeConfig preserves homepage layout, features, and announcement frequenc
   assert.equal(merged.homepage.features.compactGrid, true);
 });
 
-<<<<<<< HEAD
 test("mergeConfig preserves and sanitizes discovery sections config", () => {
   const merged = mergeConfig({
     homepage: {
@@ -136,8 +135,7 @@ test("mergeConfig preserves and sanitizes discovery sections config", () => {
   assert.equal(moodEntries[0].title, "My Moods");
 });
 
-=======
->>>>>>> 4c117f55cce432f46fd48eb7e36368641f0d2ade
+
 test("downloads config defaults, validation, merge, and URL builder", () => {
   assert.equal(DEFAULT_SITE_CONFIG.downloads.enabled, true);
   assert.equal(DEFAULT_SITE_CONFIG.downloads.movieEnabled, true);

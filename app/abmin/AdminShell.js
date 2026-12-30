@@ -292,11 +292,7 @@ export default function AdminShell({
                           {item.label}
                         </span>
                       )}
-<<<<<<< HEAD
                       {isDirty && (item.id === "homepage" || item.id === "spotlight" || item.id === "discovery" || item.id === "downloads") && (
-=======
-                      {isDirty && (item.id === "homepage" || item.id === "spotlight" || item.id === "downloads") && (
->>>>>>> 4c117f55cce432f46fd48eb7e36368641f0d2ade
                         <span
                           className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0"
                           title="Unsaved changes"

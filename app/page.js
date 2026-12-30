@@ -193,7 +193,7 @@ export default async function Home() {
             initialData={filteredTrending}
             title={section.title}
             description={section.description}
-            itemLimit={section.itemLimit || 5}
+            itemLimit={section.itemLimit || 10}
             showRatings={features.showRatings !== false}
           />
         );

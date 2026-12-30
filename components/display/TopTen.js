@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -16,7 +16,7 @@ const TopTen = ({
   description = "Current Leaderboard",
   itemLimit = 10,
   showRatings = true,
-  infiniteLoop = true,
+  infiniteLoop = false,
 }) => {
   const hasInitial = Array.isArray(initialData) && initialData.length > 0;
 
@@ -24,6 +24,11 @@ const TopTen = ({
     hasInitial ? initialData.slice(0, itemLimit) : [],
   );
   const [loading, setLoading] = useState(!hasInitial);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [hasInteracted, setHasInteracted] = useState(false);
+  const swiperRef = useRef(null);
+
+  const isLoop = Boolean(infiniteLoop && trending.length > 5);
 
   useEffect(() => {
     if (hasInitial) {
@@ -80,7 +85,11 @@ const TopTen = ({
   if (trending.length === 0) return null;
 
   return (
-    <section className="w-full max-w-[1600px] mx-auto py-8 sm:py-10 px-4 sm:px-6 md:px-12 lg:px-16 bg-background text-foreground overflow-hidden">
+    <section
+      aria-roledescription="carousel"
+      aria-label={title}
+      className="w-full max-w-[1600px] mx-auto py-8 sm:py-10 px-4 sm:px-6 md:px-12 lg:px-16 bg-background text-foreground overflow-hidden"
+    >
       {/* Editorial Header */}
       <div className="flex items-end justify-between gap-4 border-b border-border/70 pb-4 mb-6">
         <div className="space-y-1">
@@ -97,14 +106,16 @@ const TopTen = ({
           <button
             type="button"
             aria-label="Previous top 10 slide"
-            className="topten-prev w-9 h-9 rounded-full bg-card border border-border text-foreground flex items-center justify-center hover:bg-secondary transition-colors disabled:opacity-35 disabled:pointer-events-none"
+            onClick={() => setHasInteracted(true)}
+            className="topten-prev w-9 h-9 rounded-full bg-card border border-border text-foreground flex items-center justify-center hover:bg-secondary transition-colors disabled:opacity-35 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronLeft size={16} strokeWidth={2.5} />
           </button>
           <button
             type="button"
             aria-label="Next top 10 slide"
-            className="topten-next w-9 h-9 rounded-full bg-card border border-border text-foreground flex items-center justify-center hover:bg-secondary transition-colors disabled:opacity-35 disabled:pointer-events-none"
+            onClick={() => setHasInteracted(true)}
+            className="topten-next w-9 h-9 rounded-full bg-card border border-border text-foreground flex items-center justify-center hover:bg-secondary transition-colors disabled:opacity-35 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronRight size={16} strokeWidth={2.5} />
           </button>
@@ -117,8 +128,16 @@ const TopTen = ({
           modules={[Navigation, A11y]}
           spaceBetween={20}
           slidesPerView={1.4}
-          loop={Boolean(infiniteLoop && trending.length > 5)}
+          loop={isLoop}
           navigation={{ prevEl: ".topten-prev", nextEl: ".topten-next" }}
+          onSwiper={(swiper) => {
+            swiperRef.current = swiper;
+            setActiveIndex(swiper.realIndex ?? 0);
+          }}
+          onRealIndexChange={(swiper) => {
+            setActiveIndex(swiper.realIndex ?? 0);
+          }}
+          onTouchStart={() => setHasInteracted(true)}
           breakpoints={{
             640: { slidesPerView: 2.3, spaceBetween: 20 },
             768: { slidesPerView: 3.2, spaceBetween: 22 },
@@ -130,6 +149,9 @@ const TopTen = ({
           {trending.map((item, index) => (
             <SwiperSlide key={`${item.media_type || "m"}-${item.id}`}>
               <motion.div
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${index + 1} of ${trending.length}`}
                 initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
@@ -175,6 +197,51 @@ const TopTen = ({
             </SwiperSlide>
           ))}
         </Swiper>
+
+        {/* Screen-reader live slide status */}
+        <p className="sr-only" role="status" aria-live="polite">
+          {hasInteracted
+            ? `Slide ${activeIndex + 1} of ${trending.length}`
+            : ""}
+        </p>
+
+        {/* Indicator Dashes */}
+        {trending.length > 1 && (
+          <nav
+            aria-label="Top 10 slide indicators"
+            className="mt-5 flex items-center justify-center gap-0.5"
+          >
+            {trending.map((item, idx) => {
+              const isActive = idx === activeIndex;
+              return (
+                <button
+                  key={`${item.media_type || "m"}-${item.id}-indicator`}
+                  type="button"
+                  aria-label={`Go to slide ${idx + 1} of ${trending.length}`}
+                  aria-current={isActive ? "true" : undefined}
+                  onClick={() => {
+                    setHasInteracted(true);
+                    if (!swiperRef.current) return;
+                    if (isLoop) {
+                      swiperRef.current.slideToLoop(idx);
+                    } else {
+                      swiperRef.current.slideTo(idx);
+                    }
+                  }}
+                  className="relative flex items-center justify-center h-7 w-7 sm:h-6 sm:w-6 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      isActive
+                        ? "w-6 bg-primary"
+                        : "w-1.5 bg-muted-foreground/35 hover:bg-muted-foreground/60"
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </nav>
+        )}
       </div>
     </section>
   );
