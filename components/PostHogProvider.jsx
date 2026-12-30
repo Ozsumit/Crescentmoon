@@ -48,12 +48,21 @@ export default function PostHogProvider({ children }) {
   useEffect(() => {
     if (!POSTHOG_KEY) return;
 
-    posthog.init(POSTHOG_KEY, {
-      api_host: POSTHOG_HOST,
-      person_profiles: "identified_only",
-      capture_pageview: false,
-      capture_pageleave: true,
-    });
+    const init = () => {
+      posthog.init(POSTHOG_KEY, {
+        api_host: POSTHOG_HOST,
+        person_profiles: "identified_only",
+        capture_pageview: false,
+        capture_pageleave: true,
+      });
+    };
+
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(init, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(init, 1000);
+    return () => clearTimeout(timer);
   }, []);
 
   if (!POSTHOG_KEY) {

@@ -1,3 +1,5 @@
+export const revalidate = 1800;
+
 import MoviesClient from "./MoviesClient";
 import { getPopularMovies } from "@/lib/tmdb";
 

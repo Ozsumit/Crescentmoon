@@ -1,3 +1,5 @@
+export const revalidate = 1800;
+
 import TvClient from "./TvClient";
 import { getTrendingMedia } from "@/lib/tmdb";
 

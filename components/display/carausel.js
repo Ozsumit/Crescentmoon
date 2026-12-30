@@ -229,7 +229,7 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
     });
   };
 
-  if (!isMounted || isLoading) return <SpotlightSkeleton />;
+  if (isLoading && !hasInitial) return <SpotlightSkeleton />;
   if (!spotlights.length || !spotlights[currentSlide])
     return (
       <div className="bg-background text-foreground p-10 flex h-[100svh] items-center justify-center">
@@ -246,13 +246,13 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
   ).split("-")[0];
   const description = currentItem.overview || "No description available.";
 
-  // Mobile uses TMDB poster art; Desktop uses backdrop art
+  // Mobile uses TMDB poster art; Desktop uses w1280 backdrop art (faster LCP than original)
   const posterImage = currentItem.poster_path
     ? `https://image.tmdb.org/t/p/w780${currentItem.poster_path}`
-    : `https://image.tmdb.org/t/p/original${currentItem.backdrop_path}`;
+    : `https://image.tmdb.org/t/p/w1280${currentItem.backdrop_path}`;
 
   const backdropImage = currentItem.backdrop_path
-    ? `https://image.tmdb.org/t/p/original${currentItem.backdrop_path}`
+    ? `https://image.tmdb.org/t/p/w1280${currentItem.backdrop_path}`
     : posterImage;
 
   const trailerKey = trailers[currentItem.id];
@@ -298,6 +298,8 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
               src={posterImage}
               alt={title}
               fill
+              sizes="100vw"
+              fetchPriority="high"
               className="object-cover object-center"
               priority
             />
@@ -313,6 +315,8 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
                 src={backdropImage}
                 alt={title}
                 fill
+                sizes="100vw"
+                fetchPriority="high"
                 className={`object-cover transition-opacity duration-1000 ${
                   showTrailer ? "opacity-0" : "opacity-100"
                 }`}
@@ -327,7 +331,7 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
             <div className="absolute inset-x-0 top-0 h-32 z-10 pointer-events-none bg-gradient-to-b from-black/60 to-transparent" />
 
             {/* Cinematic Desktop Video Trailer */}
-            {!isMobile && trailerKey && (
+            {isMounted && !isMobile && trailerKey && (
               <div
                 className={`absolute inset-0 z-0 transition-opacity duration-1000 ${
                   showTrailer ? "opacity-100" : "opacity-0"
@@ -343,7 +347,7 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
                   )}`}
                   allow="autoplay; encrypted-media; picture-in-picture"
                   title={`${title} Trailer`}
-                  loading="eager"
+                  loading="lazy"
                 />
               </div>
             )}

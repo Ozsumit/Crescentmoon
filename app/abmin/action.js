@@ -262,9 +262,6 @@ export async function getAdminOverview() {
 
   try {
     if (process.env.DATABASE_URL) {
-      await sql`SELECT 1`;
-      dbConnected = true;
-
       const [srcAgg, fbAgg] = await Promise.all([
         sql`
           SELECT
@@ -273,12 +270,11 @@ export async function getAdminOverview() {
             COUNT(*) FILTER (WHERE type = 'movie')::int AS movies,
             COUNT(*) FILTER (WHERE type = 'tv')::int AS tv
           FROM "VideoSource"
-        `.catch(() => [{ total: 0, active: 0, movies: 0, tv: 0 }]),
-        sql`SELECT COUNT(*)::int AS count FROM "Feedback"`.catch(() => [
-          { count: 0 },
-        ]),
+        `,
+        sql`SELECT COUNT(*)::int AS count FROM "Feedback"`,
       ]);
 
+      dbConnected = true;
       if (srcAgg?.[0]) sourceStats = srcAgg[0];
       if (fbAgg?.[0]) feedbackCount = fbAgg[0].count;
     }

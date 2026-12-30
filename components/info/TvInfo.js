@@ -42,6 +42,8 @@ const CastMember = ({ cast }) => (
             : "https://via.placeholder.com/200x300?text=No+Image"
         }
         alt={cast.name}
+        loading="lazy"
+        decoding="async"
         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
       />
     </div>
@@ -140,6 +142,8 @@ const SeasonCard = ({ season, viewType, seriesId }) => {
                 : "/api/placeholder/500/750"
             }
             alt={season.name}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
           {/* Progress Overlay (Visual flair) */}
@@ -215,7 +219,7 @@ const TvInfo = ({
     : "https://via.placeholder.com/500x750.png?text=TV+Show+Poster";
 
   const backdropPath = TvDetail.backdrop_path
-    ? `https://image.tmdb.org/t/p/original${TvDetail.backdrop_path}`
+    ? `https://image.tmdb.org/t/p/w780${TvDetail.backdrop_path}`
     : posterPath;
 
   const showNotification = (message) => {

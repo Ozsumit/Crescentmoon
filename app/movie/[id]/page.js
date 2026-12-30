@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import MovieInfo from "@/components/info/MovieInfo";
 import { getMovieDetails } from "@/lib/tmdb";
 
+export const revalidate = 1800;
+
 const BASE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://cmoon.sumit.info.np";
 
@@ -130,6 +132,13 @@ const MovieDetail = async ({ params }) => {
   }
 
   const jsonLd = generateMovieSchema(data, id);
+  const {
+    credits,
+    videos,
+    recommendations,
+    reviews,
+    ...slimMovieDetail
+  } = data;
 
   return (
     <>
@@ -142,12 +151,12 @@ const MovieDetail = async ({ params }) => {
       />
 
       <MovieInfo
-        MovieDetail={data}
+        MovieDetail={slimMovieDetail}
         genreArr={genreArr}
         id={id}
-        cast={data.credits?.cast?.slice(0, 10) || []}
-        recommendations={data.recommendations?.results?.slice(0, 12) || []}
-        reviews={data.reviews?.results?.slice(0, 5) || []}
+        cast={credits?.cast?.slice(0, 10) || []}
+        recommendations={recommendations?.results?.slice(0, 12) || []}
+        reviews={reviews?.results?.slice(0, 5) || []}
       />
     </>
   );

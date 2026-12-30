@@ -578,6 +578,7 @@ const MovieInfo = ({
         <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background to-background z-10" />
         <img
           src={bgImage}
+          decoding="async"
           className="w-full h-full object-cover blur-[80px] opacity-20 scale-110"
           alt="Background shadow"
         />
