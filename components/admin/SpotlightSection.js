@@ -38,6 +38,7 @@ import {
   searchTmdbAdmin,
   getTmdbItemDetailsAdmin,
   refreshContentOverrideMetadata,
+  getLiveTrendingSpotlightAdmin,
 } from "@/app/abmin/action";
 
 function getBackdropUrl(ov) {
@@ -75,7 +76,9 @@ export default function SpotlightSection({
   const [searching, setSearching] = useState(false);
   const [manualToken, setManualToken] = useState("");
   const [syncingKey, setSyncingKey] = useState(null);
-  const [fetchingKey, setFetchingKey] = useState(null);
+  const [liveTrending, setLiveTrending] = useState([]);
+  const [loadingTrending, setLoadingTrending] = useState(false);
+  const hydratedKeysRef = React.useRef(new Set());
 
   const homepage = config?.homepage || {};
   const features = homepage.features || {};
@@ -95,60 +98,85 @@ export default function SpotlightSection({
     }
   }, [spotlightIds.length, selectedIndex]);
 
+  // Fetch currently live auto-trending spotlight items when Spotlight Studio opens
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingTrending(true);
+    getLiveTrendingSpotlightAdmin(maxSlides)
+      .then((res) => {
+        if (!cancelled && res?.success) {
+          setLiveTrending(res.results || []);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingTrending(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [maxSlides]);
+
   const activeEntry = spotlightIds[selectedIndex] || null;
   const activeType = activeEntry?.mediaType === "tv" ? "tv" : "movie";
   const activeKey = activeEntry ? `${activeType}:${activeEntry.id}` : null;
   const activeOv = activeKey ? overrides[activeKey] || {} : {};
 
-  // Auto-hydrate missing TMDB metadata for the currently selected slide
+  // Auto-hydrate missing TMDB metadata for ALL items in the spotlight queue
   useEffect(() => {
-    if (!activeEntry || !activeKey) return;
-    if (activeOv.backdropPath || activeOv.posterPath || fetchingKey === activeKey) {
-      return;
-    }
-
-    let cancelled = false;
-    setFetchingKey(activeKey);
-    getTmdbItemDetailsAdmin(activeType, activeEntry.id)
-      .then((res) => {
-        if (cancelled || !res?.success || !res.item) return;
-        const item = res.item;
-        setConfig((prev) => {
-          const prevOv = prev.homepage?.contentOverrides?.[activeKey] || {};
-          return {
-            ...prev,
-            homepage: {
-              ...prev.homepage,
-              contentOverrides: {
-                ...(prev.homepage?.contentOverrides || {}),
-                [activeKey]: {
-                  ...prevOv,
-                  id: String(activeEntry.id),
-                  mediaType: activeType,
-                  tmdbTitle:
-                    item.title || item.name || prevOv.tmdbTitle || `TMDB #${activeEntry.id}`,
-                  posterPath: item.poster_path || prevOv.posterPath || "",
-                  backdropPath: item.backdrop_path || prevOv.backdropPath || "",
-                  releaseDate:
-                    item.release_date || item.first_air_date || prevOv.releaseDate || "",
-                  voteAverage: Number(item.vote_average) || 0,
-                  status: prevOv.status || "published",
-                  featured: true,
-                  syncedAt: new Date().toISOString(),
-                },
-              },
-            },
-          };
-        });
+    const missing = spotlightIds
+      .map((entry) => {
+        const mt = entry.mediaType === "tv" ? "tv" : "movie";
+        const key = `${mt}:${entry.id}`;
+        const ov = overrides[key] || {};
+        return { entry, mt, key, needsFetch: !ov.posterPath && !ov.backdropPath };
       })
-      .finally(() => {
-        if (!cancelled) setFetchingKey(null);
+      .filter(({ key, needsFetch }) => needsFetch && !hydratedKeysRef.current.has(key));
+
+    if (missing.length === 0) return;
+
+    missing.forEach(({ key }) => hydratedKeysRef.current.add(key));
+    let cancelled = false;
+
+    Promise.all(
+      missing.slice(0, 12).map(async ({ entry, mt, key }) => {
+        const res = await getTmdbItemDetailsAdmin(mt, entry.id).catch(() => null);
+        return res?.success && res.item ? { entry, mt, key, item: res.item } : null;
+      }),
+    ).then((results) => {
+      if (cancelled) return;
+      const valid = results.filter(Boolean);
+      if (valid.length === 0) return;
+      setConfig((prev) => {
+        const nextOverrides = { ...(prev.homepage?.contentOverrides || {}) };
+        for (const { entry, mt, key, item } of valid) {
+          const prevOv = nextOverrides[key] || {};
+          nextOverrides[key] = {
+            ...prevOv,
+            id: String(entry.id),
+            mediaType: mt,
+            tmdbTitle:
+              item.title || item.name || prevOv.tmdbTitle || `TMDB #${entry.id}`,
+            posterPath: item.poster_path || prevOv.posterPath || "",
+            backdropPath: item.backdrop_path || prevOv.backdropPath || "",
+            releaseDate:
+              item.release_date || item.first_air_date || prevOv.releaseDate || "",
+            voteAverage: Number(item.vote_average) || 0,
+            status: prevOv.status || "published",
+            featured: true,
+            syncedAt: new Date().toISOString(),
+          };
+        }
+        return {
+          ...prev,
+          homepage: { ...prev.homepage, contentOverrides: nextOverrides },
+        };
       });
+    });
 
     return () => {
       cancelled = true;
     };
-  }, [activeEntry, activeKey, activeType, activeOv.backdropPath, activeOv.posterPath, fetchingKey, setConfig]);
+  }, [spotlightIds, overrides, setConfig]);
 
   const updateFeature = (key, val) => {
     setConfig((prev) => ({
@@ -342,15 +370,43 @@ export default function SpotlightSection({
     }
   };
 
+  const fallbackLiveItem = spotlightIds.length === 0 ? liveTrending[0] || null : null;
   const previewTitle =
-    activeOv.customTitle || activeOv.tmdbTitle || (activeEntry ? `${activeType.toUpperCase()} #${activeEntry.id}` : "Auto-Trending Spotlight");
+    activeOv.customTitle ||
+    activeOv.tmdbTitle ||
+    (activeEntry
+      ? `${activeType.toUpperCase()} #${activeEntry.id}`
+      : fallbackLiveItem?.title || "Auto-Trending Spotlight");
   const previewOverview =
     activeOv.customOverview ||
+    fallbackLiveItem?.overview ||
     "Add custom slides to preview and override their hero title, overview, backdrop, and rotation order.";
-  const previewYear = (activeOv.releaseDate || "").slice(0, 4);
-  const previewRating = Number(activeOv.voteAverage) > 0 ? Number(activeOv.voteAverage).toFixed(1) : null;
+  const previewYear = (
+    activeOv.releaseDate ||
+    fallbackLiveItem?.release_date ||
+    ""
+  ).slice(0, 4);
+  const rawRating = activeEntry
+    ? Number(activeOv.voteAverage)
+    : Number(fallbackLiveItem?.vote_average);
+  const previewRating = rawRating > 0 ? rawRating.toFixed(1) : null;
+  const previewMediaType = activeEntry
+    ? activeType
+    : fallbackLiveItem?.media_type === "tv"
+      ? "tv"
+      : "movie";
+  const previewOvOrLive = activeEntry
+    ? activeOv
+    : fallbackLiveItem
+      ? {
+          backdropPath: fallbackLiveItem.backdrop_path,
+          posterPath: fallbackLiveItem.poster_path,
+        }
+      : {};
   const previewBg =
-    previewDevice === "mobile" ? getPosterUrl(activeOv) : getBackdropUrl(activeOv);
+    previewDevice === "mobile"
+      ? getPosterUrl(previewOvOrLive)
+      : getBackdropUrl(previewOvOrLive);
 
   return (
     <div className="space-y-4">
@@ -503,8 +559,8 @@ export default function SpotlightSection({
               >
                 <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider">
                   <span className="inline-flex items-center gap-1 rounded bg-white/15 px-2 py-0.5 text-white backdrop-blur-sm border border-white/15">
-                    {activeType === "tv" ? <Tv size={10} /> : <Film size={10} />}
-                    {activeType === "tv" ? "Series" : "Movie"}
+                    {previewMediaType === "tv" ? <Tv size={10} /> : <Film size={10} />}
+                    {previewMediaType === "tv" ? "Series" : "Movie"}
                   </span>
                   {previewYear && (
                     <span className="rounded bg-black/50 px-2 py-0.5 text-zinc-200 border border-white/10">
@@ -846,11 +902,75 @@ export default function SpotlightSection({
               </div>
 
               {spotlightIds.length === 0 ? (
-                <div className="rounded-md border border-dashed border-zinc-800 py-8 px-4 text-center">
-                  <Sparkles size={16} className="mx-auto text-zinc-600 mb-2" />
-                  <p className="text-xs text-zinc-400">
-                    Empty queue — homepage shows auto-trending titles.
-                  </p>
+                <div className="space-y-2.5">
+                  <div className="rounded-md border border-dashed border-zinc-800 bg-zinc-900/40 px-3 py-2.5 text-[11px] text-zinc-400">
+                    No custom queue pinned yet — showing the{" "}
+                    <span className="text-zinc-200 font-medium">
+                      live auto-trending titles
+                    </span>{" "}
+                    currently appearing in the homepage Spotlight. Click{" "}
+                    <span className="text-indigo-300 font-medium">+ Pin</span> to
+                    customize or reorder.
+                  </div>
+
+                  {loadingTrending ? (
+                    <div className="flex items-center justify-center gap-2 py-6 text-xs text-zinc-500">
+                      <Loader2 size={13} className="animate-spin" /> Loading live spotlight...
+                    </div>
+                  ) : liveTrending.length === 0 ? (
+                    <div className="rounded-md border border-dashed border-zinc-800 py-6 text-center text-xs text-zinc-500">
+                      Could not load live trending titles.
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5 max-h-80 overflow-y-auto pr-1">
+                      {liveTrending.map((item, idx) => {
+                        const mt = item.media_type === "tv" ? "tv" : "movie";
+                        return (
+                          <div
+                            key={`${mt}:${item.id}`}
+                            className="flex items-center gap-2 rounded-md border border-zinc-800/80 bg-zinc-900/50 p-2"
+                          >
+                            <span className="font-mono text-[10px] text-zinc-500 w-5 tabular-nums">
+                              #{idx + 1}
+                            </span>
+                            {item.poster_path ? (
+                              <img
+                                src={`https://image.tmdb.org/t/p/w92${item.poster_path}`}
+                                alt={item.title}
+                                className="h-10 w-7 rounded object-cover bg-zinc-800 shrink-0"
+                              />
+                            ) : (
+                              <div className="h-10 w-7 rounded bg-zinc-800 flex items-center justify-center text-zinc-500 shrink-0">
+                                {mt === "tv" ? <Tv size={11} /> : <Film size={11} />}
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <p className="text-xs font-medium text-zinc-100 truncate">
+                                  {item.title}
+                                </p>
+                                <StatusBadge status="neutral">
+                                  {mt === "tv" ? "TV" : "Movie"}
+                                </StatusBadge>
+                              </div>
+                              <p className="text-[10px] text-zinc-500 font-mono">
+                                {mt}:{item.id}
+                                {item.release_date ? ` • ${item.release_date.slice(0, 4)}` : ""}
+                                {item.vote_average ? ` • ★ ${item.vote_average.toFixed(1)}` : ""}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => addSpotlightEntry(mt, item.id, item)}
+                              className="rounded border border-indigo-500/40 bg-indigo-500/10 px-2 py-1 text-[10px] font-medium text-indigo-300 hover:bg-indigo-500/20 shrink-0"
+                            >
+                              + Pin
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-1.5">

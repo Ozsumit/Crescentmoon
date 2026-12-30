@@ -421,6 +421,35 @@ export async function getTmdbItemDetailsAdmin(mediaType, id) {
   }
 }
 
+export async function getLiveTrendingSpotlightAdmin(limit = 10) {
+  await requireAdmin();
+  const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 20);
+  try {
+    const data = await tmdbFetch("/trending/all/day", { page: 1 }, 1800);
+    const results = (data?.results || [])
+      .filter((item) => item.media_type === "movie" || item.media_type === "tv")
+      .slice(0, safeLimit)
+      .map((item) => ({
+        id: String(item.id),
+        media_type: item.media_type === "tv" ? "tv" : "movie",
+        title: item.title || item.name || "Untitled",
+        name: item.name || item.title || "Untitled",
+        poster_path: item.poster_path || "",
+        backdrop_path: item.backdrop_path || "",
+        overview: item.overview || "",
+        release_date: item.release_date || item.first_air_date || "",
+        vote_average: Number(item.vote_average) || 0,
+      }));
+    return { success: true, results };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message || "Could not load live trending spotlight.",
+      results: [],
+    };
+  }
+}
+
 export async function refreshContentOverrideMetadata(mediaType, id) {
   try {
     await requireAdmin();
