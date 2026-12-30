@@ -228,6 +228,60 @@ export async function bulkToggleVideoSources(ids, active) {
   }
 }
 
+export async function reorderVideoSources(orderedItems) {
+  try {
+    await requireAdmin();
+    if (!Array.isArray(orderedItems) || orderedItems.length === 0) {
+      return { success: false, error: "No sources provided to reorder." };
+    }
+
+    const safeItems = orderedItems
+      .slice(0, 100)
+      .filter((item) => item && typeof item.id === "string" && item.id.trim() !== "")
+      .map((item) => ({
+        id: item.id.trim(),
+        priority: Number.isInteger(Number(item.priority))
+          ? Number(item.priority)
+          : 0,
+      }));
+
+    if (safeItems.length === 0) {
+      return { success: false, error: "No valid source entries found." };
+    }
+
+    await sql.transaction(
+      safeItems.map(
+        (item) => sql`
+          UPDATE "VideoSource"
+          SET priority = ${item.priority}, "updatedAt" = NOW()
+          WHERE id = ${item.id}
+        `,
+      ),
+    );
+
+    revalidatePath("/abmin");
+    revalidatePath("/", "layout");
+    revalidateTag("video-sources");
+
+    await recordAdminActivity({
+      action: "reorder",
+      entityType: "video_source",
+      summary: `Reordered priorities for ${safeItems.length} video source(s)`,
+      details: { count: safeItems.length },
+    });
+
+    await syncSnapshotToKv();
+    const sources = await libGetAllVideoSources();
+    return { success: true, sources };
+  } catch (error) {
+    console.error("Reorder video sources error:", error);
+    return {
+      success: false,
+      error: error.message || "Could not reorder video sources.",
+    };
+  }
+}
+
 export async function saveAdminConfig(nextConfig, summaryText = "") {
   try {
     await requireAdmin();

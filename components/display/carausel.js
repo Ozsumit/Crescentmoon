@@ -17,14 +17,18 @@ import {
   Info,
 } from "lucide-react";
 
-const SpotlightCarousel = ({ initialSpotlights = null }) => {
+const SpotlightCarousel = ({
+  initialSpotlights = null,
+  showTrailers = true,
+  autoPlay = true,
+}) => {
   const hasInitial =
     Array.isArray(initialSpotlights) && initialSpotlights.length > 0;
   const [spotlights, setSpotlights] = useState(() =>
     hasInitial ? initialSpotlights : [],
   );
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isPaused, setIsPaused] = useState(!autoPlay);
   const [isMuted, setIsMuted] = useState(true);
   const [trailers, setTrailers] = useState({});
   const [logos, setLogos] = useState({});
@@ -331,7 +335,7 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
             <div className="absolute inset-x-0 top-0 h-32 z-10 pointer-events-none bg-gradient-to-b from-black/60 to-transparent" />
 
             {/* Cinematic Desktop Video Trailer */}
-            {isMounted && !isMobile && trailerKey && (
+            {showTrailers && isMounted && !isMobile && trailerKey && (
               <div
                 className={`absolute inset-0 z-0 transition-opacity duration-1000 ${
                   showTrailer ? "opacity-100" : "opacity-0"
@@ -600,7 +604,7 @@ const SpotlightCarousel = ({ initialSpotlights = null }) => {
             </div>
 
             {/* Mute Button */}
-            {trailerKey && (
+            {showTrailers && trailerKey && (
               <motion.button
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}

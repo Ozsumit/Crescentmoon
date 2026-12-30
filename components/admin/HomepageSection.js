@@ -12,29 +12,152 @@ import {
   Save,
   Loader2,
   LayoutGrid,
+  Sparkles,
+  Search,
+  Film,
+  Tv,
+  RotateCcw,
 } from "lucide-react";
 import {
   SectionCard,
   StatusBadge,
-  FieldRow,
   adminInputCls,
   adminSelectCls,
   adminBtnPrimary,
   adminBtnSecondary,
 } from "./ui";
+import { searchTmdbAdmin } from "@/app/abmin/action";
+import { DEFAULT_SITE_CONFIG } from "@/lib/config-schema";
 
 export default function HomepageSection({
   config,
   setConfig,
   onSave,
   isPending,
+  onNotify = null,
 }) {
   const [dragIndex, setDragIndex] = useState(null);
+  const [spotDragIndex, setSpotDragIndex] = useState(null);
+  const [spotQuery, setSpotQuery] = useState("");
+  const [spotResults, setSpotResults] = useState([]);
+  const [spotSearching, setSpotSearching] = useState(false);
+  const [manualSpotToken, setManualSpotToken] = useState("");
 
   const homepage = config?.homepage || {};
   const features = homepage.features || {};
   const sections = homepage.sections || [];
   const collections = homepage.manualCollections || [];
+  const spotlightIds = homepage.spotlightIds || [];
+  const overrides = homepage.contentOverrides || {};
+
+  const moveSpotlight = (fromIndex, toIndex) => {
+    if (
+      toIndex < 0 ||
+      toIndex >= spotlightIds.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
+    const next = [...spotlightIds];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    setConfig((prev) => ({
+      ...prev,
+      homepage: { ...prev.homepage, spotlightIds: next },
+    }));
+  };
+
+  const removeSpotlight = (index) => {
+    setConfig((prev) => ({
+      ...prev,
+      homepage: {
+        ...prev.homepage,
+        spotlightIds: (prev.homepage.spotlightIds || []).filter(
+          (_, i) => i !== index,
+        ),
+      },
+    }));
+  };
+
+  const addSpotlightEntry = (mediaType, id, meta = null) => {
+    const cleanType = mediaType === "tv" ? "tv" : "movie";
+    const cleanId = String(id || "").replace(/[^0-9]/g, "");
+    if (!cleanId) return;
+    const key = `${cleanType}:${cleanId}`;
+
+    setConfig((prev) => {
+      const existingList = prev.homepage.spotlightIds || [];
+      if (
+        existingList.some(
+          (s) => `${s.mediaType === "tv" ? "tv" : "movie"}:${s.id}` === key,
+        )
+      ) {
+        return prev;
+      }
+      const nextOverrides = { ...(prev.homepage.contentOverrides || {}) };
+      if (meta && !nextOverrides[key]) {
+        nextOverrides[key] = {
+          id: cleanId,
+          mediaType: cleanType,
+          tmdbTitle: meta.title || meta.name || `TMDB #${cleanId}`,
+          posterPath: meta.poster_path || "",
+          backdropPath: meta.backdrop_path || "",
+          releaseDate: meta.release_date || meta.first_air_date || "",
+          voteAverage: Number(meta.vote_average) || 0,
+          status: "published",
+          featured: true,
+          syncedAt: new Date().toISOString(),
+        };
+      }
+      return {
+        ...prev,
+        homepage: {
+          ...prev.homepage,
+          spotlightIds: [...existingList, { mediaType: cleanType, id: cleanId }],
+          contentOverrides: nextOverrides,
+        },
+      };
+    });
+  };
+
+  const handleSpotlightSearch = async (e) => {
+    e?.preventDefault();
+    const q = spotQuery.trim();
+    if (!q) return;
+    setSpotSearching(true);
+    const res = await searchTmdbAdmin(q, "multi", 1);
+    setSpotSearching(false);
+    if (res.success) {
+      setSpotResults((res.results || []).slice(0, 6));
+    } else if (onNotify) {
+      onNotify(res.error || "TMDB search failed.", "error");
+    }
+  };
+
+  const handleManualSpotlightAdd = () => {
+    const raw = manualSpotToken.trim();
+    if (!raw) return;
+    let mt = "movie";
+    let id = raw;
+    if (raw.includes(":")) {
+      const [prefix, rest] = raw.split(":");
+      mt = prefix.trim().toLowerCase() === "tv" ? "tv" : "movie";
+      id = rest.trim();
+    }
+    const cleanId = id.replace(/[^0-9]/g, "");
+    if (!cleanId) {
+      if (onNotify) onNotify("Enter a valid TMDB ID (e.g. movie:550 or tv:1399).", "error");
+      return;
+    }
+    addSpotlightEntry(mt, cleanId);
+    setManualSpotToken("");
+  };
+
+  const countCollectionIds = (str) =>
+    String(str || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter((t) => /^(movie:|tv:)?\d+$/i.test(t)).length;
 
   const updateFeature = (key, val) => {
     setConfig((prev) => ({
@@ -248,6 +371,8 @@ export default function HomepageSection({
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {[
+              ["showHeroTrailers", "Hero Spotlight YouTube Trailers"],
+              ["heroAutoplay", "Hero Spotlight Auto-Advance"],
               ["showQuickFilters", "Quick Media Filters (All/Movies/TV)"],
               ["showRecommended", "Because You Watched Row"],
               ["showTopRatedRow", "Top Rated Movies Row"],
@@ -274,11 +399,255 @@ export default function HomepageSection({
         </SectionCard>
       </div>
 
+      {/* Spotlight Carousel Manager */}
+      <SectionCard
+        title="Spotlight Carousel Manager"
+        description="Curate and reorder hero carousel slides (#1 is the first image visitors see / LCP hero). Leave empty to use daily trending automatically."
+        actions={
+          <div className="flex items-center gap-2">
+            {spotlightIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setConfig((prev) => ({
+                    ...prev,
+                    homepage: { ...prev.homepage, spotlightIds: [] },
+                  }))
+                }
+                className={adminBtnSecondary}
+              >
+                Clear All
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onSave(config, "Updated spotlight carousel")}
+              disabled={isPending}
+              className={adminBtnPrimary}
+            >
+              {isPending ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <Save size={13} />
+              )}
+              Save Spotlight
+            </button>
+          </div>
+        }
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
+          <form onSubmit={handleSpotlightSearch} className="flex gap-2">
+            <div className="relative flex-1">
+              <Search
+                size={13}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
+              />
+              <input
+                type="text"
+                value={spotQuery}
+                onChange={(e) => setSpotQuery(e.target.value)}
+                placeholder="Search TMDB to add slide..."
+                className={`${adminInputCls} pl-8`}
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={spotSearching || !spotQuery.trim()}
+              className={adminBtnSecondary}
+            >
+              {spotSearching ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                "Search"
+              )}
+            </button>
+          </form>
+
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={manualSpotToken}
+              onChange={(e) => setManualSpotToken(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleManualSpotlightAdd();
+                }
+              }}
+              placeholder="Paste ID (e.g. movie:550 or tv:1399)"
+              className={`${adminInputCls} font-mono`}
+            />
+            <button
+              type="button"
+              onClick={handleManualSpotlightAdd}
+              className={adminBtnSecondary}
+            >
+              <Plus size={13} /> Add
+            </button>
+          </div>
+        </div>
+
+        {spotResults.length > 0 && (
+          <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 rounded-md border border-zinc-800 bg-zinc-950/70 p-2.5">
+            {spotResults.map((item) => {
+              const mt = item.media_type === "tv" ? "tv" : "movie";
+              const key = `${mt}:${item.id}`;
+              const alreadyIn = spotlightIds.some(
+                (s) => `${s.mediaType === "tv" ? "tv" : "movie"}:${s.id}` === key,
+              );
+              const title = item.title || item.name || "Untitled";
+              return (
+                <div
+                  key={key}
+                  className="flex items-center gap-2.5 rounded border border-zinc-800/80 bg-zinc-900/70 p-2"
+                >
+                  {item.poster_path ? (
+                    <img
+                      src={`https://image.tmdb.org/t/p/w92${item.poster_path}`}
+                      alt={title}
+                      className="h-11 w-8 rounded object-cover shrink-0 bg-zinc-800"
+                    />
+                  ) : (
+                    <div className="h-11 w-8 rounded bg-zinc-800 flex items-center justify-center text-zinc-500 shrink-0">
+                      {mt === "tv" ? <Tv size={12} /> : <Film size={12} />}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-zinc-100 truncate">
+                      {title}
+                    </p>
+                    <p className="text-[10px] text-zinc-500 uppercase">
+                      {mt} #{item.id}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={alreadyIn}
+                    onClick={() => addSpotlightEntry(mt, item.id, item)}
+                    className="rounded border border-indigo-500/40 bg-indigo-500/10 px-2 py-1 text-[10px] font-medium text-indigo-300 hover:bg-indigo-500/20 disabled:opacity-40"
+                  >
+                    {alreadyIn ? "Added" : "+ Add"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {spotlightIds.length === 0 ? (
+          <div className="rounded-md border border-dashed border-zinc-800 bg-zinc-950/40 p-6 text-center">
+            <Sparkles size={16} className="mx-auto text-zinc-500 mb-2" />
+            <p className="text-xs text-zinc-400">
+              No custom spotlight slides set — homepage automatically uses daily trending titles.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {spotlightIds.map((entry, idx) => {
+              const mt = entry.mediaType === "tv" ? "tv" : "movie";
+              const key = `${mt}:${entry.id}`;
+              const ov = overrides[key];
+              const title = ov?.customTitle || ov?.tmdbTitle || `${mt.toUpperCase()} #${entry.id}`;
+              return (
+                <div
+                  key={`${key}-${idx}`}
+                  draggable
+                  onDragStart={() => setSpotDragIndex(idx)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (spotDragIndex !== null) moveSpotlight(spotDragIndex, idx);
+                    setSpotDragIndex(null);
+                  }}
+                  className="flex items-center gap-2.5 rounded-md border border-zinc-800 bg-zinc-950/60 p-2.5"
+                >
+                  <span
+                    className="cursor-grab text-zinc-600 hover:text-zinc-300 p-0.5 shrink-0"
+                    title="Drag to reorder"
+                  >
+                    <GripVertical size={14} />
+                  </span>
+                  <span className="font-mono text-[11px] font-semibold text-zinc-500 w-6 tabular-nums">
+                    #{idx + 1}
+                  </span>
+                  {ov?.posterPath ? (
+                    <img
+                      src={`https://image.tmdb.org/t/p/w92${ov.posterPath}`}
+                      alt={title}
+                      className="h-10 w-7 rounded object-cover bg-zinc-800 shrink-0"
+                    />
+                  ) : (
+                    <div className="h-10 w-7 rounded bg-zinc-800 flex items-center justify-center text-zinc-500 shrink-0">
+                      {mt === "tv" ? <Tv size={12} /> : <Film size={12} />}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-medium text-zinc-100 truncate">
+                        {title}
+                      </span>
+                      {idx === 0 && (
+                        <StatusBadge status="info">Hero Slide #1</StatusBadge>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-zinc-500 font-mono">
+                      {mt}:{entry.id}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => moveSpotlight(idx, idx - 1)}
+                      disabled={idx === 0}
+                      className="p-1.5 rounded border border-zinc-800 text-zinc-400 hover:text-zinc-100 disabled:opacity-30"
+                      aria-label="Move spotlight up"
+                    >
+                      <ArrowUp size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveSpotlight(idx, idx + 1)}
+                      disabled={idx === spotlightIds.length - 1}
+                      className="p-1.5 rounded border border-zinc-800 text-zinc-400 hover:text-zinc-100 disabled:opacity-30"
+                      aria-label="Move spotlight down"
+                    >
+                      <ArrowDown size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeSpotlight(idx)}
+                      className="p-1.5 rounded text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10"
+                      aria-label="Remove spotlight slide"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </SectionCard>
+
       <SectionCard
         title="Homepage Section Order & Configuration"
         description="Drag rows or use arrows to reorder sections on the public homepage. Changes take effect immediately after saving."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setConfig((prev) => ({
+                  ...prev,
+                  homepage: {
+                    ...prev.homepage,
+                    sections: DEFAULT_SITE_CONFIG.homepage.sections,
+                  },
+                }))
+              }
+              className={adminBtnSecondary}
+            >
+              <RotateCcw size={13} /> Reset Sections
+            </button>
             <button
               type="button"
               onClick={addCollectionSection}
@@ -503,7 +872,7 @@ export default function HomepageSection({
                     }}
                   />
                 </div>
-                <div className="md:col-span-7">
+                <div className="md:col-span-6">
                   <input
                     className={adminInputCls}
                     placeholder="Comma-separated TMDB IDs (e.g. movie:550, tv:1399, 27205)"
@@ -517,6 +886,9 @@ export default function HomepageSection({
                       }));
                     }}
                   />
+                </div>
+                <div className="md:col-span-1 text-[11px] font-mono text-zinc-500 tabular-nums text-right">
+                  {countCollectionIds(col.tmdbIds)} IDs
                 </div>
                 <div className="md:col-span-1 flex justify-end">
                   <button

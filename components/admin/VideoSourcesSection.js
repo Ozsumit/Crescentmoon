@@ -16,6 +16,13 @@ import {
   Loader2,
   ExternalLink,
   AlertCircle,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
+  Copy,
+  Star,
+  Save,
+  RotateCcw,
 } from "lucide-react";
 import {
   SectionCard,
@@ -32,6 +39,7 @@ import {
   saveVideoSource,
   deleteVideoSource,
   bulkToggleVideoSources,
+  reorderVideoSources,
 } from "@/app/abmin/action";
 
 const FEATURE_PRESETS = [
@@ -89,6 +97,8 @@ function simulateSourceUrl(form) {
 export default function VideoSourcesSection({
   sources,
   setSources,
+  config = null,
+  onSetDefaultServer = null,
   onNotify,
 }) {
   const [search, setSearch] = useState("");
@@ -98,11 +108,53 @@ export default function VideoSourcesSection({
   const [modalOpen, setModalOpen] = useState(false);
   const [formData, setFormData] = useState(EMPTY_SOURCE);
   const [saving, setSaving] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
+  const [draggedId, setDraggedId] = useState(null);
+  const [pendingOrder, setPendingOrder] = useState(null); // Map-like object: { [id]: priority }
+
+  const effectivePriority = (source) =>
+    pendingOrder && pendingOrder[source.id] !== undefined
+      ? pendingOrder[source.id]
+      : Number(source.priority) || 0;
+
+  const hasOrderChanges = Boolean(
+    pendingOrder && Object.keys(pendingOrder).length > 0,
+  );
+
+  const defaultMovieServer = config?.player?.defaultMovieServer || "";
+  const defaultTvServer = config?.player?.defaultTvServer || "";
+
+  const isDefaultServer = (source) => {
+    const target =
+      source.type === "tv" ? defaultTvServer : defaultMovieServer;
+    return (
+      Boolean(target) &&
+      source.name.trim().toLowerCase() === target.trim().toLowerCase()
+    );
+  };
+
+  const sortedSources = useMemo(() => {
+    return [...(sources || [])].sort((a, b) => {
+      const pa =
+        pendingOrder && pendingOrder[a.id] !== undefined
+          ? pendingOrder[a.id]
+          : Number(a.priority) || 0;
+      const pb =
+        pendingOrder && pendingOrder[b.id] !== undefined
+          ? pendingOrder[b.id]
+          : Number(b.priority) || 0;
+      if (pb !== pa) return pb - pa;
+      return String(a.name || "").localeCompare(String(b.name || ""));
+    });
+  }, [sources, pendingOrder]);
+
+  const canReorder =
+    typeFilter !== "all" && statusFilter === "all" && search.trim() === "";
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return (sources || []).filter((s) => {
+    return sortedSources.filter((s) => {
       if (typeFilter !== "all" && s.type !== typeFilter) return false;
       if (statusFilter === "active" && !s.active) return false;
       if (statusFilter === "inactive" && s.active) return false;
@@ -114,10 +166,62 @@ export default function VideoSourcesSection({
           s.features.some((f) => f.toLowerCase().includes(q)))
       );
     });
-  }, [sources, search, typeFilter, statusFilter]);
+  }, [sortedSources, search, typeFilter, statusFilter]);
+
+  const applyReorderedList = (list) => {
+    const total = list.length;
+    const nextPatch = { ...(pendingOrder || {}) };
+    list.forEach((item, index) => {
+      // Top row gets highest priority: e.g. 100, 90, 80...
+      nextPatch[item.id] = (total - index) * 10;
+    });
+    setPendingOrder(nextPatch);
+  };
+
+  const moveSource = (fromIdx, toIdx) => {
+    if (toIdx < 0 || toIdx >= filtered.length || fromIdx === toIdx) return;
+    const nextList = [...filtered];
+    const [moved] = nextList.splice(fromIdx, 1);
+    nextList.splice(toIdx, 0, moved);
+    applyReorderedList(nextList);
+  };
+
+  const nudgePriority = (source, delta) => {
+    const current = effectivePriority(source);
+    setPendingOrder((prev) => ({
+      ...(prev || {}),
+      [source.id]: current + delta,
+    }));
+  };
+
+  const handleSaveOrder = async () => {
+    if (!hasOrderChanges) return;
+    const items = Object.entries(pendingOrder).map(([id, priority]) => ({
+      id,
+      priority: Number(priority) || 0,
+    }));
+    const prevOrder = pendingOrder;
+    setSavingOrder(true);
+    const res = await reorderVideoSources(items);
+    setSavingOrder(false);
+    if (res.success) {
+      if (res.sources) setSources(res.sources);
+      setPendingOrder(null);
+      onNotify(`Saved priority order for ${items.length} source(s).`);
+    } else {
+      setPendingOrder(prevOrder);
+      onNotify(res.error || "Failed to save priority order.", "error");
+    }
+  };
 
   const openCreate = () => {
-    setFormData(EMPTY_SOURCE);
+    const nextPriority =
+      filtered.length > 0 ? effectivePriority(filtered[0]) + 10 : 10;
+    setFormData({
+      ...EMPTY_SOURCE,
+      type: typeFilter === "tv" ? "tv" : "movie",
+      priority: nextPriority,
+    });
     setModalOpen(true);
   };
 
@@ -125,6 +229,19 @@ export default function VideoSourcesSection({
     setFormData({
       ...EMPTY_SOURCE,
       ...source,
+      priority: effectivePriority(source),
+      features: Array.isArray(source.features) ? source.features : [],
+    });
+    setModalOpen(true);
+  };
+
+  const openDuplicate = (source) => {
+    setFormData({
+      ...EMPTY_SOURCE,
+      ...source,
+      id: null,
+      name: `${source.name} Copy`,
+      priority: Math.max(0, effectivePriority(source) - 1),
       features: Array.isArray(source.features) ? source.features : [],
     });
     setModalOpen(true);
@@ -215,7 +332,32 @@ export default function VideoSourcesSection({
         title="Video & Streaming Providers"
         description="Manage embed endpoints, URL parameter styles, priorities, and active states for Movie and TV players."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {hasOrderChanges && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setPendingOrder(null)}
+                  disabled={savingOrder}
+                  className={adminBtnSecondary}
+                >
+                  <RotateCcw size={13} /> Reset Order
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveOrder}
+                  disabled={savingOrder}
+                  className={adminBtnPrimary}
+                >
+                  {savingOrder ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    <Save size={13} />
+                  )}
+                  Save Priority Order
+                </button>
+              </>
+            )}
             {selectedIds.length > 0 && (
               <>
                 <button
@@ -246,8 +388,28 @@ export default function VideoSourcesSection({
           </div>
         }
       >
-        {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row gap-2 mb-4">
+        {/* Quick Reorder Type Tabs + Toolbar */}
+        <div className="flex flex-col sm:flex-row gap-2 mb-3">
+          <div className="inline-flex rounded-md border border-zinc-800 bg-zinc-950 p-0.5 shrink-0">
+            {[
+              { id: "all", label: "All" },
+              { id: "movie", label: "Movies (Reorder)" },
+              { id: "tv", label: "TV (Reorder)" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setTypeFilter(tab.id)}
+                className={`px-2.5 py-1.5 rounded text-[11px] font-medium transition-colors ${
+                  typeFilter === tab.id
+                    ? "bg-zinc-800 text-zinc-100"
+                    : "text-zinc-500 hover:text-zinc-300"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
           <div className="relative flex-1">
             <Search
               size={14}
@@ -262,15 +424,6 @@ export default function VideoSourcesSection({
             />
           </div>
           <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className={`${adminSelectCls} sm:w-32`}
-          >
-            <option value="all">All Types</option>
-            <option value="movie">Movies</option>
-            <option value="tv">TV Series</option>
-          </select>
-          <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className={`${adminSelectCls} sm:w-32`}
@@ -280,6 +433,17 @@ export default function VideoSourcesSection({
             <option value="inactive">Disabled</option>
           </select>
         </div>
+
+        <p className="text-[11px] text-zinc-500 mb-3">
+          {canReorder
+            ? "Drag rows or use arrows to reorder playback priority (top = #1 in player), then click Save Priority Order."
+            : "Tip: Select the Movies or TV tab above to drag-and-drop reorder servers, or nudge priorities inline."}
+          {hasOrderChanges && (
+            <span className="ml-2 text-amber-300 font-medium">
+              • Unsaved priority changes
+            </span>
+          )}
+        </p>
 
         {filtered.length === 0 ? (
           <EmptyState
@@ -319,18 +483,40 @@ export default function VideoSourcesSection({
                   <th className="py-2.5 pr-4">Provider</th>
                   <th className="py-2.5 pr-4">Type</th>
                   <th className="py-2.5 pr-4">Param Style</th>
-                  <th className="py-2.5 pr-4">Priority</th>
+                  <th className="py-2.5 pr-4">Priority / Order</th>
                   <th className="py-2.5 pr-4">Status</th>
                   <th className="py-2.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/70 text-xs">
-                {filtered.map((source) => (
+                {filtered.map((source, idx) => {
+                  const priorityVal = effectivePriority(source);
+                  const isDirtyRow =
+                    pendingOrder && pendingOrder[source.id] !== undefined;
+                  const isDefault = isDefaultServer(source);
+
+                  return (
                   <tr
                     key={source.id}
+                    draggable={canReorder}
+                    onDragStart={() => {
+                      if (canReorder) setDraggedId(source.id);
+                    }}
+                    onDragOver={(e) => {
+                      if (canReorder) e.preventDefault();
+                    }}
+                    onDrop={() => {
+                      if (!canReorder || !draggedId || draggedId === source.id) {
+                        setDraggedId(null);
+                        return;
+                      }
+                      const fromIdx = filtered.findIndex((s) => s.id === draggedId);
+                      moveSource(fromIdx, idx);
+                      setDraggedId(null);
+                    }}
                     className={`hover:bg-zinc-900/60 transition-colors ${
                       !source.active ? "opacity-60" : ""
-                    }`}
+                    } ${draggedId === source.id ? "bg-indigo-500/10" : ""}`}
                   >
                     <td className="py-2.5 pr-3">
                       <input
@@ -346,21 +532,41 @@ export default function VideoSourcesSection({
                       />
                     </td>
                     <td className="py-2.5 pr-4">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-zinc-100">
-                            {source.name}
+                      <div className="flex items-start gap-2 min-w-0">
+                        {canReorder && (
+                          <span
+                            className="cursor-grab text-zinc-600 hover:text-zinc-300 mt-0.5 shrink-0"
+                            title="Drag to reorder"
+                          >
+                            <GripVertical size={14} />
                           </span>
-                          {Array.isArray(source.features) &&
-                            source.features.slice(0, 2).map((f) => (
-                              <StatusBadge key={f} status="neutral">
-                                {f}
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono text-[10px] text-zinc-500 tabular-nums">
+                              #{idx + 1}
+                            </span>
+                            <span className="font-medium text-zinc-100">
+                              {source.name}
+                            </span>
+                            {isDefault && (
+                              <StatusBadge status="info">
+                                <span className="inline-flex items-center gap-1">
+                                  <Star size={9} className="fill-current" /> Default
+                                </span>
                               </StatusBadge>
-                            ))}
+                            )}
+                            {Array.isArray(source.features) &&
+                              source.features.slice(0, 2).map((f) => (
+                                <StatusBadge key={f} status="neutral">
+                                  {f}
+                                </StatusBadge>
+                              ))}
+                          </div>
+                          <p className="text-[11px] text-zinc-500 font-mono truncate max-w-[260px] mt-0.5">
+                            {source.url}
+                          </p>
                         </div>
-                        <p className="text-[11px] text-zinc-500 font-mono truncate max-w-[280px] mt-0.5">
-                          {source.url}
-                        </p>
                       </div>
                     </td>
                     <td className="py-2.5 pr-4">
@@ -379,8 +585,56 @@ export default function VideoSourcesSection({
                     <td className="py-2.5 pr-4 font-mono text-[11px] text-zinc-400">
                       {source.paramStyle}
                     </td>
-                    <td className="py-2.5 pr-4 tabular-nums text-zinc-300">
-                      {source.priority}
+                    <td className="py-2.5 pr-4">
+                      <div className="inline-flex items-center gap-1">
+                        {canReorder && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => moveSource(idx, idx - 1)}
+                              disabled={idx === 0}
+                              title="Move up"
+                              className="p-1 rounded border border-zinc-800 text-zinc-400 hover:text-zinc-100 disabled:opacity-30"
+                            >
+                              <ArrowUp size={11} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveSource(idx, idx + 1)}
+                              disabled={idx === filtered.length - 1}
+                              title="Move down"
+                              className="p-1 rounded border border-zinc-800 text-zinc-400 hover:text-zinc-100 disabled:opacity-30"
+                            >
+                              <ArrowDown size={11} />
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => nudgePriority(source, -5)}
+                          title="Decrease priority by 5"
+                          className="px-1.5 py-0.5 rounded border border-zinc-800 text-[10px] text-zinc-400 hover:text-zinc-100"
+                        >
+                          −5
+                        </button>
+                        <span
+                          className={`min-w-[2.2rem] text-center font-mono tabular-nums ${
+                            isDirtyRow
+                              ? "text-amber-300 font-semibold"
+                              : "text-zinc-200"
+                          }`}
+                        >
+                          {priorityVal}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => nudgePriority(source, 5)}
+                          title="Increase priority by 5"
+                          className="px-1.5 py-0.5 rounded border border-zinc-800 text-[10px] text-zinc-400 hover:text-zinc-100"
+                        >
+                          +5
+                        </button>
+                      </div>
                     </td>
                     <td className="py-2.5 pr-4">
                       <StatusBadge
@@ -391,6 +645,27 @@ export default function VideoSourcesSection({
                     </td>
                     <td className="py-2.5 text-right">
                       <div className="inline-flex items-center gap-1">
+                        {onSetDefaultServer && (
+                          <button
+                            type="button"
+                            onClick={() => onSetDefaultServer(source)}
+                            title={
+                              isDefault
+                                ? "Current default server"
+                                : `Set as default ${source.type} server`
+                            }
+                            className={`p-1.5 rounded transition-colors ${
+                              isDefault
+                                ? "text-amber-400 bg-amber-500/10"
+                                : "text-zinc-400 hover:text-amber-300 hover:bg-zinc-800"
+                            }`}
+                          >
+                            <Star
+                              size={13}
+                              className={isDefault ? "fill-current" : ""}
+                            />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleToggleActive(source)}
@@ -402,6 +677,14 @@ export default function VideoSourcesSection({
                           ) : (
                             <EyeOff size={13} />
                           )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openDuplicate(source)}
+                          title="Duplicate source"
+                          className="p-1.5 rounded text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
+                        >
+                          <Copy size={13} />
                         </button>
                         <button
                           type="button"
@@ -422,7 +705,8 @@ export default function VideoSourcesSection({
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

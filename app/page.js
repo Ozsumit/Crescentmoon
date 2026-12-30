@@ -154,6 +154,8 @@ export default async function Home() {
                 ? initialSpotlights.slice(0, section.itemLimit || 10)
                 : null
             }
+            showTrailers={features.showHeroTrailers !== false}
+            autoPlay={features.heroAutoplay !== false}
           />
         );
 
