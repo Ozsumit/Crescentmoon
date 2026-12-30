@@ -35,6 +35,7 @@ export default function HomepageSection({
   onSave,
   isPending,
   onNotify = null,
+  onOpenSpotlight = null,
 }) {
   const [dragIndex, setDragIndex] = useState(null);
   const [spotDragIndex, setSpotDragIndex] = useState(null);
@@ -406,7 +407,16 @@ export default function HomepageSection({
         title="Spotlight Carousel Manager"
         description="Curate and reorder hero carousel slides (#1 is the first image visitors see / LCP hero). Leave empty to use daily trending automatically."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenSpotlight && (
+              <button
+                type="button"
+                onClick={onOpenSpotlight}
+                className={adminBtnSecondary}
+              >
+                <Sparkles size={13} /> Open Spotlight Studio
+              </button>
+            )}
             {spotlightIds.length > 0 && (
               <button
                 type="button"
