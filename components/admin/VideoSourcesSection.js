@@ -102,7 +102,7 @@ export default function VideoSourcesSection({
   onNotify,
 }) {
   const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("movie");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedIds, setSelectedIds] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
@@ -111,6 +111,7 @@ export default function VideoSourcesSection({
   const [savingOrder, setSavingOrder] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
   const [draggedId, setDraggedId] = useState(null);
+  const [dragOverId, setDragOverId] = useState(null);
   const [pendingOrder, setPendingOrder] = useState(null); // Map-like object: { [id]: priority }
 
   const effectivePriority = (source) =>
@@ -392,9 +393,9 @@ export default function VideoSourcesSection({
         <div className="flex flex-col sm:flex-row gap-2 mb-3">
           <div className="inline-flex rounded-md border border-zinc-800 bg-zinc-950 p-0.5 shrink-0">
             {[
+              { id: "movie", label: "Movie Sources" },
+              { id: "tv", label: "TV Sources" },
               { id: "all", label: "All" },
-              { id: "movie", label: "Movies (Reorder)" },
-              { id: "tv", label: "TV (Reorder)" },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -503,20 +504,36 @@ export default function VideoSourcesSection({
                       if (canReorder) setDraggedId(source.id);
                     }}
                     onDragOver={(e) => {
-                      if (canReorder) e.preventDefault();
+                      if (canReorder) {
+                        e.preventDefault();
+                        if (dragOverId !== source.id) setDragOverId(source.id);
+                      }
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverId === source.id) setDragOverId(null);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedId(null);
+                      setDragOverId(null);
                     }}
                     onDrop={() => {
                       if (!canReorder || !draggedId || draggedId === source.id) {
                         setDraggedId(null);
+                        setDragOverId(null);
                         return;
                       }
                       const fromIdx = filtered.findIndex((s) => s.id === draggedId);
                       moveSource(fromIdx, idx);
                       setDraggedId(null);
+                      setDragOverId(null);
                     }}
                     className={`hover:bg-zinc-900/60 transition-colors ${
                       !source.active ? "opacity-60" : ""
-                    } ${draggedId === source.id ? "bg-indigo-500/10" : ""}`}
+                    } ${draggedId === source.id ? "bg-indigo-500/10 opacity-50" : ""} ${
+                      dragOverId === source.id && draggedId !== source.id
+                        ? "border-t-2 border-indigo-400 bg-indigo-500/5"
+                        : ""
+                    }`}
                   >
                     <td className="py-2.5 pr-3">
                       <input

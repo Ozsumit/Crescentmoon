@@ -38,7 +38,9 @@ export default function HomepageSection({
 }) {
   const [dragIndex, setDragIndex] = useState(null);
   const [spotDragIndex, setSpotDragIndex] = useState(null);
+  const [spotDragOverIndex, setSpotDragOverIndex] = useState(null);
   const [spotQuery, setSpotQuery] = useState("");
+  const [spotType, setSpotType] = useState("multi");
   const [spotResults, setSpotResults] = useState([]);
   const [spotSearching, setSpotSearching] = useState(false);
   const [manualSpotToken, setManualSpotToken] = useState("");
@@ -125,10 +127,10 @@ export default function HomepageSection({
     const q = spotQuery.trim();
     if (!q) return;
     setSpotSearching(true);
-    const res = await searchTmdbAdmin(q, "multi", 1);
+    const res = await searchTmdbAdmin(q, spotType, 1);
     setSpotSearching(false);
     if (res.success) {
-      setSpotResults((res.results || []).slice(0, 6));
+      setSpotResults((res.results || []).slice(0, 9));
     } else if (onNotify) {
       onNotify(res.error || "TMDB search failed.", "error");
     }
@@ -437,6 +439,16 @@ export default function HomepageSection({
       >
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
           <form onSubmit={handleSpotlightSearch} className="flex gap-2">
+            <select
+              value={spotType}
+              onChange={(e) => setSpotType(e.target.value)}
+              className={`${adminSelectCls} w-28 shrink-0`}
+              aria-label="Spotlight search media type"
+            >
+              <option value="multi">All</option>
+              <option value="movie">Movies</option>
+              <option value="tv">TV Shows</option>
+            </select>
             <div className="relative flex-1">
               <Search
                 size={13}
@@ -446,7 +458,7 @@ export default function HomepageSection({
                 type="text"
                 value={spotQuery}
                 onChange={(e) => setSpotQuery(e.target.value)}
-                placeholder="Search TMDB to add slide..."
+                placeholder="Search movie or TV show..."
                 className={`${adminInputCls} pl-8`}
               />
             </div>
@@ -522,11 +534,25 @@ export default function HomepageSection({
                   </div>
                   <button
                     type="button"
-                    disabled={alreadyIn}
-                    onClick={() => addSpotlightEntry(mt, item.id, item)}
-                    className="rounded border border-indigo-500/40 bg-indigo-500/10 px-2 py-1 text-[10px] font-medium text-indigo-300 hover:bg-indigo-500/20 disabled:opacity-40"
+                    onClick={() => {
+                      if (alreadyIn) {
+                        const existingIdx = spotlightIds.findIndex(
+                          (s) =>
+                            `${s.mediaType === "tv" ? "tv" : "movie"}:${s.id}` ===
+                            key,
+                        );
+                        if (existingIdx !== -1) removeSpotlight(existingIdx);
+                      } else {
+                        addSpotlightEntry(mt, item.id, item);
+                      }
+                    }}
+                    className={`rounded border px-2 py-1 text-[10px] font-medium transition-colors ${
+                      alreadyIn
+                        ? "border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
+                        : "border-indigo-500/40 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20"
+                    }`}
                   >
-                    {alreadyIn ? "Added" : "+ Add"}
+                    {alreadyIn ? "Remove" : "+ Add"}
                   </button>
                 </div>
               );
@@ -553,12 +579,27 @@ export default function HomepageSection({
                   key={`${key}-${idx}`}
                   draggable
                   onDragStart={() => setSpotDragIndex(idx)}
-                  onDragOver={(e) => e.preventDefault()}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (spotDragOverIndex !== idx) setSpotDragOverIndex(idx);
+                  }}
+                  onDragLeave={() => {
+                    if (spotDragOverIndex === idx) setSpotDragOverIndex(null);
+                  }}
+                  onDragEnd={() => {
+                    setSpotDragIndex(null);
+                    setSpotDragOverIndex(null);
+                  }}
                   onDrop={() => {
                     if (spotDragIndex !== null) moveSpotlight(spotDragIndex, idx);
                     setSpotDragIndex(null);
+                    setSpotDragOverIndex(null);
                   }}
-                  className="flex items-center gap-2.5 rounded-md border border-zinc-800 bg-zinc-950/60 p-2.5"
+                  className={`flex items-center gap-2.5 rounded-md border p-2.5 transition-colors ${
+                    spotDragOverIndex === idx && spotDragIndex !== idx
+                      ? "border-indigo-400 bg-indigo-500/10"
+                      : "border-zinc-800 bg-zinc-950/60"
+                  }`}
                 >
                   <span
                     className="cursor-grab text-zinc-600 hover:text-zinc-300 p-0.5 shrink-0"
