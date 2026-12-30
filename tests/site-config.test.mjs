@@ -4,6 +4,8 @@ import {
   DEFAULT_SITE_CONFIG,
   validateSiteConfig,
   mergeConfig,
+  buildDownloadUrl,
+  isSafeHttpUrl,
 } from "../lib/config-schema.js";
 
 test("DEFAULT_SITE_CONFIG contains required sections and defaults", () => {
@@ -66,4 +68,73 @@ test("mergeConfig preserves homepage layout, features, and announcement frequenc
   assert.equal(merged.homepage.allowBrowseModeSwitch, false);
   assert.equal(merged.homepage.features.showQuickFilters, false);
   assert.equal(merged.homepage.features.compactGrid, true);
+});
+
+test("downloads config defaults, validation, merge, and URL builder", () => {
+  assert.equal(DEFAULT_SITE_CONFIG.downloads.enabled, true);
+  assert.equal(DEFAULT_SITE_CONFIG.downloads.movieEnabled, true);
+  assert.equal(DEFAULT_SITE_CONFIG.downloads.tvEnabled, true);
+  assert.equal(isSafeHttpUrl("https://vidvault.to/movie/{id}"), true);
+  assert.equal(isSafeHttpUrl("javascript:alert(1)"), false);
+
+  assert.equal(
+    buildDownloadUrl("https://vidvault.to/movie/{id}", { id: 550 }),
+    "https://vidvault.to/movie/550",
+  );
+  assert.equal(
+    buildDownloadUrl("https://vidvault.to/tv/{id}/{season}/{episode}", {
+      id: 1399,
+      season: 1,
+      episode: 2,
+    }),
+    "https://vidvault.to/tv/1399/1/2",
+  );
+  assert.equal(buildDownloadUrl("javascript:alert(1)", { id: 550 }), "");
+
+  assert.equal(
+    validateSiteConfig({
+      downloads: { movieUrlTemplate: "javascript:alert(1)" },
+    }).valid,
+    false,
+  );
+  assert.equal(
+    validateSiteConfig({
+      downloads: { tvUrlTemplate: "ftp://example.com/{id}" },
+    }).valid,
+    false,
+  );
+  assert.equal(
+    validateSiteConfig({
+      downloads: {
+        movieUrlTemplate: "https://example.com/m/{id}",
+        tvUrlTemplate: "https://example.com/t/{id}/{season}/{episode}",
+      },
+    }).valid,
+    true,
+  );
+
+  const merged = mergeConfig({
+    downloads: {
+      enabled: false,
+      movieEnabled: false,
+      tvEnabled: true,
+      openInNewTab: true,
+      providerName: "CustomDL",
+      movieUrlTemplate: "javascript:alert(1)",
+      tvUrlTemplate: "https://example.com/tv/{id}/{season}/{episode}",
+    },
+  });
+  assert.equal(merged.downloads.enabled, false);
+  assert.equal(merged.downloads.movieEnabled, false);
+  assert.equal(merged.downloads.tvEnabled, true);
+  assert.equal(merged.downloads.openInNewTab, true);
+  assert.equal(merged.downloads.providerName, "CustomDL");
+  assert.equal(
+    merged.downloads.movieUrlTemplate,
+    DEFAULT_SITE_CONFIG.downloads.movieUrlTemplate,
+  );
+  assert.equal(
+    merged.downloads.tvUrlTemplate,
+    "https://example.com/tv/{id}/{season}/{episode}",
+  );
 });
