@@ -130,7 +130,7 @@ export function OriginModal({
                   }
             }
             transition={{
-              duration: reduced ? 0.01 : 0.22,
+              duration: reduced ? 0.01 : 0.26,
               ease: [0.16, 1, 0.3, 1],
             }}
             onClick={(e) => e.stopPropagation()}

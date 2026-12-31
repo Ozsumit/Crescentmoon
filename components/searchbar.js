@@ -18,7 +18,14 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/dialog";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
+import {
+  buildSearchCacheKey,
+  fetchSearchDeduplicated,
+  getCachedSearch,
+  normalizeSearchQuery,
+} from "@/lib/search-cache";
+import { recordSearchDiag } from "@/lib/search-diagnostics";
 
 const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
@@ -165,10 +172,9 @@ const SearchResultItem = ({ item, isSelected, onClick, searchQuery }) => {
   const title = item.title || item.name;
 
   return (
-    <motion.div
-      layout="position"
+    <div
       onClick={onClick}
-      className={`group relative flex items-center gap-4 p-3 rounded-2xl cursor-pointer transition-colors duration-150 select-none ${
+      className={`group relative flex items-center gap-4 p-3 rounded-2xl cursor-pointer transition-[background-color,color,transform] duration-200 ease-out select-none ${
         isSelected
           ? "text-foreground"
           : "text-muted-foreground hover:text-foreground"
@@ -179,10 +185,7 @@ const SearchResultItem = ({ item, isSelected, onClick, searchQuery }) => {
         <motion.div
           layoutId="activeSearchItem"
           className="absolute inset-0 bg-muted rounded-2xl z-0 border border-border/60"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ type: "spring", stiffness: 380, damping: 35 }}
+          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
         />
       )}
 
@@ -193,7 +196,8 @@ const SearchResultItem = ({ item, isSelected, onClick, searchQuery }) => {
             src={`https://image.tmdb.org/t/p/w92${item.poster_path}`}
             alt={title}
             fill
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            loading="lazy"
+            className="object-cover transition-transform duration-300 ease-out group-hover:scale-105"
             sizes="48px"
           />
         ) : (
@@ -246,7 +250,7 @@ const SearchResultItem = ({ item, isSelected, onClick, searchQuery }) => {
       >
         <ArrowRight size={16} />
       </div>
-    </motion.div>
+    </div>
   );
 };
 
@@ -265,10 +269,10 @@ const QuickSearch = ({
   const [searchError, setSearchError] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
-  const cacheRef = useRef(new Map());
   const debounceRef = useRef(null);
   const abortControllerRef = useRef(null);
   const latestRequestIdRef = useRef(0);
+  const lastNormalizedRef = useRef("");
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
   const router = useRouter();
@@ -334,72 +338,43 @@ const QuickSearch = ({
     }
   }, [open, trending.length]);
 
-  // --- OMNI-SEARCH ENGINE (Exact first, phonetic fallback only if <3 results) ---
-  const fetchOmniSearch = async (query, signal) => {
+  // --- OMNI-SEARCH ENGINE (Exact first, single phonetic fallback only on 0 results) ---
+  const fetchOmniSearch = async (normalizedQuery, signal) => {
     const fetchTMDB = async (q) => {
+      recordSearchDiag("browserRequestsInitiated", 1);
       const res = await fetch(
-        `/api/tmdb/search?q=${encodeURIComponent(q)}&page=1`,
+        `/api/tmdb/search?q=${encodeURIComponent(q)}&page=1&preview=1`,
         { signal },
       );
       if (!res.ok) {
         throw new Error(`Search request failed (${res.status})`);
       }
-      return res.json();
+      const data = await res.json();
+      return (data.results || [])
+        .filter((i) => i.media_type === "movie" || i.media_type === "tv")
+        .slice(0, 8);
     };
 
-    const exactRes = await fetchTMDB(query);
-    const allResults = [];
-    const seenIds = new Set();
-
-    const pushResults = (items, isExactMatch) => {
-      (items || []).forEach((item) => {
-        if (item.media_type === "movie" || item.media_type === "tv") {
-          if (!seenIds.has(item.id)) {
-            seenIds.add(item.id);
-            allResults.push({
-              ...item,
-              _sortScore: (isExactMatch ? 10000 : 0) + (item.popularity || 0),
-            });
-          }
-        }
-      });
-    };
-
-    pushResults(exactRes.results, true);
-
-    if (allResults.length < 3 && query.length > 2) {
-      const fallbackQueries = new Set();
-      generatePhoneticVariations(query)
-        .slice(0, 2)
-        .forEach((v) => fallbackQueries.add(v));
-
-      if (query.includes(" ")) {
-        const splitQuery = query.split(" ");
-        splitQuery.pop();
-        const fallbackQuery = splitQuery.join(" ");
-        if (fallbackQuery.length > 2) fallbackQueries.add(fallbackQuery);
-      }
-
-      if (fallbackQueries.size > 0) {
-        const fallbackResponses = await Promise.all(
-          Array.from(fallbackQueries)
-            .slice(0, 2)
-            .map((q) => fetchTMDB(q).catch(() => ({ results: [] }))),
-        );
-        fallbackResponses.forEach((res) => pushResults(res.results, false));
-      }
+    const exactResults = await fetchTMDB(normalizedQuery);
+    if (exactResults.length > 0 || normalizedQuery.length < 3) {
+      return exactResults;
     }
 
-    return allResults.sort((a, b) => b._sortScore - a._sortScore).slice(0, 8);
+    // Only run 1 phonetic fallback if exact search returned 0 results
+    const phonetic = generatePhoneticVariations(normalizedQuery)[0];
+    if (!phonetic) return exactResults;
+    return await fetchTMDB(phonetic).catch(() => exactResults);
   };
 
-  // Debounced Search Logic with AbortController + stale response guard
+  // Debounced Search Logic with shared SWR cache, deduplication, and AbortController
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    abortControllerRef.current?.abort();
 
-    const q = searchTerm.trim();
-    if (!q) {
+    const normalized = normalizeSearchQuery(searchTerm);
+
+    if (!normalized) {
+      abortControllerRef.current?.abort();
+      lastNormalizedRef.current = "";
       setSearchResults([]);
       setIsDebouncing(false);
       setIsLoading(false);
@@ -407,19 +382,47 @@ const QuickSearch = ({
       return;
     }
 
-    const cacheKey = q.toLowerCase();
-    if (cacheRef.current.has(cacheKey)) {
-      setSearchResults(cacheRef.current.get(cacheKey));
+    if (normalized.length < 2) {
+      abortControllerRef.current?.abort();
+      lastNormalizedRef.current = normalized;
       setIsDebouncing(false);
       setIsLoading(false);
       setSearchError(null);
       return;
     }
 
+    const cacheKey = buildSearchCacheKey(normalized, 1, true);
+    const cached = getCachedSearch(cacheKey);
+
+    if (cached.status === "fresh") {
+      abortControllerRef.current?.abort();
+      lastNormalizedRef.current = normalized;
+      setSearchResults(cached.results);
+      setIsDebouncing(false);
+      setIsLoading(false);
+      setSearchError(null);
+      return;
+    }
+
+    // Avoid duplicate requests when only whitespace/casing changed for an active query
+    if (
+      normalized === lastNormalizedRef.current &&
+      (isLoading || isDebouncing)
+    ) {
+      return;
+    }
+    lastNormalizedRef.current = normalized;
+
+    // Stale-while-revalidate: render stale cache immediately and refresh in background
+    if (cached.status === "stale") {
+      setSearchResults(cached.results);
+    }
+
     setSearchError(null);
     setIsDebouncing(true);
 
     debounceRef.current = setTimeout(async () => {
+      abortControllerRef.current?.abort();
       const requestId = ++latestRequestIdRef.current;
       const controller = new AbortController();
       abortControllerRef.current = controller;
@@ -428,13 +431,19 @@ const QuickSearch = ({
       setIsLoading(true);
 
       try {
-        const results = await fetchOmniSearch(q, controller.signal);
+        const results = await fetchSearchDeduplicated(
+          cacheKey,
+          (sig) => fetchOmniSearch(normalized, sig),
+          controller.signal,
+        );
         if (requestId !== latestRequestIdRef.current) return;
-        cacheRef.current.set(cacheKey, results);
         setSearchResults(results);
         setSearchError(null);
       } catch (err) {
-        if (err.name === "AbortError" || requestId !== latestRequestIdRef.current) {
+        if (
+          err.name === "AbortError" ||
+          requestId !== latestRequestIdRef.current
+        ) {
           return;
         }
         console.error("Search failed:", err);
@@ -444,15 +453,24 @@ const QuickSearch = ({
           setIsLoading(false);
         }
       }
-    }, 280);
+    }, 300);
 
+    return () => {
+      clearTimeout(debounceRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchTerm]);
+
+  useEffect(() => {
     return () => {
       clearTimeout(debounceRef.current);
       abortControllerRef.current?.abort();
     };
-  }, [searchTerm]);
+  }, []);
 
-  const currentList = searchTerm ? searchResults : trending;
+  const normalizedTerm = normalizeSearchQuery(searchTerm);
+  const currentList =
+    normalizedTerm.length >= 2 ? searchResults : trending;
 
   // Keyboard Navigation
   const handleKeyDown = (e) => {
@@ -584,21 +602,20 @@ const QuickSearch = ({
                   <div className="h-px bg-border/60 flex-1" />
                 </div>
 
-                <AnimatePresence mode="popLayout">
-                  {currentList.map((item, index) => (
-                    <SearchResultItem
-                      key={item.id}
-                      item={item}
-                      searchQuery={searchTerm}
-                      isSelected={index === selectedIndex}
-                      onClick={() => handleSelect(item)}
-                    />
-                  ))}
-                </AnimatePresence>
+                {currentList.map((item, index) => (
+                  <SearchResultItem
+                    key={item.id}
+                    item={item}
+                    searchQuery={searchTerm}
+                    isSelected={index === selectedIndex}
+                    onClick={() => handleSelect(item)}
+                  />
+                ))}
               </div>
             ) : (
               !isLoading &&
-              searchTerm && (
+              !isDebouncing &&
+              normalizedTerm.length >= 2 && (
                 <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-3 py-14">
                   <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center border border-border">
                     <Search size={20} />
