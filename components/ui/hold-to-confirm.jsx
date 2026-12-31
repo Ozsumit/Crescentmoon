@@ -13,7 +13,7 @@ import { prefersReducedMotion } from "@/lib/motion";
  */
 export function HoldToConfirmButton({
   onConfirm,
-  duration = 900,
+  duration = 650,
   children,
   holdingLabel = "Keep holding...",
   confirmedLabel = "Done",
@@ -120,7 +120,7 @@ export function HoldToConfirmButton({
       }}
       onBlur={() => cancelHold()}
       className={cn(
-        "relative overflow-hidden select-none transition-transform duration-150 ease-out active:scale-[0.98]",
+        "relative max-w-full min-w-0 overflow-hidden select-none transition-[transform,background-color,border-color,color,opacity] duration-150 ease-out active:scale-[0.97]",
         className,
       )}
       {...props}
@@ -129,7 +129,7 @@ export function HoldToConfirmButton({
       <span
         aria-hidden="true"
         style={{
-          transitionDuration: holding ? `${duration}ms` : "150ms",
+          transitionDuration: holding ? `${duration}ms` : "120ms",
           transitionTimingFunction: holding ? "linear" : "ease-out",
         }}
         className={cn(
@@ -139,7 +139,7 @@ export function HoldToConfirmButton({
         )}
       />
 
-      <span className="relative z-10 inline-flex items-center justify-center gap-2">
+      <span className="relative z-10 inline-flex max-w-full min-w-0 items-center justify-center gap-2 truncate">
         {confirmed ? confirmedLabel : holding ? holdingLabel : children}
       </span>
     </button>

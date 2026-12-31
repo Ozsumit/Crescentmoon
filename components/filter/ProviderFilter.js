@@ -58,10 +58,10 @@ const ProviderFilter = () => {
             <button
               key={provider.id}
               onClick={() => toggleProvider(provider.id)}
-              className={`relative flex-shrink-0 w-12 h-12 md:w-16 md:h-16 rounded-2xl overflow-hidden transition-all duration-300 ring-2 ${
+              className={`relative flex-shrink-0 w-12 h-12 md:w-16 md:h-16 rounded-2xl overflow-hidden transition-[transform,opacity,filter,box-shadow] duration-150 ease-out active:scale-95 ring-2 ${
                 isActive
-                  ? "ring-primary scale-110 shadow-lg"
-                  : "ring-transparent grayscale opacity-60 hover:grayscale-0 hover:opacity-100"
+                  ? "ring-primary scale-105 shadow-lg"
+                  : "ring-transparent grayscale opacity-60 hover:grayscale-0 hover:opacity-100 hover:scale-105"
               }`}
             >
               <Image
