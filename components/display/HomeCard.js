@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef, memo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Heart, Star, Volume2, VolumeX } from "lucide-react";
+import { LiquidHeart } from "@/components/ui/liquid-heart";
 
 const getImageUrl = (path, size = "w500") => {
   if (!path)
@@ -130,7 +131,7 @@ const HomeCard = memo(({ MovieCard, showRating = true }) => {
           loading="lazy"
           decoding="async"
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-          className="object-cover transition-transform duration-500 ease-out "
+          className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
         />
 
         {/* Minimal Dark Gradient for Text Legibility */}
@@ -149,7 +150,7 @@ const HomeCard = memo(({ MovieCard, showRating = true }) => {
             : "bg-black/50 text-white opacity-100 md:opacity-0 md:group-hover:opacity-100"
         }`}
       >
-        <Heart size={14} className={isFavorite ? "fill-current" : ""} />
+        <LiquidHeart active={isFavorite} size={14} />
       </button>
 
       {/* Bottom: Unadorned Swiss Typography (Directly on Image) */}

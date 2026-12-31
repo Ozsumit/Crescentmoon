@@ -3,8 +3,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
+import { useTabGlide, TabGlideIndicator } from "@/components/ui/tab-pill-glide";
 
 const SettingsModal = dynamic(() => import("@/components/settingsmodal"), {
   ssr: false,
@@ -39,11 +40,16 @@ const Header = ({ siteConfig = null }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [showDomainNotice, setShowDomainNotice] = useState(true);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const pathname = usePathname();
+  const router = useRouter();
   const lastScrollY = useRef(0);
+  const desktopSearchInputRef = useRef(null);
+  const mobileSearchInputRef = useRef(null);
 
   // Scroll listener
   useEffect(() => {
@@ -80,10 +86,23 @@ const Header = ({ siteConfig = null }) => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, [isMobileMenuOpen]);
 
-  // Close the mobile menu whenever the route changes
+  // Close the mobile menu and inline search whenever the route changes
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    setIsSearchExpanded(false);
   }, [pathname]);
+
+  // Auto-focus inline search input when expanded
+  useEffect(() => {
+    if (!isSearchExpanded) return;
+    const isDesktop =
+      typeof window !== "undefined" && window.innerWidth >= 768;
+    const target = isDesktop
+      ? desktopSearchInputRef.current
+      : mobileSearchInputRef.current;
+    const id = requestAnimationFrame(() => target?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [isSearchExpanded]);
 
   // Lock body scroll when overlays are active (reference-counted so other
   // overlays/modals don't have their lock clobbered on cleanup)
@@ -105,6 +124,7 @@ const Header = ({ siteConfig = null }) => {
       if (e.key === "Escape") {
         setIsSettingsOpen(false);
         setIsMobileMenuOpen(false);
+        setIsSearchExpanded(false);
       }
     };
 
@@ -127,6 +147,14 @@ const Header = ({ siteConfig = null }) => {
   const showFavorites =
     visual.showNavFavorites !== false && flags.enableFavorites !== false;
 
+  const handleInlineSearchSubmit = (e) => {
+    e?.preventDefault();
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+    setIsSearchExpanded(false);
+    router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+  };
+
   const navLinks = [
     visual.showNavHome !== false && {
       href: "/",
@@ -144,6 +172,12 @@ const Header = ({ siteConfig = null }) => {
       icon: Tv,
     },
   ].filter(Boolean);
+
+  const {
+    containerRef: navContainerRef,
+    registerTab: registerNavTab,
+    indicator: navIndicator,
+  } = useTabGlide(pathname, [navLinks.length]);
 
   return (
     <>
@@ -172,13 +206,17 @@ const Header = ({ siteConfig = null }) => {
 
           {/* DESKTOP NAVIGATION */}
           <div className="hidden xl:flex flex-1 items-center justify-center">
-            <nav className="flex items-center gap-10">
+            <nav
+              ref={navContainerRef}
+              className="relative flex items-center gap-10"
+            >
               {navLinks.map((link) => {
                 const isActive = pathname === link.href;
 
                 return (
                   <Link
                     key={link.href}
+                    ref={registerNavTab(link.href)}
                     href={link.href}
                     className="group relative py-2"
                   >
@@ -194,14 +232,16 @@ const Header = ({ siteConfig = null }) => {
                       </span>
                     </div>
 
-                    <span
-                      className={`absolute bottom-0 left-0 h-[2px] bg-primary transition-all duration-300 ease-out ${
-                        isActive ? "w-full" : "w-0 group-hover:w-full"
-                      }`}
-                    />
+                    {!isActive && (
+                      <span className="absolute bottom-0 left-0 h-[2px] w-0 bg-primary/50 transition-all duration-300 ease-out group-hover:w-full" />
+                    )}
                   </Link>
                 );
               })}
+              <TabGlideIndicator
+                indicator={navIndicator}
+                variant="underline"
+              />
             </nav>
           </div>
 
@@ -213,29 +253,97 @@ const Header = ({ siteConfig = null }) => {
             {/* SEARCH */}
             {showSearch && (
               <>
-                <div
-                  className="hidden md:flex items-center h-full px-6 border-l border-border hover:bg-accent transition-colors cursor-pointer"
-                  onClick={() => setIsQuickSearchOpen(true)}
-                >
-                  <button className="flex items-center gap-3 text-muted-foreground group-hover:text-foreground transition-colors">
-                    <Search size={18} />
+                <div className="hidden md:flex items-center h-full px-4 lg:px-5 border-l border-border">
+                  <form
+                    onSubmit={handleInlineSearchSubmit}
+                    className={`flex items-center h-10 rounded-full border transition-[width,background-color,border-color,padding] duration-[240ms] ease-out-expo overflow-hidden ${
+                      isSearchExpanded
+                        ? "w-64 lg:w-72 bg-card border-primary/50 px-3 gap-2 shadow-sm"
+                        : "w-28 lg:w-32 bg-transparent border-transparent hover:bg-accent px-2 gap-2 cursor-pointer"
+                    }`}
+                    onClick={() => {
+                      if (!isSearchExpanded) setIsSearchExpanded(true);
+                    }}
+                  >
+                    <Search
+                      size={17}
+                      className={`shrink-0 transition-colors duration-200 ${
+                        isSearchExpanded
+                          ? "text-primary"
+                          : "text-muted-foreground"
+                      }`}
+                    />
 
-                    <span className="text-xs font-bold uppercase tracking-wider hidden lg:block">
-                      Search
-                    </span>
-
-                    <span className="text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">
-                      ⌘K
-                    </span>
-                  </button>
+                    {isSearchExpanded ? (
+                      <>
+                        <input
+                          ref={desktopSearchInputRef}
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") {
+                              e.stopPropagation();
+                              setIsSearchExpanded(false);
+                            }
+                          }}
+                          placeholder="Search titles..."
+                          aria-label="Search movies and TV shows"
+                          className="w-full min-w-0 bg-transparent text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none animate-in fade-in duration-200"
+                        />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setIsSearchExpanded(false);
+                            setIsQuickSearchOpen(true);
+                          }}
+                          title="Open Quick Search (⌘K)"
+                          className="shrink-0 text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          ⌘K
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setIsSearchExpanded(false);
+                          }}
+                          aria-label="Close search"
+                          className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          <X size={14} />
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIsSearchExpanded(true);
+                        }}
+                        className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors min-w-0"
+                        aria-label="Expand search"
+                      >
+                        <span className="text-xs font-bold uppercase tracking-wider hidden lg:block">
+                          Search
+                        </span>
+                        <span className="text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">
+                          ⌘K
+                        </span>
+                      </button>
+                    )}
+                  </form>
                 </div>
 
                 <button
-                  onClick={() => setIsQuickSearchOpen(true)}
-                  className="md:hidden flex items-center justify-center h-full w-14 text-foreground hover:bg-accent"
-                  aria-label="Search"
+                  type="button"
+                  onClick={() => setIsSearchExpanded((prev) => !prev)}
+                  className="md:hidden flex items-center justify-center h-full w-14 text-foreground hover:bg-accent transition-colors press-feedback"
+                  aria-label={isSearchExpanded ? "Close search" : "Search"}
+                  aria-expanded={isSearchExpanded}
                 >
-                  <Search size={20} />
+                  {isSearchExpanded ? <X size={20} /> : <Search size={20} />}
                 </button>
               </>
             )}
@@ -279,7 +387,47 @@ const Header = ({ siteConfig = null }) => {
               </button>
             </div>
 
-            {/* MOBILE MENU */}
+            {/* MOBILE INLINE EXPANDING SEARCH (does not overlap nav bar) */}
+        {showSearch && (
+          <div
+            data-open={isSearchExpanded ? "true" : "false"}
+            className="md:hidden accordion-grid border-t border-border/60 bg-background/95"
+          >
+            <div>
+              <form
+                onSubmit={handleInlineSearchSubmit}
+                className="flex items-center gap-2 px-4 py-2.5"
+              >
+                <Search size={16} className="text-primary shrink-0" />
+                <input
+                  ref={mobileSearchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setIsSearchExpanded(false);
+                    }
+                  }}
+                  placeholder="Search movies, TV shows..."
+                  aria-label="Search movies and TV shows"
+                  className="flex-1 min-w-0 h-10 bg-muted/60 border border-border rounded-full px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
+                />
+                {searchQuery.trim() && (
+                  <button
+                    type="submit"
+                    aria-label="Submit search"
+                    className="flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground press-feedback shrink-0"
+                  >
+                    <ArrowRight size={16} />
+                  </button>
+                )}
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* MOBILE MENU */}
             <div className="xl:hidden flex items-center justify-center h-full w-12 sm:w-16 border-l border-border">
               <button
                 type="button"
@@ -294,6 +442,46 @@ const Header = ({ siteConfig = null }) => {
             </div>
           </div>
         </div>
+
+        {/* MOBILE INLINE EXPANDING SEARCH (does not overlap nav bar) */}
+        {showSearch && (
+          <div
+            data-open={isSearchExpanded ? "true" : "false"}
+            className="md:hidden accordion-grid border-t border-border/60 bg-background/95"
+          >
+            <div>
+              <form
+                onSubmit={handleInlineSearchSubmit}
+                className="flex items-center gap-2 px-4 py-2.5"
+              >
+                <Search size={16} className="text-primary shrink-0" />
+                <input
+                  ref={mobileSearchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setIsSearchExpanded(false);
+                    }
+                  }}
+                  placeholder="Search movies, TV shows..."
+                  aria-label="Search movies and TV shows"
+                  className="flex-1 min-w-0 h-10 bg-muted/60 border border-border rounded-full px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
+                />
+                {searchQuery.trim() && (
+                  <button
+                    type="submit"
+                    aria-label="Submit search"
+                    className="flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground press-feedback shrink-0"
+                  >
+                    <ArrowRight size={16} />
+                  </button>
+                )}
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* MOBILE MENU */}
         {isMobileMenuOpen && (

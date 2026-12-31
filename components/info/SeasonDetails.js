@@ -20,6 +20,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTabGlide, TabGlideIndicator } from "@/components/ui/tab-pill-glide";
+import { LiquidHeart } from "@/components/ui/liquid-heart";
 
 // Import your existing display components
 import EpisodeListCard from "./EpisodeListCard";
@@ -182,6 +184,12 @@ const SeasonInfo = (props) => {
     localStorage.setItem("viewType", viewType);
   }, [viewType]);
 
+  const {
+    containerRef: seasonTabsRef,
+    registerTab: registerSeasonTab,
+    indicator: seasonTabIndicator,
+  } = useTabGlide(activeTab);
+
   return (
     <TooltipProvider>
       <div className="min-h-screen bg-background text-foreground pb-24 relative overflow-x-hidden selection:bg-primary/20 selection:text-foreground">
@@ -241,16 +249,13 @@ const SeasonInfo = (props) => {
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={handleFavoriteToggle}
-                    className={`flex items-center justify-center gap-2 py-4 rounded-2xl border transition-all duration-300 ${
+                    className={`flex items-center justify-center gap-2 py-4 rounded-2xl border transition-all duration-300 press-feedback ${
                       isFavorite
                       ? "bg-destructive text-destructive-foreground border-destructive"
                       : "bg-primary text-primary-foreground border-primary hover:opacity-90"
                     }`}
                   >
-                    <Heart
-                      size={18}
-                      fill={isFavorite ? "currentColor" : "none"}
-                    />
+                    <LiquidHeart active={isFavorite} size={18} />
                     <span className="font-bold text-sm tracking-wide">
                       {isFavorite ? "SAVED" : "LIBRARY"}
                     </span>
@@ -326,10 +331,19 @@ const SeasonInfo = (props) => {
                   className="w-full"
                 >
                   <div className="border-b border-border pb-1 mb-6 sm:mb-8 overflow-x-auto scrollbar-none">
-                    <TabsList className="bg-transparent p-0 flex gap-5 sm:gap-8 w-auto justify-start h-auto">
+                    <TabsList
+                      ref={seasonTabsRef}
+                      className="relative bg-transparent p-0 flex gap-5 sm:gap-8 w-auto justify-start h-auto"
+                    >
+                      <TabGlideIndicator
+                        indicator={seasonTabIndicator}
+                        variant="underline"
+                        className="bottom-[-1px]"
+                      />
                       {["episodes", "cast", "reviews"].map((tab) => (
                         <TabsTrigger
                           key={tab}
+                          ref={registerSeasonTab(tab)}
                           value={tab}
                           className="
                                                 relative min-w-[44px] sm:min-w-0 min-h-[44px] sm:min-h-0 px-0 py-4 bg-transparent 
@@ -341,12 +355,6 @@ const SeasonInfo = (props) => {
                                             "
                         >
                           <span className="capitalize">{tab}</span>
-                          {activeTab === tab && (
-                            <motion.div
-                              layoutId="seasonTabIndicator"
-                              className="absolute bottom-[-5px] left-0 right-0 h-[2px] bg-primary"
-                            />
-                          )}
                         </TabsTrigger>
                       ))}
                     </TabsList>

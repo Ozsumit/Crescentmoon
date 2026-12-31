@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import html2canvas from "html2canvas";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTabGlide, TabGlideIndicator } from "@/components/ui/tab-pill-glide";
 
 // Assuming you have this component, or replace with your own
 import FavoriteCard from "./favouritecARD";
@@ -63,6 +64,12 @@ const FavoriteDisplay = ({
     { id: "series", label: "Series", icon: Tv },
   ];
 
+  const {
+    containerRef: favTabsRef,
+    registerTab: registerFavTab,
+    indicator: favTabIndicator,
+  } = useTabGlide(activeTab, [filteredFavorites.length]);
+
   return (
     <div className="w-full max-w-[2000px] mx-auto">
       {/* --- SWISS HEADER / CONTROL DECK --- */}
@@ -85,30 +92,28 @@ const FavoriteDisplay = ({
 
           {/* 2. FILTER TABS (Material Motion) */}
           <div className="flex-1 flex items-center justify-center p-3 sm:p-4 lg:p-0 min-w-0">
-            <div className="flex max-w-full overflow-x-auto scrollbar-none bg-background/50 p-1.5 rounded-full border border-border relative">
+            <div
+              ref={favTabsRef}
+              className="flex max-w-full overflow-x-auto scrollbar-none bg-background/50 p-1.5 rounded-full border border-border relative"
+            >
+              <TabGlideIndicator
+                indicator={favTabIndicator}
+                variant="pill"
+                className="inset-y-1.5 bg-muted border border-border shadow-sm"
+              />
               {tabs.map((tab) => {
                 const isActive = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
+                    ref={registerFavTab(tab.id)}
                     onClick={() => onTabChange(tab.id)}
-                    className={`relative min-h-[44px] sm:min-h-0 px-3 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors z-10 flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
+                    className={`relative min-h-[44px] sm:min-h-0 px-3 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors z-10 flex items-center gap-1.5 sm:gap-2 whitespace-nowrap press-feedback ${
                       isActive
                         ? "text-foreground"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    {isActive && (
-                      <motion.div
-                        layoutId="activeFilterTab"
-                        className="absolute inset-0 bg-muted rounded-full border border-border shadow-sm"
-                        transition={{
-                          type: "spring",
-                          bounce: 0.2,
-                          duration: 0.6,
-                        }}
-                      />
-                    )}
                     <tab.icon size={14} className="relative z-10" />
                     <span className="relative z-10">{tab.label}</span>
                   </button>

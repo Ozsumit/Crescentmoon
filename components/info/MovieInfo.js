@@ -23,6 +23,7 @@ import {
   Download,
   Copy,
 } from "lucide-react";
+import { LiquidHeart } from "@/components/ui/liquid-heart";
 import { motion, AnimatePresence } from "framer-motion";
 import useSettingsStore from "@/components/settings-store";
 import { MOVIE_SERVERS as DEFAULT_VIDEO_SOURCES } from "@/lib/config";
@@ -687,10 +688,7 @@ const MovieInfo = ({
                   }`}
                   title="Save to Library"
                 >
-                  <Heart
-                    size={18}
-                    className={isFavorite ? "fill-current" : ""}
-                  />
+                  <LiquidHeart active={isFavorite} size={18} />
                   <span className="sm:hidden text-[11px] font-bold whitespace-nowrap">
                     {isFavorite ? "Saved" : "Save"}
                   </span>

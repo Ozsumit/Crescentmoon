@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useTabGlide, TabGlideIndicator } from "@/components/ui/tab-pill-glide";
 import HomeCards from "./HomeCard";
 import useGenreStore from "@/components/zustand";
 import useSettingsStore from "@/components/settings-store";
@@ -87,6 +88,11 @@ const HomeDisplay = ({
   }));
 
   const [activeTab, setActiveTab] = useState("all");
+  const {
+    containerRef: homeTabsRef,
+    registerTab: registerHomeTab,
+    indicator: homeTabIndicator,
+  } = useTabGlide(activeTab);
   const [pageData, setPageData] = useState({ movies: 1, tvShows: 1 });
   const [loading, setLoading] = useState({ movies: false, tvShows: false });
   const [loadingMore, setLoadingMore] = useState(false);
@@ -483,16 +489,25 @@ const HomeDisplay = ({
         >
           <div className="space-y-3">
             <div className="w-full overflow-x-auto scrollbar-none">
-              <TabsList className="bg-transparent p-0 flex items-center gap-2 w-max h-auto">
+              <TabsList
+                ref={homeTabsRef}
+                className="relative bg-transparent p-0 flex items-center gap-2 w-max h-auto"
+              >
+                <TabGlideIndicator
+                  indicator={homeTabIndicator}
+                  variant="pill"
+                  className="inset-y-0 bg-primary shadow-sm"
+                />
                 {["all", "movies", "tv"].map((tab) => {
                   const isActive = activeTab === tab;
                   return (
                     <TabsTrigger
                       key={tab}
+                      ref={registerHomeTab(tab)}
                       value={tab}
-                      className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold tracking-tight transition-colors border shrink-0 data-[state=active]:shadow-none ${
+                      className={`relative z-10 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold tracking-tight transition-colors border shrink-0 data-[state=active]:shadow-none data-[state=active]:bg-transparent ${
                         isActive
-                          ? "bg-primary text-primary-foreground border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                          ? "text-primary-foreground border-transparent data-[state=active]:text-primary-foreground"
                           : "bg-card text-muted-foreground border-border hover:text-foreground hover:bg-accent"
                       }`}
                     >
@@ -594,15 +609,20 @@ const HomeDisplay = ({
         )}
       </section>
 
-      {showTopBtn && (
-        <button
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-4 sm:bottom-8 sm:right-8 z-50 p-3 sm:p-4 rounded-full sm:rounded-[1.5rem] bg-primary text-primary-foreground shadow-2xl hover:scale-110 active:scale-95 transition-transform transform-gpu animate-in zoom-in duration-300 border border-primary-foreground/20"
-          aria-label="Back to top"
-        >
-          <ArrowUp size={20} className="sm:w-6 sm:h-6" />
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        aria-hidden={!showTopBtn}
+        tabIndex={showTopBtn ? 0 : -1}
+        className={`fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-4 sm:bottom-8 sm:right-8 z-50 p-3 sm:p-4 rounded-full sm:rounded-[1.5rem] bg-primary text-primary-foreground shadow-2xl border border-primary-foreground/20 transition-[opacity,transform] duration-200 ease-out-expo ${
+          showTopBtn
+            ? "opacity-100 translate-y-0 scale-100 hover:scale-110 active:scale-95"
+            : "opacity-0 translate-y-4 scale-90 pointer-events-none"
+        }`}
+        aria-label="Back to top"
+      >
+        <ArrowUp size={20} className="sm:w-6 sm:h-6" />
+      </button>
 
       <style jsx global>{`
         .scrollbar-none::-webkit-scrollbar {

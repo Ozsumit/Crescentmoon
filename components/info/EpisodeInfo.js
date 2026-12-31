@@ -23,6 +23,7 @@ import {
   Download,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { LiquidHeart } from "@/components/ui/liquid-heart";
 import useSettingsStore from "@/components/settings-store";
 import { TV_SERVERS as DEFAULT_TV_SOURCES } from "@/lib/config";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
@@ -447,10 +448,7 @@ const EpisodeInfo = ({
                   }`}
                   title="Save to Library"
                 >
-                  <Heart
-                    size={20}
-                    className={isFavorite ? "fill-current" : ""}
-                  />
+                  <LiquidHeart active={isFavorite} size={20} />
                 </button>
                 <button
                   onClick={copyLink}

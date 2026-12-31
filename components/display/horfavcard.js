@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Heart, Star, Calendar, Tv, Film, ArrowUpRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LiquidHeart } from "@/components/ui/liquid-heart";
 
 // --- API PLACEHOLDER ---
 const fetchMovieData = async (id, media_type) => {
@@ -186,11 +187,10 @@ const HorizontalfavCard = ({ favoriteItem, toggleFavorite }) => {
               onClick={handleFavoriteToggle}
               className="flex items-center justify-center flex-shrink-0 w-11 h-11 sm:w-auto sm:h-auto sm:p-2.5 rounded-full bg-foreground/5 border border-border hover:bg-foreground/10 text-muted-foreground hover:text-primary transition-all active:scale-95 group/heart"
             >
-              <Heart
+              <LiquidHeart
+                active={isFavorite}
                 size={18}
-                className={`transition-colors duration-300 ${
-                  isFavorite ? "fill-primary text-primary" : ""
-                }`}
+                className={isFavorite ? "text-primary" : ""}
               />
             </button>
           </div>

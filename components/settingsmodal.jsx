@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
+import { SquashSwitch } from "@/components/ui/toggle-squash";
+import { HoldToConfirmButton } from "@/components/ui/hold-to-confirm";
 
 const SettingsModal = ({ isOpen, onClose }) => {
   const settings = useSettingsStore();
@@ -124,17 +126,14 @@ const SettingsModal = ({ isOpen, onClose }) => {
           </p>
         </div>
       </div>
-      <div
-        className={`w-11 h-6 rounded-full relative transition-colors duration-300 ${
-          value ? "bg-primary" : "bg-muted"
-        }`}
-      >
-        <motion.div
-          animate={{ x: value ? 22 : 2 }}
-          transition={{ type: "spring", stiffness: 500, damping: 30 }}
-          className="absolute top-1 left-0 w-4 h-4 bg-background rounded-full shadow-lg"
-        />
-      </div>
+      <SquashSwitch
+        checked={value}
+        onCheckedChange={(next) => {
+          onToggle(next);
+          triggerToast();
+        }}
+        ariaLabel={title}
+      />
     </div>
   );
 
@@ -198,13 +197,15 @@ const SettingsModal = ({ isOpen, onClose }) => {
               })}
 
               <div className="hidden md:block mt-auto pt-4 border-t border-border/50">
-                <button
-                  onClick={handleReset}
+                <HoldToConfirmButton
+                  onConfirm={handleReset}
+                  holdingLabel="Keep holding to reset..."
+                  confirmedLabel="Reset!"
                   className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[11px] font-bold text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                 >
                   <RotateCcw size={14} />
-                  Reset Defaults
-                </button>
+                  Hold to Reset Defaults
+                </HoldToConfirmButton>
               </div>
             </div>
 
@@ -726,14 +727,15 @@ const SettingsModal = ({ isOpen, onClose }) => {
           {/* Footer */}
           <div className="flex items-center justify-between px-4 sm:px-6 py-2 sm:py-3 border-t border-border bg-muted/20 shrink-0">
             <div className="md:hidden">
-              <button
-                type="button"
-                onClick={handleReset}
-                className="flex items-center gap-1.5 min-h-[44px] px-1 text-xs font-bold text-muted-foreground hover:text-destructive transition-colors"
+              <HoldToConfirmButton
+                onConfirm={handleReset}
+                holdingLabel="Hold..."
+                confirmedLabel="Reset!"
+                className="flex items-center gap-1.5 min-h-[44px] px-2 rounded-lg text-xs font-bold text-muted-foreground hover:text-destructive transition-colors"
               >
                 <RotateCcw size={14} />
-                Reset
-              </button>
+                Hold to Reset
+              </HoldToConfirmButton>
             </div>
             <div className="ml-auto flex items-center gap-3">
               <button

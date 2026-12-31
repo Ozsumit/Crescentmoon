@@ -21,6 +21,8 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, A11y } from "swiper/modules";
 import useSettingsStore from "@/components/settings-store";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
+import { LiquidHeart } from "@/components/ui/liquid-heart";
+import { HoldToConfirmButton } from "@/components/ui/hold-to-confirm";
 import "swiper/css";
 import "swiper/css/navigation";
 
@@ -140,7 +142,7 @@ const ContinueWatchingCard = ({
               : "bg-black/55 border-white/15 text-zinc-200 hover:bg-white hover:text-black"
           }`}
         >
-          <Heart size={15} className={isFavorite ? "fill-current" : ""} />
+          <LiquidHeart active={isFavorite} size={15} />
         </button>
       </div>
 
@@ -493,14 +495,15 @@ const ContinueWatching = () => {
                 >
                   Cancel
                 </button>
-                <button
-                  type="button"
-                  onClick={() => confirmRemove()}
+                <HoldToConfirmButton
+                  onConfirm={() => confirmRemove()}
+                  holdingLabel="Hold..."
+                  confirmedLabel="Removed"
                   className="flex-1 px-4 py-3 rounded-full bg-destructive text-destructive-foreground text-sm font-bold transition-opacity hover:opacity-90 flex items-center justify-center gap-2"
                 >
                   <Trash2 size={16} />
-                  Remove
-                </button>
+                  Hold to Remove
+                </HoldToConfirmButton>
               </div>
             </motion.div>
           </div>

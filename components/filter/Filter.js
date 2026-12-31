@@ -31,43 +31,51 @@ const GenreSelector = ({
   onGenreToggle,
   onClearGenres,
 }) => {
-  if (!isOpen) return null;
-
   return (
     <div
-      role="group"
-      aria-label="Filter by genre"
-      className="flex flex-wrap items-center gap-2 pt-3 border-t border-border/50"
+      data-open={isOpen ? "true" : "false"}
+      aria-hidden={!isOpen}
+      className="accordion-grid"
     >
-      {FULL_GENRE_LIST.map((genre) => {
-        const isActive = activeGenres.some((g) => g.id === genre.id);
-        return (
-          <button
-            type="button"
-            key={genre.id}
-            onClick={() => onGenreToggle?.(genre)}
-            aria-pressed={isActive}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              isActive
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-card text-muted-foreground border-border hover:text-foreground hover:bg-accent"
-            }`}
-          >
-            {genre.name}
-          </button>
-        );
-      })}
-
-      {activeGenres.length > 0 && (
-        <button
-          type="button"
-          onClick={() => onClearGenres?.()}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground border border-transparent hover:border-border transition-colors"
+      <div>
+        <div
+          role="group"
+          aria-label="Filter by genre"
+          className="flex flex-wrap items-center gap-2 pt-3 border-t border-border/50"
         >
-          <X size={12} />
-          Clear
-        </button>
-      )}
+          {FULL_GENRE_LIST.map((genre) => {
+            const isActive = activeGenres.some((g) => g.id === genre.id);
+            return (
+              <button
+                type="button"
+                key={genre.id}
+                tabIndex={isOpen ? 0 : -1}
+                onClick={() => onGenreToggle?.(genre)}
+                aria-pressed={isActive}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors press-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  isActive
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card text-muted-foreground border-border hover:text-foreground hover:bg-accent"
+                }`}
+              >
+                {genre.name}
+              </button>
+            );
+          })}
+
+          {activeGenres.length > 0 && (
+            <button
+              type="button"
+              tabIndex={isOpen ? 0 : -1}
+              onClick={() => onClearGenres?.()}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground border border-transparent hover:border-border transition-colors press-feedback"
+            >
+              <X size={12} />
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

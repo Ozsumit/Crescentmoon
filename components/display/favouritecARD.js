@@ -7,6 +7,7 @@ import { Heart, Star, Calendar, Tv, Film, ArrowUpRight } from "lucide-react";
 import HorizontalfavCard from "./horfavcard";
 import { PosterCardSkeleton } from "@/components/ui/skeleton";
 import { motion } from "framer-motion";
+import { LiquidHeart } from "@/components/ui/liquid-heart";
 
 // --- API PLACEHOLDER ---
 const fetchMovieData = async (id, media_type) => {
@@ -162,11 +163,10 @@ const FavoriteCard = ({ favoriteItem, viewMode, toggleFavorite }) => {
               aria-pressed={isFavorite}
               className="flex shrink-0 items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 rounded-full bg-background/40 backdrop-blur-md border border-border text-foreground hover:bg-foreground/10 hover:scale-110 transition-all active:scale-95"
             >
-              <Heart
+              <LiquidHeart
+                active={isFavorite}
                 size={16}
-                className={`transition-colors duration-300 ${
-                  isFavorite ? "fill-primary text-primary" : "text-foreground"
-                }`}
+                className={isFavorite ? "text-primary" : "text-foreground"}
               />
             </button>
           </div>
