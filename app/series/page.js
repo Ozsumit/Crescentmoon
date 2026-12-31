@@ -24,9 +24,9 @@ async function getData(searchParams) {
   const hasFilter = Boolean(genre || provider || lang || gte || lte || sort === "premiered");
 
   const siteConfig = await getSiteConfig().catch(() => null);
-  const adminProviders = (siteConfig?.discovery?.services?.items || []).filter(
-    (item) => item && item.visible !== false && item.providerId,
-  );
+  const adminProviders = (
+    siteConfig?.homepage?.discovery?.services?.items || []
+  ).filter((item) => item && item.visible !== false && item.providerId);
 
   try {
     if (sort === "premiered") {

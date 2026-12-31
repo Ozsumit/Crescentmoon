@@ -4,7 +4,9 @@ import Image from "next/image";
 import useGenreStore from "@/components/zustand";
 import { DEFAULT_SITE_CONFIG } from "@/lib/config-schema";
 
-const DEFAULT_PROVIDERS = (DEFAULT_SITE_CONFIG?.discovery?.services?.items || [])
+const DEFAULT_PROVIDERS = (
+  DEFAULT_SITE_CONFIG?.homepage?.discovery?.services?.items || []
+)
   .filter((item) => item && item.visible !== false && item.providerId)
   .map((item) => ({
     id: Number(item.providerId) || item.providerId,

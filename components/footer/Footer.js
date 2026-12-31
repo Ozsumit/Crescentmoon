@@ -11,8 +11,10 @@ import {
   PlayCircle,
   Download,
   Smartphone,
+  Sparkles,
 } from "lucide-react";
 import { StaticDeveloperFeedback } from "@/components/feedback";
+import { captureTriggerOrigin } from "@/lib/motion";
 
 const AppleIcon = ({ className = "w-5 h-5" }) => (
   <svg
@@ -312,8 +314,29 @@ const Footer = ({ siteConfig = null }) => {
 
         {/* --- ROW 3: FOOTER BOTTOM --- */}
         <div className="border-t border-border p-5 sm:p-6 md:p-8 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 md:pb-8 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
-          <div className="text-xs text-muted-foreground font-mono">
-            © {currentYear} VASS INC. / COMSIC
+          <div className="flex items-center gap-3 text-xs text-muted-foreground font-mono">
+            <span>© {currentYear} VASS INC. / COMSIC</span>
+            {siteConfig?.general?.changelog?.enabled && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  window.dispatchEvent(
+                    new CustomEvent("cmoon:open-changelog", {
+                      detail: { origin: captureTriggerOrigin(e) },
+                    }),
+                  );
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border bg-muted/50 text-[11px] font-sans font-semibold text-foreground hover:bg-accent transition-colors press-feedback"
+              >
+                <Sparkles size={11} className="text-primary" />
+                <span>
+                  What&apos;s New
+                  {siteConfig.general.changelog.version
+                    ? ` v${siteConfig.general.changelog.version}`
+                    : ""}
+                </span>
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-1 sm:gap-6">
             {[
