@@ -202,10 +202,8 @@ const SpotlightCarousel = ({
     return () => stopAutoplay();
   }, [isPaused, currentSlide, isLoading, spotlights.length, stopAutoplay]);
 
-  // Fetch details for current and next slide
-  useEffect(() => {
-    if (spotlights.length > 0) {
-      const [favoriteIds, setFavoriteIds] = useState(() => new Set());
+  // Favorites state synced with localStorage
+  const [favoriteIds, setFavoriteIds] = useState(() => new Set());
 
   useEffect(() => {
     const readFavs = () => {
@@ -246,8 +244,10 @@ const SpotlightCarousel = ({
     }
   }, []);
 
-  const currentItem = spotlights[currentSlide];
-  const isFavorited = favoriteIds.has(String(currentItem.id));
+  // Fetch details for current and next slide
+  useEffect(() => {
+    if (spotlights.length > 0) {
+      const currentItem = spotlights[currentSlide];
       if (
         currentItem &&
         (!trailers[currentItem.id] || !logos[currentItem.id])
@@ -296,47 +296,6 @@ const SpotlightCarousel = ({
         No content available
       </div>
     );
-
-  const [favoriteIds, setFavoriteIds] = useState(() => new Set());
-
-  useEffect(() => {
-    const readFavs = () => {
-      try {
-        const list = JSON.parse(localStorage.getItem("favorites") || "[]");
-        if (Array.isArray(list)) {
-          setFavoriteIds(new Set(list.map((i) => String(i?.id))));
-        }
-      } catch {
-        /* ignore storage errors */
-      }
-    };
-    readFavs();
-    window.addEventListener("storage", readFavs);
-    return () => window.removeEventListener("storage", readFavs);
-  }, []);
-
-  const toggleSpotlightFavorite = useCallback((item) => {
-    if (!item?.id) return;
-    try {
-      const list = JSON.parse(localStorage.getItem("favorites") || "[]");
-      const safeList = Array.isArray(list) ? list : [];
-      const key = String(item.id);
-      const exists = safeList.some((i) => String(i?.id) === key);
-      const next = exists
-        ? safeList.filter((i) => String(i?.id) !== key)
-        : [
-            ...safeList,
-            {
-              ...item,
-              media_type: item.media_type === "tv" ? "tv" : "movie",
-            },
-          ];
-      localStorage.setItem("favorites", JSON.stringify(next));
-      setFavoriteIds(new Set(next.map((i) => String(i?.id))));
-    } catch {
-      /* ignore storage errors */
-    }
-  }, []);
 
   const currentItem = spotlights[currentSlide];
   const isFavorited = favoriteIds.has(String(currentItem.id));
