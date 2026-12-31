@@ -26,6 +26,7 @@ import {
 import { LiquidHeart } from "@/components/ui/liquid-heart";
 import { OriginModal } from "@/components/ui/origin-modal";
 import { captureTriggerOrigin } from "@/lib/motion";
+import ShareButton from "@/components/ShareButton";
 import { motion, AnimatePresence } from "framer-motion";
 import useSettingsStore from "@/components/settings-store";
 import { MOVIE_SERVERS as DEFAULT_VIDEO_SOURCES } from "@/lib/config";
@@ -697,14 +698,16 @@ const MovieInfo = ({
                     {isFavorite ? "Saved" : "Save"}
                   </span>
                 </button>
-                <button
-                  onClick={handleNativeShare}
-                  className="flex-1 min-w-0 sm:flex-none h-11 sm:w-12 sm:h-12 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-0 rounded-xl transition-all active:scale-95 shadow-md bg-muted border border-border text-foreground hover:bg-muted/80"
-                  title="Share"
-                >
-                  <Share2 size={18} />
-                  <span className="sm:hidden text-[11px] font-bold whitespace-nowrap">Share</span>
-                </button>
+                <ShareButton
+                  title={MovieDetail?.title || "Movie"}
+                  text={`Watch ${MovieDetail?.title || "this movie"} on Cmoon`}
+                  url={`/movie/${MovieDetail?.id}`}
+                  label="Share"
+                  variant="outline"
+                  align="right"
+                  direction="down"
+                  className="flex-1 min-w-0 sm:flex-none"
+                />
                 {canDownloadMovie && (
                   <button
                     onClick={(e) => {

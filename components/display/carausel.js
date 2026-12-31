@@ -14,6 +14,8 @@ import {
   Tv,
   Film,
   Calendar,
+  Heart,
+  Youtube,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import ShareButton from "@/components/ShareButton";
@@ -203,7 +205,49 @@ const SpotlightCarousel = ({
   // Fetch details for current and next slide
   useEffect(() => {
     if (spotlights.length > 0) {
-      const currentItem = spotlights[currentSlide];
+      const [favoriteIds, setFavoriteIds] = useState(() => new Set());
+
+  useEffect(() => {
+    const readFavs = () => {
+      try {
+        const list = JSON.parse(localStorage.getItem("favorites") || "[]");
+        if (Array.isArray(list)) {
+          setFavoriteIds(new Set(list.map((i) => String(i?.id))));
+        }
+      } catch {
+        /* ignore storage errors */
+      }
+    };
+    readFavs();
+    window.addEventListener("storage", readFavs);
+    return () => window.removeEventListener("storage", readFavs);
+  }, []);
+
+  const toggleSpotlightFavorite = useCallback((item) => {
+    if (!item?.id) return;
+    try {
+      const list = JSON.parse(localStorage.getItem("favorites") || "[]");
+      const safeList = Array.isArray(list) ? list : [];
+      const key = String(item.id);
+      const exists = safeList.some((i) => String(i?.id) === key);
+      const next = exists
+        ? safeList.filter((i) => String(i?.id) !== key)
+        : [
+            ...safeList,
+            {
+              ...item,
+              media_type: item.media_type === "tv" ? "tv" : "movie",
+            },
+          ];
+      localStorage.setItem("favorites", JSON.stringify(next));
+      setFavoriteIds(new Set(next.map((i) => String(i?.id))));
+    } catch {
+      /* ignore storage errors */
+    }
+  }, []);
+
+  const currentItem = spotlights[currentSlide];
+  const isFavorited = favoriteIds.has(String(currentItem.id));
       if (
         currentItem &&
         (!trailers[currentItem.id] || !logos[currentItem.id])
@@ -253,7 +297,49 @@ const SpotlightCarousel = ({
       </div>
     );
 
+  const [favoriteIds, setFavoriteIds] = useState(() => new Set());
+
+  useEffect(() => {
+    const readFavs = () => {
+      try {
+        const list = JSON.parse(localStorage.getItem("favorites") || "[]");
+        if (Array.isArray(list)) {
+          setFavoriteIds(new Set(list.map((i) => String(i?.id))));
+        }
+      } catch {
+        /* ignore storage errors */
+      }
+    };
+    readFavs();
+    window.addEventListener("storage", readFavs);
+    return () => window.removeEventListener("storage", readFavs);
+  }, []);
+
+  const toggleSpotlightFavorite = useCallback((item) => {
+    if (!item?.id) return;
+    try {
+      const list = JSON.parse(localStorage.getItem("favorites") || "[]");
+      const safeList = Array.isArray(list) ? list : [];
+      const key = String(item.id);
+      const exists = safeList.some((i) => String(i?.id) === key);
+      const next = exists
+        ? safeList.filter((i) => String(i?.id) !== key)
+        : [
+            ...safeList,
+            {
+              ...item,
+              media_type: item.media_type === "tv" ? "tv" : "movie",
+            },
+          ];
+      localStorage.setItem("favorites", JSON.stringify(next));
+      setFavoriteIds(new Set(next.map((i) => String(i?.id))));
+    } catch {
+      /* ignore storage errors */
+    }
+  }, []);
+
   const currentItem = spotlights[currentSlide];
+  const isFavorited = favoriteIds.has(String(currentItem.id));
   const title = currentItem.title || currentItem.name || "Untitled";
   const releaseYear = (
     currentItem.release_date ||
@@ -422,20 +508,35 @@ const SpotlightCarousel = ({
             </div>
 
             {/* Mobile Action Row */}
-            <div className="flex items-center gap-2.5 w-full max-w-xs pt-1">
+            <div className="flex items-center gap-2 w-full max-w-xs pt-1">
               <Link
                 href={href}
-                className="flex-1 min-h-[48px] w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground py-3.5 rounded-xl font-bold text-sm transition-transform active:scale-95 shadow-lg shadow-primary/20"
+                className="flex-1 min-h-[48px] w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground py-3 rounded-xl font-bold text-sm transition-transform active:scale-95 shadow-lg shadow-primary/20"
               >
                 <Play size={18} className="fill-current" />
                 <span>Play</span>
               </Link>
 
+              <button
+                type="button"
+                onClick={() => toggleSpotlightFavorite(currentItem)}
+                aria-label={isFavorited ? "Remove from library" : "Save to library"}
+                title={isFavorited ? "Saved" : "Save to library"}
+                className={`flex items-center justify-center w-12 h-12 shrink-0 rounded-xl border backdrop-blur-md transition-all active:scale-95 ${
+                  isFavorited
+                    ? "bg-rose-500/20 border-rose-400/50 text-rose-400"
+                    : "bg-white/10 border-white/20 text-white hover:bg-white/20"
+                }`}
+              >
+                <Heart size={18} className={isFavorited ? "fill-current" : ""} />
+              </button>
+
               <ShareButton
                 title={title}
-                text={`Watch ${title} (${releaseYear || "Now"}) on Cmoon`}
+                text={`Watch ${title}${releaseYear ? ` (${releaseYear})` : ""} on Cmoon`}
                 url={href}
                 label="Share"
+                variant="icon"
                 align="right"
                 direction="up"
                 className="shrink-0"
@@ -540,22 +641,49 @@ const SpotlightCarousel = ({
                 </p>
 
                 {/* Desktop Buttons */}
-                <div className="flex items-center gap-4 pt-2">
+                <div className="flex items-center gap-3 pt-2">
                   <Link href={href}>
-                    <button className="group flex items-center gap-3 bg-primary text-primary-foreground px-8 py-3.5 rounded-xl font-bold tracking-tight hover:scale-105 hover:bg-primary/90 transition-all duration-300 shadow-xl shadow-primary/25">
+                    <button className="group flex items-center gap-3 bg-primary text-primary-foreground px-7 py-3.5 rounded-xl font-bold tracking-tight hover:scale-[1.03] hover:bg-primary/90 transition-all duration-300 shadow-xl shadow-primary/25">
                       <Play
-                        size={20}
+                        size={19}
                         className="fill-primary-foreground group-hover:scale-110 transition-transform"
                       />
                       <span>Play Now</span>
                     </button>
                   </Link>
 
+                  {trailerKey && (
+                    <a
+                      href={`https://www.youtube.com/watch?v=${trailerKey}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-xl transition-all font-medium text-sm flex items-center gap-2 shadow-lg shadow-black/10 active:scale-[0.98]"
+                    >
+                      <Youtube size={18} />
+                      <span>Trailer</span>
+                    </a>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => toggleSpotlightFavorite(currentItem)}
+                    aria-label={isFavorited ? "Remove from library" : "Save to library"}
+                    title={isFavorited ? "Saved to Library" : "Save to Library"}
+                    className={`flex items-center justify-center w-12 h-12 rounded-xl border backdrop-blur-xl transition-all active:scale-95 ${
+                      isFavorited
+                        ? "bg-rose-500/20 border-rose-400/50 text-rose-400"
+                        : "bg-white/10 border-white/20 text-white hover:bg-white/20"
+                    }`}
+                  >
+                    <Heart size={18} className={isFavorited ? "fill-current" : ""} />
+                  </button>
+
                   <ShareButton
                     title={title}
                     text={`Watch ${title}${releaseYear ? ` (${releaseYear})` : ""} on Cmoon`}
                     url={href}
                     label="Share"
+                    variant="icon"
                     align="left"
                     direction="up"
                   />

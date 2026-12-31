@@ -28,6 +28,7 @@ import { Card } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import ShareButton from "@/components/ShareButton";
 import HomeCards from "@/components/display/HomeCard";
 import { useTabGlide, TabGlideIndicator } from "@/components/ui/tab-pill-glide";
 import { LiquidHeart } from "@/components/ui/liquid-heart";
@@ -340,15 +341,16 @@ const TvInfo = ({
                     </span>
                   </button>
 
-                  <button
-                    onClick={handleShare}
-                  className="flex items-center justify-center gap-2 py-4 rounded-2xl border border-border bg-muted text-foreground hover:bg-muted/80 transition-all"
-                  >
-                    <Share2 size={18} />
-                    <span className="font-bold text-sm tracking-wide">
-                      SHARE
-                    </span>
-                  </button>
+                  <ShareButton
+                    title={TvDetail?.name || "Series"}
+                    text={`Watch ${TvDetail?.name || "this series"} on Cmoon`}
+                    url={`/series/${TvDetail?.id}`}
+                    label="SHARE"
+                    variant="outline"
+                    align="right"
+                    direction="up"
+                    className="w-full"
+                  />
                 </div>
 
                 {/* Quick Stats */}
