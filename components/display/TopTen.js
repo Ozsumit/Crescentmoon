@@ -187,12 +187,12 @@ const TopTen = ({
                 </div>
 
                 {/* Ranking Footer */}
-                <div className="flex items-center justify-between mt-3 px-0.5">
+                {/* <div className="flex items-center justify-between mt-3 px-0.5">
                   <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-muted-foreground">
                     Ranking / {String(index + 1).padStart(2, "0")}
                   </span>
                   <span className="w-6 h-px bg-primary/40" />
-                </div>
+                </div> */}
               </motion.div>
             </SwiperSlide>
           ))}

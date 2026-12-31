@@ -1,39 +1,57 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send, Star, Bug, Lightbulb, CheckCircle2, X } from "lucide-react";
-import { submitFeedback } from "../action"; // Adjust path as needed
 import useSettingsStore from "@/components/settings-store";
 import { FEEDBACK_THEMES } from "@/lib/feedback-themes";
 
 // ==========================================
 // 1. SHARED MICRO COMPONENTS
 // ==========================================
+
 const TypeChip = ({ active, onClick, icon: Icon, label }) => (
   <button
     type="button"
     onClick={onClick}
     className={`
-      relative px-2 sm:px-3 py-2.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-widest transition-all duration-300 flex items-center gap-1.5 flex-1 justify-center overflow-hidden border min-h-[44px] sm:min-h-0
-      ${active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-transparent text-muted-foreground hover:bg-foreground/5"}
+      relative flex flex-1 min-w-0 items-center justify-center
+      gap-1.5 overflow-hidden rounded-lg border
+      px-2 py-2.5 sm:py-2
+      text-[11px] sm:text-xs font-bold uppercase tracking-widest
+      transition-colors duration-200
+      min-h-[44px]
+      ${
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-border bg-transparent text-muted-foreground hover:bg-foreground/5"
+      }
     `}
   >
     <span className="relative z-10 flex items-center gap-1.5 whitespace-nowrap">
-      <Icon size={14} className="shrink-0" /> {label}
+      <Icon size={14} className="shrink-0" />
+      {label}
     </span>
   </button>
 );
 
 // ==========================================
-// 2. SHARED FORM LOGIC & UI (DRY Principle)
+// 2. SHARED FORM LOGIC & UI
 // ==========================================
+
 const FeedbackFormCore = ({ isPopup = false, onSuccessfulSubmit }) => {
   const { feedbackTheme } = useSettingsStore();
+
   const theme = FEEDBACK_THEMES[feedbackTheme] || FEEDBACK_THEMES.classic;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState("");
+  const [honeypot, setHoneypot] = useState("");
+
+  const submittingRef = useRef(false);
+  const successTimerRef = useRef(null);
+
   const [formData, setFormData] = useState({
     type: "review",
     rating: 1,
@@ -41,74 +59,131 @@ const FeedbackFormCore = ({ isPopup = false, onSuccessfulSubmit }) => {
     email: "",
   });
 
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current) {
+        clearTimeout(successTimerRef.current);
+      }
+    };
+  }, []);
+
+  const updateField = (field, value) => {
+    if (error) setError("");
+
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.message.trim()) return;
 
+    if (submittingRef.current) return;
+
+    const trimmedMessage = formData.message.trim();
+
+    if (!trimmedMessage) return;
+
+    if (trimmedMessage.length < 5) {
+      setError("Please provide at least 5 characters of feedback.");
+      return;
+    }
+
+    submittingRef.current = true;
     setIsSubmitting(true);
-    // Replace with actual API call
-    const res = await submitFeedback(formData);
-    setIsSubmitting(false);
+    setError("");
 
-    if (res.success) {
-      setSuccess(true);
-      // Save to localStorage so popup never bothers them again
-      localStorage.setItem("feedback_submitted", "true");
+    try {
+      const response = await fetch("/api/feedback", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...formData,
+          message: trimmedMessage,
+          pageUrl: typeof window !== "undefined" ? window.location.href : "",
+          website: honeypot,
+        }),
+      });
 
-      if (onSuccessfulSubmit) onSuccessfulSubmit();
+      const res = await response.json().catch(() => ({}));
 
-      // Reset form after 4 seconds
-      setTimeout(() => {
-        setSuccess(false);
-        setFormData({ type: "review", rating: 1, message: "", email: "" });
-      }, 4000);
+      if (response.ok && res?.success) {
+        setSuccess(true);
+
+        try {
+          localStorage.setItem("feedback_submitted", "true");
+        } catch {}
+
+        if (onSuccessfulSubmit) {
+          onSuccessfulSubmit();
+        }
+
+        successTimerRef.current = setTimeout(() => {
+          setSuccess(false);
+
+          setFormData({
+            type: "review",
+            rating: 1,
+            message: "",
+            email: "",
+          });
+        }, 4000);
+      } else {
+        setError(res?.error || "Failed to send feedback. Please try again.");
+      }
+    } catch {
+      setError("Network error. Please check your connection and try again.");
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
-  // --- Dynamic Styles based on Component Type & Theme ---
-  const pulseDotClass = isPopup ? theme.pulse : "bg-primary/20";
-
   const successContainerClass = isPopup
-    ? "flex flex-col items-center justify-center py-8 sm:py-10 text-center"
-    : `flex flex-col items-center justify-center py-8 sm:py-10 text-center border border-border rounded-2xl bg-foreground/5`;
-
-  const focusBorderClass = isPopup
-    ? `focus:border-primary/40`
-    : "focus:border-primary/40";
+    ? "flex flex-1 min-h-[150px] flex-col items-center justify-center py-5 text-center"
+    : "flex flex-col items-center justify-center py-8 sm:py-10 text-center border border-border rounded-2xl bg-foreground/5";
 
   const submitBtnClass = isPopup
-    ? `${theme.accent} ${theme.accentText} shadow-[0_0_15px_rgba(255,255,255,0.2)]`
+    ? `${theme.accent} ${theme.accentText} shadow-[0_0_15px_rgba(255,255,255,0.12)]`
     : "bg-primary text-primary-foreground hover:opacity-90";
 
   return (
-    <>
+    <div className={`flex flex-col ${isPopup ? "min-h-0 flex-1" : "w-full"}`}>
+      {/* Form heading */}
+
       <h3
-        className={`text-[11px] sm:text-xs font-mono uppercase tracking-widest mb-4 sm:mb-6 flex items-center gap-2 ${isPopup ? theme.text : "text-muted-foreground"}`}
+        className={`shrink-0 text-[11px] sm:text-xs font-mono uppercase tracking-widest mb-3 sm:mb-4 flex items-center gap-2 ${
+          isPopup ? theme.text : "text-muted-foreground"
+        }`}
       >
-        {/* <span
-          className={`w-2 h-2 rounded-full animate-pulse ${pulseDotClass}`}
-        ></span> */}
         Feedback
       </h3>
 
-      <div className="relative">
+      <div
+        className={`relative ${isPopup ? "min-h-0 flex-1 flex flex-col" : ""}`}
+      >
         <AnimatePresence mode="wait">
           {success ? (
             <motion.div
               key="success"
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
+              exit={{ opacity: 0, y: -8 }}
               className={successContainerClass}
             >
-              <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-primary/20 flex items-center justify-center mb-3 sm:mb-4">
+              <div className="h-11 w-11 rounded-full bg-primary/20 flex items-center justify-center mb-3">
                 <CheckCircle2 size={24} className="text-primary" />
               </div>
+
               <h3 className="text-xs sm:text-sm font-bold text-foreground uppercase tracking-wider mb-1">
                 Transmission Sent
               </h3>
+
               <p className="text-[11px] sm:text-xs text-muted-foreground">
-                Thank you. The developer has received your logs.
+                Thank you. The developer has received your feedback.
               </p>
             </motion.div>
           ) : (
@@ -118,49 +193,66 @@ const FeedbackFormCore = ({ isPopup = false, onSuccessfulSubmit }) => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onSubmit={handleSubmit}
-              className="flex flex-col gap-3 sm:gap-4"
+              className={`
+                flex flex-col
+                gap-3
+                ${isPopup ? "min-h-0" : ""}
+              `}
             >
-              {/* Type Selector */}
-              <div className="flex gap-1.5 sm:gap-2 w-full">
+              {/* Category selector */}
+
+              <div className="flex gap-2 sm:gap-2 w-full shrink-0">
                 <TypeChip
                   active={formData.type === "review"}
-                  onClick={() => setFormData({ ...formData, type: "review" })}
+                  onClick={() => updateField("type", "review")}
                   icon={Star}
                   label="Review"
                 />
+
                 <TypeChip
                   active={formData.type === "bug"}
-                  onClick={() => setFormData({ ...formData, type: "bug" })}
+                  onClick={() => updateField("type", "bug")}
                   icon={Bug}
                   label="Bug"
                 />
+
                 <TypeChip
                   active={formData.type === "feature"}
-                  onClick={() => setFormData({ ...formData, type: "feature" })}
+                  onClick={() => updateField("type", "feature")}
                   icon={Lightbulb}
                   label="Idea"
                 />
               </div>
 
-              {/* Dynamic Rating */}
-              <AnimatePresence>
+              {/* Dynamic rating */}
+
+              <AnimatePresence initial={false}>
                 {formData.type === "review" && (
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
-                    className="flex flex-col items-start gap-1 overflow-hidden"
+                    transition={{ duration: 0.2 }}
+                    className="flex flex-col items-start gap-2 overflow-hidden shrink-0"
                   >
                     <div className="flex gap-1 bg-foreground/5 p-1 rounded-xl border border-border">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
                           key={star}
                           type="button"
-                          onClick={() =>
-                            setFormData({ ...formData, rating: star })
-                          }
-                          // Increased padding for mobile touch targets
-                          className={`flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-1.5 rounded-lg transition-all ${formData.rating >= star ? "text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                          aria-label={`Rate ${star} out of 5 stars`}
+                          aria-pressed={formData.rating === star}
+                          onClick={() => updateField("rating", star)}
+                          className={`
+                            flex items-center justify-center
+                            w-10 h-10 sm:w-9 sm:h-9
+                            rounded-lg transition-colors
+                            ${
+                              formData.rating >= star
+                                ? "text-accent-foreground"
+                                : "text-muted-foreground hover:text-foreground"
+                            }
+                          `}
                         >
                           <Star
                             size={18}
@@ -175,102 +267,196 @@ const FeedbackFormCore = ({ isPopup = false, onSuccessfulSubmit }) => {
                 )}
               </AnimatePresence>
 
-              {/* Inputs */}
-              <div className="flex flex-col gap-2">
-                <textarea
-                  required
-                  rows={3}
-                  placeholder="Describe your issue or feedback..."
-                  value={formData.message}
-                  onChange={(e) =>
-                    setFormData({ ...formData, message: e.target.value })
-                  }
-                  className={`w-full bg-foreground/5 border border-border rounded-xl p-3 sm:p-3.5 text-base sm:text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:bg-foreground/10 transition-all resize-none ${focusBorderClass}`}
+              {/* Hidden honeypot */}
+
+              <input
+                type="text"
+                name="website"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+              />
+
+              {/* Main feedback input */}
+
+              <textarea
+                required
+                minLength={5}
+                rows={3}
+                placeholder="Describe your issue or feedback..."
+                value={formData.message}
+                onChange={(e) => updateField("message", e.target.value)}
+                className={`
+                  w-full
+                  min-h-[100px]
+                  max-h-[min(28dvh,220px)]
+                  bg-foreground/5
+                  border border-border
+                  rounded-xl
+                  p-3
+                  text-base sm:text-sm
+                  text-foreground
+                  placeholder-muted-foreground
+                  focus:outline-none
+                  focus:border-primary/40
+                  focus:bg-foreground/10
+                  transition-colors
+                  resize-y
+                  ${isPopup ? "shrink" : ""}
+                `}
+              />
+
+              {/* Submission controls */}
+
+              <div
+                className={`
+                  flex flex-col sm:flex-row gap-2 w-full
+                  ${isPopup ? "shrink-0 sticky bottom-0 z-10 pt-1 pb-0" : ""}
+                `}
+              >
+                <input
+                  type="email"
+                  placeholder="Email (optional)"
+                  value={formData.email}
+                  onChange={(e) => updateField("email", e.target.value)}
+                  className="
+                    flex-1 min-w-0 min-h-[44px]
+                    bg-foreground/5
+                    border border-border
+                    rounded-xl
+                    px-3 py-2.5
+                    text-base sm:text-sm
+                    text-foreground
+                    placeholder-muted-foreground
+                    focus:outline-none
+                    focus:border-primary/40
+                    focus:bg-foreground/10
+                    transition-colors
+                  "
                 />
-                {/* Changed to flex-col on mobile, flex-row on larger screens */}
-                <div className="flex flex-col sm:flex-row gap-2 w-full">
-                  <input
-                    type="email"
-                    placeholder="Email (optional)"
-                    value={formData.email}
-                    onChange={(e) =>
-                      setFormData({ ...formData, email: e.target.value })
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting || !formData.message.trim()}
+                  className={`
+                    min-h-[44px]
+                    py-2.5 sm:py-0
+                    px-6
+                    rounded-xl
+                    flex items-center justify-center gap-2
+                    font-bold text-xs uppercase tracking-widest
+                    transition-colors shrink-0
+                    ${
+                      isSubmitting || !formData.message.trim()
+                        ? "bg-foreground/5 text-muted-foreground cursor-not-allowed"
+                        : submitBtnClass
                     }
-                    className={`flex-1 min-w-0 min-h-[44px] sm:min-h-0 bg-foreground/5 border border-border rounded-xl p-3 text-base sm:text-sm text-foreground placeholder-muted-foreground focus:outline-none focus:bg-foreground/10 transition-all ${focusBorderClass}`}
-                  />
-                  <button
-                    type="submit"
-                    disabled={isSubmitting || !formData.message.trim()}
-                    className={`
-                      min-h-[44px] sm:min-h-0 py-3 sm:py-0 px-6 rounded-xl flex items-center justify-center gap-2 font-bold text-xs uppercase tracking-widest transition-all shrink-0
-                      ${isSubmitting || !formData.message.trim() ? "bg-foreground/5 text-muted-foreground cursor-not-allowed" : submitBtnClass}
-                    `}
-                  >
-                    {isSubmitting ? (
-                      <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{
-                          repeat: Infinity,
-                          duration: 1,
-                          ease: "linear",
-                        }}
-                        className="w-4 h-4 border-2 border-black border-t-transparent rounded-full"
-                      />
-                    ) : (
-                      <>
-                        <Send size={16} />
-                        <span className="sm:hidden">Send</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+                  `}
+                >
+                  {isSubmitting ? (
+                    <motion.div
+                      animate={{ rotate: 360 }}
+                      transition={{
+                        repeat: Infinity,
+                        duration: 1,
+                        ease: "linear",
+                      }}
+                      className="w-4 h-4 border-2 border-current border-t-transparent rounded-full"
+                    />
+                  ) : (
+                    <>
+                      <Send size={16} />
+                      <span>Send</span>
+                    </>
+                  )}
+                </button>
               </div>
+
+              {/* Error state */}
+
+              <AnimatePresence>
+                {error && (
+                  <motion.p
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    role="alert"
+                    className="
+                      text-xs text-red-400
+                      bg-red-500/10
+                      border border-red-500/20
+                      rounded-xl px-3 py-2
+                      overflow-hidden
+                    "
+                  >
+                    {error}
+                  </motion.p>
+                )}
+              </AnimatePresence>
             </motion.form>
           )}
         </AnimatePresence>
       </div>
-    </>
+    </div>
   );
 };
 
 // ==========================================
-// 3. EXPORT: STATIC COMPONENT (Original Design)
+// 3. EXPORT: STATIC COMPONENT
 // ==========================================
+
 export function StaticDeveloperFeedback() {
   return (
-    <div className="w-full max-w-3xl px-4 sm:px-0">
+    <div className="w-full max-w-3xl px-4  sm:px-0">
       <FeedbackFormCore />
     </div>
   );
 }
 
 // ==========================================
-// 4. EXPORT: POPUP COMPONENT (Floating/Pulsating)
+// 4. EXPORT: POPUP COMPONENT
 // ==========================================
+
 export function PopupDeveloperFeedback() {
   const [isVisible, setIsVisible] = useState(false);
 
-  useEffect(() => {
-    const lastDismissed = localStorage.getItem("feedback_dismissed");
-    const feedbackSubmitted = localStorage.getItem("feedback_submitted");
+  const { showFeedbackPopup, feedbackTheme } = useSettingsStore();
 
-    if (feedbackSubmitted) return;
-    if (lastDismissed) {
-      const oneDayInMs = 72 * 60 * 60 * 1000;
-      if (Date.now() - parseInt(lastDismissed) < oneDayInMs) return;
+  const theme = FEEDBACK_THEMES[feedbackTheme] || FEEDBACK_THEMES.classic;
+
+  useEffect(() => {
+    try {
+      const lastDismissed = localStorage.getItem("feedback_dismissed");
+      const feedbackSubmitted = localStorage.getItem("feedback_submitted");
+
+      if (feedbackSubmitted) return;
+
+      if (lastDismissed) {
+        const oneDayInMs = 72 * 60 * 60 * 1000;
+
+        if (Date.now() - parseInt(lastDismissed, 10) < oneDayInMs) {
+          return;
+        }
+      }
+    } catch {
+      // Continue if localStorage is unavailable.
     }
 
     const timer = setTimeout(() => setIsVisible(true), 15000);
+
     return () => clearTimeout(timer);
   }, []);
 
   const handleDismiss = () => {
     setIsVisible(false);
-    localStorage.setItem("feedback_dismissed", Date.now().toString());
-  };
 
-  const { showFeedbackPopup, feedbackTheme } = useSettingsStore();
-  const theme = FEEDBACK_THEMES[feedbackTheme] || FEEDBACK_THEMES.classic;
+    try {
+      localStorage.setItem("feedback_dismissed", Date.now().toString());
+    } catch {}
+  };
 
   if (!showFeedbackPopup) return null;
 
@@ -278,46 +464,98 @@ export function PopupDeveloperFeedback() {
     <AnimatePresence>
       {isVisible && (
         <motion.div
-          initial={{ opacity: 0, y: 100 }}
+          initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 20 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-3 sm:left-4 sm:right-8 sm:bottom-8 sm:max-w-md sm:w-11/12 z-[9999]"
+          transition={{
+            duration: 0.35,
+            ease: [0.16, 1, 0.3, 1],
+          }}
+          className="
+            fixed
+            left-3 right-3
+            bottom-[max(0.75rem,env(safe-area-inset-bottom))]
+            sm:left-auto sm:right-8 sm:bottom-8
+            sm:w-[min(420px,calc(100vw-2rem))]
+            z-[9999]
+            flex flex-col
+            max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]
+            sm:max-h-[calc(100dvh-4rem)]
+          "
+          role="dialog"
+          aria-modal="false"
+          aria-label="Feedback form"
         >
-          {/* 
-            Swiss Style Container: 
-            Thick borders, deep corners, solid off-set shadow 
-          */}
           <div
-            className={`${theme.bg} border-4 ${theme.border} rounded-2xl sm:rounded-[2rem] p-5 sm:p-8 flex flex-col gap-4 sm:gap-6 relative transition-colors duration-500 max-h-[calc(100dvh-2rem)] overflow-y-auto`}
+            className={`
+              ${theme.bg}
+              border-4 ${theme.border}
+              rounded-2xl sm:rounded-[2rem]
+              p-4 sm:p-6 md:p-7
+              flex flex-col
+              min-h-0
+              overflow-hidden
+              shadow-2xl
+              transition-colors duration-300
+            `}
           >
-            {/* Header Area */}
-            <div className="flex items-start justify-between">
+            {/* Fixed header */}
+
+            <div className="flex items-start justify-between shrink-0 mb-4 sm:mb-5">
               <h2
-                className={`text-2xl sm:text-3xl font-black uppercase tracking-tighter leading-none ${theme.text}`}
+                className={`
+                  text-2xl sm:text-3xl
+                  font-black uppercase
+                  tracking-tighter leading-none
+                  ${theme.text}
+                `}
               >
                 Feedback
                 <br />
                 Loop.
               </h2>
+
               <button
                 type="button"
                 onClick={handleDismiss}
                 aria-label="Dismiss feedback popup"
-                className={`w-11 h-11 sm:w-10 sm:h-10 flex items-center justify-center shrink-0 ${theme.accent} ${theme.accentText} rounded-full hover:opacity-80 transition-colors`}
+                className={`
+                  w-10 h-10 sm:w-11 sm:h-11
+                  flex items-center justify-center
+                  shrink-0
+                  ${theme.accent}
+                  ${theme.accentText}
+                  rounded-full
+                  hover:opacity-80
+                  active:scale-95
+                  transition-all
+                `}
               >
                 <X size={20} />
               </button>
             </div>
 
-            {/* Passing isPopup={true} to your existing Core logic 
-                (The Core logic uses this to style the buttons/layout) */}
-            <FeedbackFormCore
-              isPopup={true}
-              onSuccessfulSubmit={() => {
-                setTimeout(() => setIsVisible(false), 3000);
-              }}
-            />
+            {/* Scrollable content area */}
+
+            <div
+              className="
+                min-h-0 flex-1
+                overflow-y-auto
+                overscroll-contain
+                scrollbar-thin
+                scrollbar-thumb-foreground/10
+                scrollbar-track-transparent
+              "
+            >
+              <FeedbackFormCore
+                isPopup={true}
+                onSuccessfulSubmit={() => {
+                  setTimeout(() => {
+                    setIsVisible(false);
+                  }, 3000);
+                }}
+              />
+            </div>
           </div>
         </motion.div>
       )}

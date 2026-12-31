@@ -11,10 +11,8 @@ import {
   PlayCircle,
   Download,
   Smartphone,
-  Sparkles,
 } from "lucide-react";
 import { StaticDeveloperFeedback } from "@/components/feedback";
-import { captureTriggerOrigin } from "@/lib/motion";
 
 const AppleIcon = ({ className = "w-5 h-5" }) => (
   <svg
@@ -63,8 +61,7 @@ const Footer = ({ siteConfig = null }) => {
   const appPlatforms = [
     {
       key: "mac",
-      enabled:
-        appsCfg.mac?.enabled !== undefined ? appsCfg.mac.enabled : true,
+      enabled: appsCfg.mac?.enabled !== undefined ? appsCfg.mac.enabled : true,
       platform: appsCfg.mac?.label || "macOS",
       format: appsCfg.mac?.format || "Download .dmg",
       version: appsCfg.mac?.version || "",
@@ -200,55 +197,57 @@ const Footer = ({ siteConfig = null }) => {
                   {siteName}
                 </span>
               </div>
-              <h2 className="text-3xl md:text-5xl font-medium tracking-tight leading-[1.1] max-w-md">
+              <h2 className="text-3xl md:text-5xl font-medium tracking-tight leading-[1.1] max-w-full">
                 {footerTagline}
               </h2>
             </div>
 
             {/* App Downloads */}
             {appDownloads.length > 0 && (
-            <div className="relative z-10">
-              <p className="text-xs font-mono text-muted-foreground uppercase tracking-widest mb-4">
-                Get the App
-              </p>
-              <div className="flex flex-wrap gap-3">
-                {appDownloads.map(({ key, platform, format, version, href, icon: Icon }) => (
-                  <a
-                    key={key || platform}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    download
-                    className="group flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-foreground/[0.02] hover:bg-foreground/[0.06] hover:border-foreground/30 transition-all duration-300 min-w-[175px]"
-                  >
-                    <Icon className="w-5 h-5 text-foreground shrink-0" />
-                    <div className="flex flex-col leading-tight">
-                      <span className="text-sm font-semibold text-foreground">
-                        {platform}
-                        {version ? (
-                          <span className="ml-1.5 text-[10px] font-mono text-muted-foreground font-normal">
-                            {version}
+              <div className="relative z-10">
+                <p className="text-xs font-mono text-muted-foreground uppercase tracking-widest mb-4">
+                  Get the App
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {appDownloads.map(
+                    ({ key, platform, format, version, href, icon: Icon }) => (
+                      <a
+                        key={key || platform}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download
+                        className="group flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-foreground/[0.02] hover:bg-foreground/[0.06] hover:border-foreground/30 transition-all duration-300 min-w-[175px]"
+                      >
+                        <Icon className="w-5 h-5 text-foreground shrink-0" />
+                        <div className="flex flex-col leading-tight">
+                          <span className="text-sm font-semibold text-foreground">
+                            {platform}
+                            {version ? (
+                              <span className="ml-1.5 text-[10px] font-mono text-muted-foreground font-normal">
+                                {version}
+                              </span>
+                            ) : null}
                           </span>
-                        ) : null}
-                      </span>
-                      <span className="text-[11px] font-mono text-muted-foreground">
-                        {format}
-                      </span>
-                    </div>
-                    <Download
-                      size={14}
-                      className="ml-auto text-muted-foreground group-hover:text-foreground group-hover:translate-y-0.5 transition-all"
-                    />
-                  </a>
-                ))}
+                          <span className="text-[11px] font-mono text-muted-foreground">
+                            {format}
+                          </span>
+                        </div>
+                        <Download
+                          size={14}
+                          className="ml-auto text-muted-foreground group-hover:text-foreground group-hover:translate-y-0.5 transition-all"
+                        />
+                      </a>
+                    ),
+                  )}
+                </div>
               </div>
-            </div>
             )}
           </div>
 
           {/* Inline Developer Feedback Form */}
           {enableFeedback && (
-            <div className="p-5 sm:p-8 md:p-12 lg:p-16 flex flex-col justify-center bg-foreground/[0.01]">
+            <div className="p-5 sm:p-8 md:p-12 lg:p-4 flex flex-col justify-center bg-foreground/[0.01]">
               <StaticDeveloperFeedback />
             </div>
           )}
@@ -314,29 +313,8 @@ const Footer = ({ siteConfig = null }) => {
 
         {/* --- ROW 3: FOOTER BOTTOM --- */}
         <div className="border-t border-border p-5 sm:p-6 md:p-8 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 md:pb-8 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
-          <div className="flex items-center gap-3 text-xs text-muted-foreground font-mono">
-            <span>© {currentYear} VASS INC. / COMSIC</span>
-            {siteConfig?.general?.changelog?.enabled && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  window.dispatchEvent(
-                    new CustomEvent("cmoon:open-changelog", {
-                      detail: { origin: captureTriggerOrigin(e) },
-                    }),
-                  );
-                }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border bg-muted/50 text-[11px] font-sans font-semibold text-foreground hover:bg-accent transition-colors press-feedback"
-              >
-                <Sparkles size={11} className="text-primary" />
-                <span>
-                  What&apos;s New
-                  {siteConfig.general.changelog.version
-                    ? ` v${siteConfig.general.changelog.version}`
-                    : ""}
-                </span>
-              </button>
-            )}
+          <div className="text-xs text-muted-foreground font-mono">
+            © {currentYear} VASS INC. / COMSIC
           </div>
           <div className="flex items-center gap-1 sm:gap-6">
             {[
