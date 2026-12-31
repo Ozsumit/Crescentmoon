@@ -4,12 +4,52 @@ import React, { useEffect, useState, useCallback } from "react";
 import FavoriteDisplay from "@/components/display/favouriteDisplay";
 import { Skeleton, PosterCardSkeleton } from "@/components/ui/skeleton";
 
+const getFavKey = (item) => {
+  const isTv =
+    item?.media_type === "tv" ||
+    (!item?.media_type && Boolean(item?.first_air_date && !item?.release_date));
+  return `${isTv ? "tv" : "movie"}:${String(item?.id)}`;
+};
+
+const deduplicateFavorites = (list) => {
+  if (!Array.isArray(list)) return [];
+  const map = new Map();
+  for (const item of list) {
+    if (!item || item.id === undefined || item.id === null) continue;
+    const key = getFavKey(item);
+    const existing = map.get(key);
+    if (!existing) {
+      map.set(key, item);
+      continue;
+    }
+    // Keep whichever entry has more complete metadata (e.g. release_date / poster_path)
+    const existingScore =
+      (existing.release_date || existing.first_air_date ? 2 : 0) +
+      (existing.poster_path ? 1 : 0) +
+      (existing.overview ? 1 : 0);
+    const nextScore =
+      (item.release_date || item.first_air_date ? 2 : 0) +
+      (item.poster_path ? 1 : 0) +
+      (item.overview ? 1 : 0);
+    if (nextScore > existingScore) {
+      map.set(key, { ...existing, ...item });
+    } else {
+      map.set(key, { ...item, ...existing });
+    }
+  }
+  return Array.from(map.values());
+};
+
 const readStoredFavorites = () => {
   try {
     const raw = localStorage.getItem("favorites");
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((item) => item && item.id) : [];
+    const deduped = deduplicateFavorites(parsed);
+    if (Array.isArray(parsed) && deduped.length !== parsed.length) {
+      localStorage.setItem("favorites", JSON.stringify(deduped));
+    }
+    return deduped;
   } catch {
     return [];
   }
@@ -18,6 +58,7 @@ const readStoredFavorites = () => {
 const writeStoredFavorites = (list) => {
   try {
     localStorage.setItem("favorites", JSON.stringify(list));
+    window.dispatchEvent(new Event("favorites-updated"));
     return true;
   } catch {
     return false;
@@ -36,20 +77,26 @@ const FavoritesPage = () => {
   }, []);
 
   useEffect(() => {
+    const syncFavorites = () => {
+      setFavorites(readStoredFavorites());
+    };
     const handleStorage = (e) => {
-      if (!e.key || e.key === "favorites") {
-        setFavorites(readStoredFavorites());
-      }
+      if (!e.key || e.key === "favorites") syncFavorites();
     };
     window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
+    window.addEventListener("favorites-updated", syncFavorites);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("favorites-updated", syncFavorites);
+    };
   }, []);
 
   const toggleFavorite = useCallback((item) => {
     setFavorites((prev) => {
-      const exists = prev.some((fav) => fav.id === item.id);
+      const targetKey = getFavKey(item);
+      const exists = prev.some((fav) => getFavKey(fav) === targetKey);
       const next = exists
-        ? prev.filter((fav) => fav.id !== item.id)
+        ? prev.filter((fav) => getFavKey(fav) !== targetKey)
         : [item, ...prev];
       if (!writeStoredFavorites(next)) {
         setError("Could not save changes to your browser storage.");
