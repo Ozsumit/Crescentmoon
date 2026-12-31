@@ -11,11 +11,17 @@ export default function ThemeWrapper({ children, defaultSiteConfig = null }) {
     customCursor: showCustomCursor,
     siteTheme,
     customTheme,
+    borderRadiusPreset,
+    fontScale,
+    reducedMotion,
   } = useSettingsStore();
   const [isHovering, setIsHovering] = useState(false);
+  const effectiveRadiusKey =
+    borderRadiusPreset || defaultSiteConfig?.visual?.borderRadius;
   const radiusPreset =
-    RADIUS_PRESETS[defaultSiteConfig?.visual?.borderRadius] ||
-    RADIUS_PRESETS.default;
+    RADIUS_PRESETS[effectiveRadiusKey] || RADIUS_PRESETS.default;
+  const rootFontSize =
+    fontScale === "small" ? "15px" : fontScale === "large" ? "17px" : "16px";
 
   const currentTheme =
     siteTheme === "custom"
@@ -96,6 +102,19 @@ export default function ThemeWrapper({ children, defaultSiteConfig = null }) {
       }}
     >
       <style jsx global>{`
+        html {
+          font-size: ${rootFontSize};
+        }
+        ${reducedMotion
+          ? `
+          *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+          }
+        `
+          : ""}
         :root {
           --background: ${currentTheme.colors.background};
           --foreground: ${currentTheme.colors.foreground};
@@ -198,7 +217,9 @@ export default function ThemeWrapper({ children, defaultSiteConfig = null }) {
         }
       `}</style>
 
-      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      <MotionConfig reducedMotion={reducedMotion ? "always" : "user"}>
+        {children}
+      </MotionConfig>
     </div>
   );
 }

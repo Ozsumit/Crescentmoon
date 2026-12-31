@@ -533,6 +533,97 @@ const SettingsModal = ({ isOpen, onClose, origin = null }) => {
                     </motion.div>
                   )}
 
+                  <div className="space-y-4 rounded-xl bg-card/80 border border-border/60 p-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-foreground">
+                          Corner Style
+                        </span>
+                        {settings.borderRadiusPreset && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              settings.setBorderRadiusPreset(null);
+                              triggerToast();
+                            }}
+                            className="text-[11px] text-primary hover:underline"
+                          >
+                            Reset to default
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-4 gap-2">
+                        {[
+                          { id: "sharp", label: "Sharp" },
+                          { id: "compact", label: "Compact" },
+                          { id: "default", label: "Default" },
+                          { id: "soft", label: "Soft" },
+                        ].map((opt) => {
+                          const active =
+                            (settings.borderRadiusPreset || "default") === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                settings.setBorderRadiusPreset(opt.id);
+                                triggerToast();
+                              }}
+                              className={`rounded-lg py-2 text-xs font-medium border transition-colors ${
+                                active
+                                  ? "border-primary bg-primary/15 text-primary"
+                                  : "border-border bg-muted/50 text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <span className="text-xs font-bold text-foreground block">
+                        Text Size
+                      </span>
+                      <div className="grid grid-cols-3 gap-2">
+                        {[
+                          { id: "small", label: "Compact (15px)" },
+                          { id: "default", label: "Standard (16px)" },
+                          { id: "large", label: "Large (17px)" },
+                        ].map((opt) => {
+                          const active =
+                            (settings.fontScale || "default") === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                settings.setFontScale(opt.id);
+                                triggerToast();
+                              }}
+                              className={`rounded-lg py-2 text-xs font-medium border transition-colors ${
+                                active
+                                  ? "border-primary bg-primary/15 text-primary"
+                                  : "border-border bg-muted/50 text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  <ToggleCard
+                    icon={Sliders}
+                    title="Reduce Motion"
+                    description="Minimize transitions and animations throughout Cmoon."
+                    value={Boolean(settings.reducedMotion)}
+                    onToggle={settings.setReducedMotion}
+                  />
+
                   <ToggleCard
                     icon={MousePointer2}
                     title="Custom Cursor"

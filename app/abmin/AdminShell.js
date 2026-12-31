@@ -31,7 +31,6 @@ import {
   Users,
   Navigation,
   PanelBottom,
-  Palette,
 } from "lucide-react";
 import {
   saveAdminConfig,
@@ -115,40 +114,34 @@ const FooterSection = dynamic(
 
 const NAV_GROUPS = [
   {
-    label: "Overview",
+    label: "Core",
     items: [
       { id: "overview", label: "Overview", icon: LayoutDashboard },
-      { id: "appearance", label: "Website Appearance", icon: Palette },
+      { id: "homepage", label: "Homepage", icon: LayoutGrid },
+      { id: "content", label: "Content & TMDB", icon: Film },
+      { id: "spotlight", label: "Spotlight", icon: Sparkles },
+      { id: "discovery", label: "Discovery", icon: Compass },
     ],
   },
   {
     label: "Site & CMS",
     items: [
-      { id: "homepage", label: "Homepage Builder", icon: LayoutGrid },
       { id: "navigation", label: "Navigation", icon: Navigation },
-      { id: "links", label: "Link Manager", icon: Link2 },
+      { id: "links", label: "Links", icon: Link2 },
       { id: "social", label: "Social Media", icon: Share2 },
       { id: "team", label: "Team", icon: Users },
       { id: "footer", label: "Footer", icon: PanelBottom },
-    ],
-  },
-  {
-    label: "Content & Media",
-    items: [
-      { id: "spotlight", label: "Spotlight Studio", icon: Sparkles },
-      { id: "content", label: "Content & TMDB", icon: Film },
-      { id: "discovery", label: "Discovery Rows", icon: Compass },
       { id: "media", label: "Media Library", icon: ImageIcon },
     ],
   },
   {
-    label: "Streaming & Ops",
+    label: "System",
     items: [
       { id: "sources", label: "Video Sources", icon: PlayCircle },
       { id: "downloads", label: "Downloads", icon: Download },
       { id: "feedback", label: "Feedback", icon: MessageSquare },
-      { id: "settings", label: "System Settings", icon: Settings },
-      { id: "health", label: "System & Logs", icon: Activity },
+      { id: "settings", label: "Settings", icon: Settings },
+      { id: "health", label: "Health & Logs", icon: Activity },
     ],
   },
 ];
@@ -165,7 +158,6 @@ const CONFIG_DIRTY_IDS = new Set([
   "social",
   "team",
   "footer",
-  "appearance",
   "settings",
 ]);
 
@@ -506,19 +498,6 @@ export default function AdminShell({
               onNavigate={setActiveNav}
               onInvalidateCaches={handleInvalidateCaches}
               isPending={isPending}
-            />
-          )}
-
-          {activeNav === "appearance" && (
-            <SettingsSection
-              config={config}
-              setConfig={setConfig}
-              overview={initialOverview}
-              sources={sources}
-              onSave={handleSaveConfig}
-              onNotify={notify}
-              isPending={isPending}
-              initialSubTab="appearance"
             />
           )}
 

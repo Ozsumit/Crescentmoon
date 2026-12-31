@@ -41,6 +41,9 @@ const useSettingsStore = create(
       siteTheme: "space_gray",
       homepageLayout: null, // null = follow admin default ("default" | "editorial")
       homepageBrowseMode: null, // null = follow admin default ("pagination" | "infinite")
+      borderRadiusPreset: null, // null = follow admin default ("sharp" | "compact" | "default" | "soft")
+      fontScale: "default", // "small" | "default" | "large"
+      reducedMotion: false,
       customTheme: {
         background: "240 10% 3.9%",
         foreground: "0 0% 98%",
@@ -171,6 +174,9 @@ const useSettingsStore = create(
       setSiteTheme: (theme) => set({ siteTheme: theme }),
       setHomepageLayout: (layout) => set({ homepageLayout: layout }),
       setHomepageBrowseMode: (mode) => set({ homepageBrowseMode: mode }),
+      setBorderRadiusPreset: (preset) => set({ borderRadiusPreset: preset }),
+      setFontScale: (scale) => set({ fontScale: scale }),
+      setReducedMotion: (enabled) => set({ reducedMotion: Boolean(enabled) }),
       setCustomTheme: (theme) =>
         set((state) => ({
           customTheme: { ...state.customTheme, ...theme },
@@ -200,6 +206,9 @@ const useSettingsStore = create(
           siteTheme: "space_gray",
           homepageLayout: null,
           homepageBrowseMode: null,
+          borderRadiusPreset: null,
+          fontScale: "default",
+          reducedMotion: false,
           customTheme: {
             background: "240 10% 3.9%",
             foreground: "0 0% 98%",
