@@ -1,64 +1,71 @@
 "use client";
 
 import React from "react";
-import {
-  CheckCircle2,
-  AlertTriangle,
-  X,
-  Loader2,
-} from "lucide-react";
+import { CheckCircle2, AlertTriangle, X, Loader2 } from "lucide-react";
 
 export const adminInputCls =
-  "w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/60 transition-colors disabled:opacity-50";
+  "w-full rounded-md border border-border bg-background/80 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-primary/60 transition-colors disabled:opacity-50";
 
 export const adminSelectCls =
-  "w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/60 transition-colors disabled:opacity-50";
+  "w-full rounded-md border border-border bg-background/80 px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-primary/60 transition-colors disabled:opacity-50";
 
 export const adminBtnPrimary =
-  "inline-flex items-center justify-center gap-1.5 rounded-md bg-zinc-100 text-zinc-950 hover:bg-white px-3.5 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-1.5 rounded-md bg-primary text-primary-foreground hover:opacity-90 px-3.5 py-2 text-xs font-medium transition-opacity disabled:opacity-50 disabled:cursor-not-allowed";
 
 export const adminBtnSecondary =
-  "inline-flex items-center justify-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 hover:text-white px-3 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-1.5 rounded-md border border-border bg-card text-foreground hover:bg-accent/70 px-3 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 
 export const adminBtnDanger =
-  "inline-flex items-center justify-center gap-1.5 rounded-md border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 px-3 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-1.5 rounded-md border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 px-3 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 
-export function SectionCard({ title, description, actions, children, className = "" }) {
+export function SectionCard({
+  title,
+  description,
+  actions,
+  children,
+  className = "",
+}) {
   return (
     <section
-      className={`rounded-lg border border-zinc-800/90 bg-zinc-900/50 ${className}`}
+      className={`rounded-xl border border-border bg-card/80 backdrop-blur-sm ${className}`}
     >
       {(title || description || actions) && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800/80 px-4 py-3.5">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/80 px-4 sm:px-5 py-3.5">
+          <div className="min-w-0">
             {title && (
-              <h2 className="text-sm font-semibold text-zinc-100 tracking-tight">
+              <h2 className="font-display text-sm font-semibold text-foreground tracking-tight">
                 {title}
               </h2>
             )}
             {description && (
-              <p className="text-xs text-zinc-400 mt-0.5">{description}</p>
+              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                {description}
+              </p>
             )}
           </div>
-          {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+          {actions && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {actions}
+            </div>
+          )}
         </div>
       )}
-      <div className="p-4">{children}</div>
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   );
 }
 
 export function StatusBadge({ status = "neutral", children }) {
   const styles = {
-    success: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-    warning: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-    danger: "border-rose-500/30 bg-rose-500/10 text-rose-300",
-    info: "border-indigo-500/30 bg-indigo-500/10 text-indigo-300",
-    neutral: "border-zinc-700 bg-zinc-800/80 text-zinc-300",
+    success: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
+    warning: "border-amber-500/30 bg-amber-500/10 text-amber-400",
+    danger: "border-rose-500/30 bg-rose-500/10 text-rose-400",
+    info: "border-primary/30 bg-primary/10 text-primary",
+    neutral: "border-border bg-muted/70 text-muted-foreground",
   };
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium ${styles[status] || styles.neutral}`}
+      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${styles[status] || styles.neutral}`}
     >
       {children}
     </span>
@@ -69,10 +76,12 @@ export function FieldRow({ label, hint, children, className = "" }) {
   return (
     <div className={`space-y-1.5 ${className}`}>
       <div className="flex items-center justify-between gap-2">
-        <label className="block text-xs font-medium text-zinc-300">
+        <label className="block text-xs font-medium text-foreground/90">
           {label}
         </label>
-        {hint && <span className="text-[11px] text-zinc-500">{hint}</span>}
+        {hint && (
+          <span className="text-[11px] text-muted-foreground">{hint}</span>
+        )}
       </div>
       {children}
     </div>
@@ -81,15 +90,19 @@ export function FieldRow({ label, hint, children, className = "" }) {
 
 export function EmptyState({ icon: Icon, title, description, action }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-800 bg-zinc-950/40 px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background/40 px-6 py-12 text-center">
       {Icon && (
-        <div className="mb-3 rounded-md border border-zinc-800 bg-zinc-900 p-2.5 text-zinc-400">
+        <div className="mb-3 rounded-lg border border-border bg-card p-2.5 text-muted-foreground">
           <Icon size={18} />
         </div>
       )}
-      <p className="text-sm font-medium text-zinc-200">{title}</p>
+      <p className="font-display text-sm font-semibold text-foreground">
+        {title}
+      </p>
       {description && (
-        <p className="mt-1 max-w-sm text-xs text-zinc-500">{description}</p>
+        <p className="mt-1 max-w-sm text-xs text-muted-foreground leading-relaxed">
+          {description}
+        </p>
       )}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -110,24 +123,26 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-md rounded-lg border border-zinc-800 bg-zinc-900 p-5 shadow-2xl">
+      <div className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-sm font-semibold text-zinc-100">{title}</h3>
+          <h3 className="font-display text-sm font-semibold text-foreground">
+            {title}
+          </h3>
           <button
             type="button"
             onClick={onCancel}
-            className="text-zinc-500 hover:text-zinc-200"
+            className="text-muted-foreground hover:text-foreground transition-colors"
             aria-label="Close"
           >
             <X size={16} />
           </button>
         </div>
         {description && (
-          <p className="mt-2 text-xs text-zinc-400 leading-relaxed">
+          <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
             {description}
           </p>
         )}
@@ -162,10 +177,10 @@ export function ToastBanner({ toast, onDismiss }) {
   return (
     <div
       role="status"
-      className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-xs font-medium shadow-xl ${
+      className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs font-medium shadow-xl backdrop-blur-md ${
         isError
-          ? "border-rose-500/40 bg-zinc-900 text-rose-200"
-          : "border-emerald-500/40 bg-zinc-900 text-zinc-100"
+          ? "border-rose-500/40 bg-card text-rose-300"
+          : "border-emerald-500/40 bg-card text-foreground"
       }`}
     >
       {isError ? (
@@ -178,12 +193,52 @@ export function ToastBanner({ toast, onDismiss }) {
         <button
           type="button"
           onClick={onDismiss}
-          className="ml-1 text-zinc-500 hover:text-zinc-200"
+          className="ml-1 text-muted-foreground hover:text-foreground"
           aria-label="Dismiss"
         >
           <X size={13} />
         </button>
       )}
     </div>
+  );
+}
+
+export function ToggleSwitch({ checked, onChange, label, description, id }) {
+  return (
+    <label
+      htmlFor={id}
+      className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background/50 px-3 py-2.5 cursor-pointer hover:bg-accent/40 transition-colors"
+    >
+      <div className="min-w-0">
+        {label && (
+          <p className="text-xs font-medium text-foreground truncate">{label}</p>
+        )}
+        {description && (
+          <p className="text-[11px] text-muted-foreground truncate">
+            {description}
+          </p>
+        )}
+      </div>
+      <span
+        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
+          checked
+            ? "bg-primary border-primary"
+            : "bg-muted border-border"
+        }`}
+      >
+        <input
+          id={id}
+          type="checkbox"
+          checked={Boolean(checked)}
+          onChange={(e) => onChange?.(e.target.checked)}
+          className="sr-only"
+        />
+        <span
+          className={`inline-block h-3.5 w-3.5 rounded-full bg-background shadow-sm transition-transform ${
+            checked ? "translate-x-4" : "translate-x-0.5"
+          }`}
+        />
+      </span>
+    </label>
   );
 }

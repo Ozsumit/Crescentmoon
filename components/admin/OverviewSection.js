@@ -6,19 +6,18 @@ import {
   Globe,
   HardDrive,
   PlayCircle,
-  MessageSquare,
   Film,
   LayoutGrid,
   RefreshCw,
   ArrowRight,
   Clock,
   AlertTriangle,
+  Link2,
+  Share2,
+  Users,
+  PanelBottom,
 } from "lucide-react";
-import {
-  SectionCard,
-  StatusBadge,
-  adminBtnSecondary,
-} from "./ui";
+import { SectionCard, StatusBadge, adminBtnSecondary } from "./ui";
 
 export default function OverviewSection({
   overview,
@@ -39,16 +38,19 @@ export default function OverviewSection({
     (config?.homepage?.featuredMovieIds?.length || 0) +
     (config?.homepage?.featuredTvIds?.length || 0) +
     (config?.homepage?.spotlightIds?.length || 0);
-  const hiddenCount = config?.homepage?.hiddenTmdbIds?.length || 0;
-  const draftCount = overrides.filter((o) => o.status === "draft").length;
+  const linkCount = (config?.links?.items || []).filter((l) => l.enabled).length;
+  const socialCount = (config?.socialProfiles?.items || []).filter(
+    (s) => s.enabled && s.url,
+  ).length;
+  const teamCount = (config?.team?.members || []).filter((m) => m.active).length;
+  const footerColCount = (config?.footer?.columns || []).length;
 
   const metrics = overview?.metrics || {};
 
   return (
     <div className="space-y-4">
-      {/* Maintenance Banner Alert if active */}
       {config?.general?.maintenanceMode && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-300">
           <div className="flex items-center gap-2.5">
             <AlertTriangle size={15} className="text-amber-400 shrink-0" />
             <span>
@@ -59,7 +61,7 @@ export default function OverviewSection({
           <button
             type="button"
             onClick={() => onNavigate("settings")}
-            className="text-amber-300 underline underline-offset-2 hover:text-white shrink-0"
+            className="text-amber-300 underline underline-offset-2 hover:text-foreground shrink-0"
           >
             Configure
           </button>
@@ -68,8 +70,8 @@ export default function OverviewSection({
 
       {/* System Connectivity Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-lg border border-zinc-800/90 bg-zinc-900/50 p-3.5">
-          <div className="flex items-center justify-between text-xs text-zinc-400">
+        <div className="rounded-xl border border-border bg-card/70 p-4">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <Database size={13} /> Neon PostgreSQL
             </span>
@@ -77,44 +79,54 @@ export default function OverviewSection({
               {overview?.dbConnected ? "Connected" : "Offline"}
             </StatusBadge>
           </div>
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-2.5 text-xs text-muted-foreground">
             {overview?.runtime?.platform || "Serverless"} •{" "}
-            <span className="tabular-nums">{metrics.dbQueries ?? 0}</span> queries
+            <span className="tabular-nums text-foreground font-medium">
+              {metrics.dbQueries ?? 0}
+            </span>{" "}
+            queries
           </p>
         </div>
 
-        <div className="rounded-lg border border-zinc-800/90 bg-zinc-900/50 p-3.5">
-          <div className="flex items-center justify-between text-xs text-zinc-400">
+        <div className="rounded-xl border border-border bg-card/70 p-4">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <Globe size={13} /> TMDB API
             </span>
-            <StatusBadge status={overview?.tmdbConfigured ? "success" : "danger"}>
+            <StatusBadge
+              status={overview?.tmdbConfigured ? "success" : "danger"}
+            >
               {overview?.tmdbConfigured ? "Configured" : "Missing Key"}
             </StatusBadge>
           </div>
-          <p className="mt-2 text-xs text-zinc-500 tabular-nums">
-            {metrics.tmdbCacheHitRate ?? 0}% dedupe rate ({metrics.tmdbRequests ?? 0} req)
+          <p className="mt-2.5 text-xs text-muted-foreground tabular-nums">
+            <span className="text-foreground font-medium">
+              {metrics.tmdbCacheHitRate ?? 0}%
+            </span>{" "}
+            dedupe rate ({metrics.tmdbRequests ?? 0} req)
           </p>
         </div>
 
-        <div className="rounded-lg border border-zinc-800/90 bg-zinc-900/50 p-3.5">
-          <div className="flex items-center justify-between text-xs text-zinc-400">
+        <div className="rounded-xl border border-border bg-card/70 p-4">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <HardDrive size={13} /> Vercel Blob
+              <HardDrive size={13} /> Media Storage
             </span>
-            <StatusBadge status={overview?.blobConfigured ? "success" : "warning"}>
-              {overview?.blobConfigured ? "Connected" : "Not Configured"}
+            <StatusBadge
+              status={overview?.blobConfigured ? "success" : "warning"}
+            >
+              {overview?.blobConfigured ? "Connected" : "Not Set"}
             </StatusBadge>
           </div>
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-2.5 text-xs text-muted-foreground">
             {overview?.blobConfigured
-              ? "Media uploads enabled"
+              ? "Blob uploads enabled"
               : "Set BLOB_READ_WRITE_TOKEN"}
           </p>
         </div>
 
-        <div className="rounded-lg border border-zinc-800/90 bg-zinc-900/50 p-3.5">
-          <div className="flex items-center justify-between text-xs text-zinc-400">
+        <div className="rounded-xl border border-border bg-card/70 p-4">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <PlayCircle size={13} /> Video Sources
             </span>
@@ -122,73 +134,97 @@ export default function OverviewSection({
               {activeSources}/{sources.length} active
             </StatusBadge>
           </div>
-          <p className="mt-2 text-xs text-zinc-500 tabular-nums">
+          <p className="mt-2.5 text-xs text-muted-foreground tabular-nums">
             {movieSources} Movie • {tvSources} TV providers
           </p>
         </div>
       </div>
 
-      {/* Operational Counters & Quick Actions */}
+      {/* CMS Summary & Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <SectionCard
-          title="Catalog & Curation"
-          description="Live TMDB-backed curation and overrides"
+          title="Site Content & Curation"
+          description="Live snapshot of CMS-managed site configuration"
           className="lg:col-span-2"
         >
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="rounded-md border border-zinc-800/80 bg-zinc-950/60 p-3">
-              <span className="text-[11px] text-zinc-500">Curated Slots</span>
-              <p className="mt-1 text-xl font-semibold text-zinc-100 tabular-nums">
-                {featuredCount}
-              </p>
-              <span className="text-[11px] text-zinc-500">Spotlight & Featured</span>
-            </div>
-            <div className="rounded-md border border-zinc-800/80 bg-zinc-950/60 p-3">
-              <span className="text-[11px] text-zinc-500">Metadata Overrides</span>
-              <p className="mt-1 text-xl font-semibold text-zinc-100 tabular-nums">
-                {overrides.length}
-              </p>
-              <span className="text-[11px] text-zinc-500">
-                {draftCount} draft(s)
+            <button
+              type="button"
+              onClick={() => onNavigate("links")}
+              className="text-left rounded-lg border border-border bg-background/60 p-3 hover:border-primary/40 hover:bg-accent/30 transition-colors"
+            >
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <Link2 size={12} /> Links
               </span>
-            </div>
-            <div className="rounded-md border border-zinc-800/80 bg-zinc-950/60 p-3">
-              <span className="text-[11px] text-zinc-500">Hidden Titles</span>
-              <p className="mt-1 text-xl font-semibold text-zinc-100 tabular-nums">
-                {hiddenCount}
+              <p className="mt-1 font-display text-xl font-bold text-foreground tabular-nums">
+                {linkCount}
               </p>
-              <span className="text-[11px] text-zinc-500">Filtered from Home</span>
-            </div>
-            <div className="rounded-md border border-zinc-800/80 bg-zinc-950/60 p-3">
-              <span className="text-[11px] text-zinc-500">User Feedback</span>
-              <p className="mt-1 text-xl font-semibold text-zinc-100 tabular-nums">
-                {feedbacks.length}
+              <span className="text-[11px] text-muted-foreground">active</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("social")}
+              className="text-left rounded-lg border border-border bg-background/60 p-3 hover:border-primary/40 hover:bg-accent/30 transition-colors"
+            >
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <Share2 size={12} /> Socials
+              </span>
+              <p className="mt-1 font-display text-xl font-bold text-foreground tabular-nums">
+                {socialCount}
               </p>
-              <span className="text-[11px] text-zinc-500">Submitted entries</span>
-            </div>
+              <span className="text-[11px] text-muted-foreground">live</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("team")}
+              className="text-left rounded-lg border border-border bg-background/60 p-3 hover:border-primary/40 hover:bg-accent/30 transition-colors"
+            >
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <Users size={12} /> Team
+              </span>
+              <p className="mt-1 font-display text-xl font-bold text-foreground tabular-nums">
+                {teamCount}
+              </p>
+              <span className="text-[11px] text-muted-foreground">members</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("footer")}
+              className="text-left rounded-lg border border-border bg-background/60 p-3 hover:border-primary/40 hover:bg-accent/30 transition-colors"
+            >
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <PanelBottom size={12} /> Footer
+              </span>
+              <p className="mt-1 font-display text-xl font-bold text-foreground tabular-nums">
+                {footerColCount}
+              </p>
+              <span className="text-[11px] text-muted-foreground">
+                columns • {featuredCount} curated
+              </span>
+            </button>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => onNavigate("content")}
-              className={adminBtnSecondary}
-            >
-              <Film size={13} /> Search & Import TMDB
-            </button>
-            <button
-              type="button"
               onClick={() => onNavigate("homepage")}
               className={adminBtnSecondary}
             >
-              <LayoutGrid size={13} /> Edit Homepage Layout
+              <LayoutGrid size={13} /> Homepage Builder
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("content")}
+              className={adminBtnSecondary}
+            >
+              <Film size={13} /> TMDB Content ({overrides.length})
             </button>
             <button
               type="button"
               onClick={() => onNavigate("sources")}
               className={adminBtnSecondary}
             >
-              <PlayCircle size={13} /> Manage Video Sources
+              <PlayCircle size={13} /> Video Sources
             </button>
             <button
               type="button"
@@ -196,7 +232,10 @@ export default function OverviewSection({
               disabled={isPending}
               className={adminBtnSecondary}
             >
-              <RefreshCw size={13} className={isPending ? "animate-spin" : ""} />
+              <RefreshCw
+                size={13}
+                className={isPending ? "animate-spin" : ""}
+              />
               Purge Caches
             </button>
           </div>
@@ -208,18 +247,18 @@ export default function OverviewSection({
             <button
               type="button"
               onClick={() => onNavigate("feedback")}
-              className="text-xs text-zinc-400 hover:text-zinc-100 inline-flex items-center gap-1"
+              className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 transition-colors"
             >
               View all <ArrowRight size={12} />
             </button>
           }
         >
           {feedbacks.length === 0 ? (
-            <p className="text-xs text-zinc-500 py-4 text-center">
+            <p className="text-xs text-muted-foreground py-6 text-center">
               No feedback entries recorded.
             </p>
           ) : (
-            <div className="divide-y divide-zinc-800/70">
+            <div className="divide-y divide-border/70">
               {feedbacks.slice(0, 4).map((fb) => (
                 <div key={fb.id} className="py-2.5 first:pt-0 last:pb-0">
                   <div className="flex items-center justify-between gap-2">
@@ -235,12 +274,12 @@ export default function OverviewSection({
                       {fb.type}
                     </StatusBadge>
                     {fb.rating && (
-                      <span className="text-[11px] text-zinc-400 tabular-nums">
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
                         {fb.rating}/5
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-zinc-300 line-clamp-2">
+                  <p className="mt-1 text-xs text-foreground/85 line-clamp-2">
                     {fb.message}
                   </p>
                 </div>
@@ -257,19 +296,19 @@ export default function OverviewSection({
           <button
             type="button"
             onClick={() => onNavigate("health")}
-            className="text-xs text-zinc-400 hover:text-zinc-100 inline-flex items-center gap-1"
+            className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 transition-colors"
           >
             Full log <ArrowRight size={12} />
           </button>
         }
       >
         {logs.length === 0 ? (
-          <p className="text-xs text-zinc-500 py-4 text-center">
+          <p className="text-xs text-muted-foreground py-6 text-center">
             No administrative actions recorded yet. Changes you make will appear
             here.
           </p>
         ) : (
-          <div className="divide-y divide-zinc-800/70">
+          <div className="divide-y divide-border/70">
             {logs.slice(0, 6).map((log) => (
               <div
                 key={log.id}
@@ -277,9 +316,11 @@ export default function OverviewSection({
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <StatusBadge status="neutral">{log.entityType}</StatusBadge>
-                  <span className="text-zinc-200 truncate">{log.summary}</span>
+                  <span className="text-foreground/90 truncate">
+                    {log.summary}
+                  </span>
                 </div>
-                <span className="text-[11px] text-zinc-500 shrink-0 flex items-center gap-1 tabular-nums">
+                <span className="text-[11px] text-muted-foreground shrink-0 flex items-center gap-1 tabular-nums">
                   <Clock size={11} />
                   {new Date(log.createdAt).toLocaleString()}
                 </span>

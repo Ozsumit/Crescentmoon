@@ -35,8 +35,9 @@ export default function SettingsSection({
   onSave,
   onNotify,
   isPending,
+  initialSubTab = "general",
 }) {
-  const [subTab, setSubTab] = useState("general");
+  const [subTab, setSubTab] = useState(initialSubTab);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -681,6 +682,39 @@ export default function SettingsSection({
                     }
                   />
                 </div>
+              </FieldRow>
+              <FieldRow label="Border Radius Preset">
+                <select
+                  className={adminSelectCls}
+                  value={config.visual.borderRadius || "default"}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      visual: { ...p.visual, borderRadius: e.target.value },
+                    }))
+                  }
+                >
+                  <option value="sharp">Sharp (0.375rem)</option>
+                  <option value="compact">Compact (0.75rem)</option>
+                  <option value="default">Default (1.5rem)</option>
+                  <option value="soft">Soft (1.75rem)</option>
+                </select>
+              </FieldRow>
+              <FieldRow label="Section Spacing Preset">
+                <select
+                  className={adminSelectCls}
+                  value={config.visual.sectionSpacing || "default"}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      visual: { ...p.visual, sectionSpacing: e.target.value },
+                    }))
+                  }
+                >
+                  <option value="compact">Compact</option>
+                  <option value="default">Default</option>
+                  <option value="spacious">Spacious</option>
+                </select>
               </FieldRow>
               <FieldRow label="Footer Tagline" className="md:col-span-2">
                 <input
