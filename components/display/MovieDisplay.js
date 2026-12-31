@@ -13,6 +13,8 @@ const MovieDisplay = ({
   totalPages = 10,
   filterLabel = "",
   hasFilter = false,
+  providers = [],
+  activeProvider = "",
 }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -58,6 +60,39 @@ const MovieDisplay = ({
             </p>
           </div>
         </div>
+
+        {/* Admin-configured Streaming Provider Filter Pills */}
+        {providers.length > 0 && (
+          <div className="mb-6 flex items-center gap-2 overflow-x-auto scrollbar-none pb-1">
+            <Link
+              href="/movie"
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors press-feedback ${
+                !activeProvider && !filterLabel
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-card text-muted-foreground border-border hover:text-foreground hover:bg-accent"
+              }`}
+            >
+              All
+            </Link>
+            {providers.map((p) => {
+              const isActive = String(activeProvider) === String(p.providerId);
+              const href = `/movie?provider=${encodeURIComponent(p.providerId)}&label=${encodeURIComponent(p.name)}`;
+              return (
+                <Link
+                  key={p.id || p.providerId}
+                  href={href}
+                  className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors press-feedback ${
+                    isActive
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-card text-muted-foreground border-border hover:text-foreground hover:bg-accent"
+                  }`}
+                >
+                  {p.name}
+                </Link>
+              );
+            })}
+          </div>
+        )}
 
         {/* Card Grid matching Homepage density */}
         {movies.length > 0 ? (

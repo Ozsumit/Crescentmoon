@@ -8,6 +8,8 @@ const MoviesClient = ({
   pageid = 1,
   totalPages = 10,
   hasFilter = false,
+  providers = [],
+  activeProvider = "",
 }) => {
   return (
     <div className="pt-16 h-auto">
@@ -17,6 +19,8 @@ const MoviesClient = ({
         pageid={pageid}
         totalPages={totalPages}
         hasFilter={hasFilter}
+        providers={providers}
+        activeProvider={activeProvider}
       />
     </div>
   );

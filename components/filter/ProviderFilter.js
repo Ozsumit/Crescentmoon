@@ -2,39 +2,28 @@
 import React from "react";
 import Image from "next/image";
 import useGenreStore from "@/components/zustand";
+import { DEFAULT_SITE_CONFIG } from "@/lib/config-schema";
 
-const TMDB_LOGO_BASE = "https://image.tmdb.org/t/p/w92";
+const DEFAULT_PROVIDERS = (DEFAULT_SITE_CONFIG?.discovery?.services?.items || [])
+  .filter((item) => item && item.visible !== false && item.providerId)
+  .map((item) => ({
+    id: Number(item.providerId) || item.providerId,
+    name: item.name,
+    logo: item.imageUrl || "",
+  }));
 
-const PROVIDERS = [
-  {
-    id: 8,
-    name: "Netflix",
-    logo: `${TMDB_LOGO_BASE}/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg`,
-  },
-  {
-    id: 119,
-    name: "Amazon Prime Video",
-    logo: `${TMDB_LOGO_BASE}/emthp39XA2YScoYL1p0sdbAH2WA.jpg`,
-  },
-  {
-    id: 337,
-    name: "Disney+",
-    logo: `${TMDB_LOGO_BASE}/7rwgEs15tFwyR9NPQ5vpzxTj19Q.jpg`,
-  },
-  {
-    id: 15,
-    name: "Hulu",
-    logo: `${TMDB_LOGO_BASE}/giwM8XX4V2AQb9vsoN7yti82tKK.jpg`,
-  },
-  {
-    id: 350,
-    name: "Apple TV+",
-    logo: `${TMDB_LOGO_BASE}/2E03IAZsX4ZaUqM7tXlctEPMGWS.jpg`,
-  },
-];
-
-const ProviderFilter = () => {
+const ProviderFilter = ({ providers = null }) => {
   const { activeProviders, toggleProvider, clearProviders } = useGenreStore();
+  const list =
+    Array.isArray(providers) && providers.length > 0
+      ? providers
+          .filter((item) => item && item.visible !== false && (item.providerId || item.id))
+          .map((item) => ({
+            id: Number(item.providerId || item.id) || item.providerId || item.id,
+            name: item.name,
+            logo: item.imageUrl || item.logo || "",
+          }))
+      : DEFAULT_PROVIDERS;
 
   return (
     <div className="mb-10 w-full overflow-hidden">
@@ -44,6 +33,7 @@ const ProviderFilter = () => {
         </h4>
         {activeProviders?.length > 0 && (
           <button
+            type="button"
             onClick={clearProviders}
             className="text-[10px] font-bold text-primary hover:underline"
           >
@@ -51,25 +41,32 @@ const ProviderFilter = () => {
           </button>
         )}
       </div>
-      <div className="flex gap-4 overflow-x-auto pb-4 custom-scrollbar">
-        {PROVIDERS.map((provider) => {
+      <div className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-none">
+        {list.map((provider) => {
           const isActive = activeProviders?.includes(provider.id);
           return (
             <button
+              type="button"
               key={provider.id}
               onClick={() => toggleProvider(provider.id)}
-              className={`relative flex-shrink-0 w-12 h-12 md:w-16 md:h-16 rounded-2xl overflow-hidden transition-[transform,opacity,filter,box-shadow] duration-150 ease-out active:scale-95 ring-2 ${
+              className={`relative flex-shrink-0 inline-flex items-center gap-2 px-3.5 h-10 rounded-full border text-xs font-semibold transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-95 ${
                 isActive
-                  ? "ring-primary scale-105 shadow-lg"
-                  : "ring-transparent grayscale opacity-60 hover:grayscale-0 hover:opacity-100 hover:scale-105"
+                  ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                  : "bg-card text-muted-foreground border-border hover:text-foreground hover:bg-accent"
               }`}
             >
-              <Image
-                src={provider.logo}
-                alt={provider.name}
-                fill
-                className="object-cover"
-              />
+              {provider.logo && (
+                <span className="relative w-5 h-5 rounded-full overflow-hidden shrink-0">
+                  <Image
+                    src={provider.logo}
+                    alt={provider.name}
+                    fill
+                    sizes="20px"
+                    className="object-cover"
+                  />
+                </span>
+              )}
+              <span>{provider.name}</span>
             </button>
           );
         })}

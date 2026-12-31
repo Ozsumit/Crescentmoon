@@ -8,6 +8,8 @@ const TvClient = ({
   pageid = 1,
   totalPages = 10,
   hasFilter = false,
+  providers = [],
+  activeProvider = "",
 }) => {
   return (
     <div className="h-auto pt-16">
@@ -17,6 +19,8 @@ const TvClient = ({
         pageid={pageid}
         totalPages={totalPages}
         hasFilter={hasFilter}
+        providers={providers}
+        activeProvider={activeProvider}
       />
     </div>
   );
