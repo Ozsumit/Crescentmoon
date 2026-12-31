@@ -174,7 +174,7 @@ const SearchResultItem = ({ item, isSelected, onClick, searchQuery }) => {
   return (
     <div
       onClick={onClick}
-      className={`group relative flex items-center gap-4 p-3 rounded-2xl cursor-pointer transition-[background-color,color,transform] duration-200 ease-out select-none ${
+      className={`group relative flex items-center gap-3.5 p-2.5 sm:p-3 w-full min-w-0 rounded-2xl cursor-pointer transition-[background-color,color,transform] duration-200 ease-out select-none ${
         isSelected
           ? "text-foreground"
           : "text-muted-foreground hover:text-foreground"
@@ -693,7 +693,7 @@ const QuickSearch = ({
                   </div>
                 </div>
               ) : currentList.length > 0 ? (
-                <div className="grid gap-1 results-list-container">
+                <div className="flex flex-col gap-1 min-w-0 results-list-container">
                   <div className="px-3 py-1.5 text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-2 select-none">
                     {normalizedTerm.length >= 2 ? (
                       <>

@@ -189,32 +189,29 @@ const Header = ({ siteConfig = null }) => {
     <>
       <header
         style={{ paddingTop: "env(safe-area-inset-top)" }}
-        className={`fixed top-0 left-0 right-0 z-[100] border-b transition-all duration-300 ease-out flex flex-col ${
+        className={`fixed top-0 left-0 right-0 z-[100] border-b transition-[transform,background-color,border-color] duration-300 ease-out flex flex-col ${
           isHidden ? "-translate-y-full" : "translate-y-0"
         } ${
-          isScrolled || isMobileMenuOpen
-            ? "bg-background/80 backdrop-blur-md border-border"
-            : "bg-background/95 backdrop-blur-md border-transparent"
+          isScrolled || isMobileMenuOpen || isSearchExpanded
+            ? "bg-background/85 backdrop-blur-xl border-border/70 shadow-sm"
+            : "bg-background/70 backdrop-blur-md border-transparent"
         }`}
       >
         {/* MAIN NAVIGATION */}
-        <div className="w-full h-16 md:h-20 flex items-stretch relative z-20">
+        <div className="w-full max-w-[2000px] mx-auto h-16 md:h-[72px] px-3 sm:px-5 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 relative z-20">
           {/* BRANDING */}
-          <div className="flex items-center px-2 sm:px-3 md:px-10 md:border-r border-border bg-gradient-to-r from-foreground/5 to-transparent shrink-0">
-            {" "}
-            <div
-              onClick={handleLogoClick}
-              className="relative z-50 cursor-pointer"
-            >
-              <Logo />
-            </div>
+          <div
+            onClick={handleLogoClick}
+            className="relative z-50 flex items-center shrink-0 cursor-pointer"
+          >
+            <Logo />
           </div>
 
           {/* DESKTOP NAVIGATION */}
-          <div className="hidden xl:flex flex-1 items-center justify-center">
+          <div className="hidden xl:flex flex-1 items-center justify-center min-w-0">
             <nav
               ref={navContainerRef}
-              className="relative flex items-center gap-10"
+              className="relative flex items-center gap-8"
             >
               {navLinks.map((link) => {
                 const isActive = pathname === link.href;
@@ -224,22 +221,20 @@ const Header = ({ siteConfig = null }) => {
                     key={link.href}
                     ref={registerNavTab(link.href)}
                     href={link.href}
-                    className="group relative py-2"
+                    className="group relative py-2 px-1"
                   >
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-xs font-bold uppercase tracking-[0.15em] transition-colors duration-300 ${
-                          isActive
-                            ? "text-foreground"
-                            : "text-muted-foreground group-hover:text-foreground"
-                        }`}
-                      >
-                        {link.label}
-                      </span>
-                    </div>
+                    <span
+                      className={`text-xs font-bold uppercase tracking-[0.14em] transition-colors duration-200 ${
+                        isActive
+                          ? "text-foreground"
+                          : "text-muted-foreground group-hover:text-foreground"
+                      }`}
+                    >
+                      {link.label}
+                    </span>
 
                     {!isActive && (
-                      <span className="absolute bottom-0 left-0 h-[2px] w-0 bg-primary/50 transition-all duration-300 ease-out group-hover:w-full" />
+                      <span className="absolute bottom-0 left-0 h-[2px] w-0 bg-primary/40 rounded-full transition-all duration-200 ease-out group-hover:w-full" />
                     )}
                   </Link>
                 );
@@ -251,28 +246,26 @@ const Header = ({ siteConfig = null }) => {
             </nav>
           </div>
 
-          {/* MOBILE SPACER */}
-          <div className="xl:hidden flex-1" />
-
           {/* NAVIGATION ACTIONS */}
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {/* SEARCH */}
             {showSearch && (
               <>
-                <div className="relative hidden md:flex items-center justify-end h-full w-32 lg:w-40 px-4 lg:px-5 border-l border-border shrink-0">
+                {/* Desktop: fixed-width slot so expansion never shifts neighbors or clips borders */}
+                <div className="relative hidden md:block w-36 lg:w-44 h-10 shrink-0">
                   <div
                     ref={desktopSearchRef}
-                    className={`absolute right-4 lg:right-5 top-1/2 -translate-y-1/2 flex items-center h-10 rounded-full border transition-[width,background-color,border-color,padding,box-shadow] duration-[240ms] ease-out-expo overflow-hidden ${
+                    className={`absolute right-0 top-0 flex items-center h-10 rounded-full border transition-[width,background-color,border-color,padding,box-shadow] duration-[260ms] ease-out-expo overflow-hidden ${
                       isSearchExpanded
-                        ? "z-30 w-72 lg:w-80 bg-card border-primary/50 px-3 gap-2 shadow-lg"
-                        : "z-10 w-24 lg:w-32 bg-transparent border-transparent hover:bg-accent px-2 gap-2 cursor-pointer"
+                        ? "z-30 w-72 lg:w-80 bg-card border-primary/50 px-3.5 gap-2 shadow-xl"
+                        : "z-10 w-36 lg:w-44 bg-muted/50 border-border/60 hover:border-border hover:bg-muted/80 px-3 gap-2 cursor-pointer"
                     }`}
                     onClick={() => {
                       if (!isSearchExpanded) openAnchoredSearch();
                     }}
                   >
                     <Search
-                      size={17}
+                      size={15}
                       onClick={(e) => {
                         e.stopPropagation();
                         openAnchoredSearch();
@@ -314,7 +307,7 @@ const Header = ({ siteConfig = null }) => {
                               desktopSearchInputRef.current?.focus();
                             }}
                             aria-label="Clear search"
-                            className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                            className="shrink-0 p-0.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                           >
                             <X size={13} />
                           </button>
@@ -326,41 +319,25 @@ const Header = ({ siteConfig = null }) => {
                             closeAnchoredSearch();
                           }}
                           aria-label="Close search"
-                          className="shrink-0 text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                          className="shrink-0 text-[10px] font-mono border border-border/80 px-1.5 py-0.5 rounded-md bg-muted/70 text-muted-foreground hover:text-foreground transition-colors"
                         >
                           ESC
                         </button>
                       </>
                     ) : (
-                      <div className="flex items-center gap-2 min-w-0">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openAnchoredSearch();
-                          }}
-                          className="text-xs font-bold uppercase tracking-wider hidden lg:block text-muted-foreground hover:text-foreground transition-colors"
-                          aria-label="Expand search"
-                        >
-                          Search
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openAnchoredSearch();
-                          }}
-                          title="Search (⌘K)"
-                          aria-label="Open Search"
-                          className="text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors"
-                        >
+                      <div className="flex flex-1 items-center justify-between gap-2 min-w-0">
+                        <span className="text-xs font-medium text-muted-foreground truncate">
+                          Search...
+                        </span>
+                        <span className="shrink-0 text-[10px] font-mono border border-border/70 px-1.5 py-0.5 rounded-md bg-background/60 text-muted-foreground">
                           ⌘K
-                        </button>
+                        </span>
                       </div>
                     )}
                   </div>
                 </div>
 
+                {/* Mobile search toggle */}
                 <button
                   ref={mobileSearchToggleRef}
                   type="button"
@@ -371,85 +348,85 @@ const Header = ({ siteConfig = null }) => {
                       openAnchoredSearch();
                     }
                   }}
-                  className="md:hidden flex items-center justify-center h-full w-14 text-foreground hover:bg-accent transition-colors press-feedback"
+                  className={`md:hidden flex items-center justify-center w-10 h-10 rounded-full transition-colors press-feedback ${
+                    isSearchExpanded
+                      ? "bg-primary text-primary-foreground"
+                      : "text-foreground/80 hover:text-foreground hover:bg-accent/70"
+                  }`}
                   aria-label={isSearchExpanded ? "Close search" : "Search"}
                   aria-expanded={isSearchExpanded}
                 >
-                  {isSearchExpanded ? <X size={20} /> : <Search size={20} />}
+                  {isSearchExpanded ? <X size={18} /> : <Search size={18} />}
                 </button>
               </>
             )}
 
             {/* FAVOURITES */}
             {showFavorites && (
-              <div className="flex items-center justify-center h-full w-12 sm:w-14 md:w-16 border-l border-border hover:bg-accent transition-colors">
-                <Link
-                  href="/favourites"
-                  className="flex items-center justify-center w-full h-full min-w-[44px] min-h-[44px] text-foreground"
-                  aria-label="Favourites"
-                >
-                  <Heart
-                    size={18}
-                    className={`transition-transform duration-300 ${
-                      pathname === "/favourites"
-                        ? "fill-foreground"
-                        : "hover:scale-110"
-                    }`}
-                  />
-                </Link>
-              </div>
+              <Link
+                href="/favourites"
+                className={`flex items-center justify-center w-10 h-10 rounded-full transition-colors press-feedback ${
+                  pathname === "/favourites"
+                    ? "bg-primary/15 text-primary"
+                    : "text-foreground/80 hover:text-foreground hover:bg-accent/70"
+                }`}
+                aria-label="Favourites"
+              >
+                <Heart
+                  size={18}
+                  className={pathname === "/favourites" ? "fill-current" : ""}
+                />
+              </Link>
             )}
 
             {/* SETTINGS */}
-            <div className="flex items-center justify-center h-full w-12 sm:w-14 md:w-16 border-l border-border hover:bg-accent transition-colors">
-              <button
-                type="button"
-                onClick={(e) => {
-                  setSettingsOrigin(captureTriggerOrigin(e));
-                  setIsSettingsOpen(true);
-                }}
-                className="flex items-center justify-center w-full h-full min-w-[44px] min-h-[44px] text-foreground focus:outline-none press-feedback"
-                aria-label="Open Settings"
-              >
-                <Settings
-                  size={18}
-                  className={`transition-all duration-300 ${
-                    isSettingsOpen
-                      ? "rotate-90 text-primary"
-                      : "hover:rotate-45"
-                  }`}
-                />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                setSettingsOrigin(captureTriggerOrigin(e));
+                setIsSettingsOpen(true);
+              }}
+              className={`hidden sm:flex items-center justify-center w-10 h-10 rounded-full transition-colors press-feedback ${
+                isSettingsOpen
+                  ? "bg-primary/15 text-primary"
+                  : "text-foreground/80 hover:text-foreground hover:bg-accent/70"
+              }`}
+              aria-label="Open Settings"
+            >
+              <Settings
+                size={18}
+                className={`transition-transform duration-300 ${
+                  isSettingsOpen ? "rotate-90" : "hover:rotate-45"
+                }`}
+              />
+            </button>
 
             {/* MOBILE MENU */}
-            <div className="xl:hidden flex items-center justify-center h-full w-12 sm:w-16 border-l border-border">
-              <button
-                type="button"
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="flex items-center justify-center w-full h-full min-w-[44px] min-h-[44px] text-foreground hover:rotate-90 transition-transform duration-300"
-                aria-label="Toggle Menu"
-                aria-expanded={isMobileMenuOpen}
-                aria-controls="mobile-menu"
-              >
-                {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="xl:hidden flex items-center justify-center w-10 h-10 rounded-full text-foreground/80 hover:text-foreground hover:bg-accent/70 transition-colors press-feedback"
+              aria-label="Toggle Menu"
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-menu"
+            >
+              {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
         </div>
 
-        {/* MOBILE INLINE EXPANDING SEARCH (does not overlap nav bar) */}
+        {/* MOBILE INLINE EXPANDING SEARCH (clean full-width pill inside header) */}
         {showSearch && (
           <div
             data-open={isSearchExpanded ? "true" : "false"}
-            className="md:hidden accordion-grid border-t border-border/60 bg-background/95"
+            className="md:hidden accordion-grid bg-background/95"
           >
             <div>
               <div
                 ref={mobileSearchRef}
-                className="flex items-center gap-2 px-4 py-2.5"
+                className="flex items-center gap-2 mx-3 mb-2.5 px-3.5 h-10 rounded-full bg-muted/60 border border-border/80 focus-within:border-primary/60 transition-colors"
               >
-                <Search size={16} className="text-primary shrink-0" />
+                <Search size={15} className="text-primary shrink-0" />
                 <input
                   ref={mobileSearchInputRef}
                   type="text"
@@ -467,7 +444,7 @@ const Header = ({ siteConfig = null }) => {
                   placeholder="Search movies, TV shows..."
                   aria-label="Search movies and TV shows"
                   inputMode="search"
-                  className="flex-1 min-w-0 h-10 bg-muted/60 border border-border rounded-full px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
+                  className="flex-1 min-w-0 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
                 />
                 {searchQuery && (
                   <button
@@ -477,9 +454,9 @@ const Header = ({ siteConfig = null }) => {
                       mobileSearchInputRef.current?.focus();
                     }}
                     aria-label="Clear search"
-                    className="flex items-center justify-center w-9 h-9 rounded-full bg-muted text-muted-foreground hover:text-foreground press-feedback shrink-0"
+                    className="flex items-center justify-center w-6 h-6 rounded-full bg-muted text-muted-foreground hover:text-foreground press-feedback shrink-0"
                   >
-                    <X size={15} />
+                    <X size={13} />
                   </button>
                 )}
               </div>
@@ -491,46 +468,67 @@ const Header = ({ siteConfig = null }) => {
         {isMobileMenuOpen && (
           <div
             id="mobile-menu"
-            className="absolute top-full left-0 right-0 max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] bg-background/95 backdrop-blur-xl border-t border-border transition-opacity duration-300"
+            className="absolute top-full left-0 right-0 max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] bg-background/95 backdrop-blur-xl border-t border-border/70 shadow-2xl transition-opacity duration-200"
           >
-            <div className="flex flex-col max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] overflow-y-auto overscroll-contain px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8">
-              <nav className="flex flex-col space-y-1">
-                {navLinks.map((item, i) => (
-                  <div
-                    key={item.label}
-                    className="animate-in fade-in slide-in-from-left-4 duration-300"
-                    style={{
-                      animationFillMode: "both",
-                      animationDelay: `${i * 50}ms`,
-                    }}
-                  >
-                    <Link
-                      href={item.href}
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="group flex items-center justify-between min-h-[56px] py-2"
+            <div className="flex flex-col max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6">
+              <nav className="flex flex-col gap-1.5">
+                {navLinks.map((item, i) => {
+                  const Icon = item.icon;
+                  const isActive = pathname === item.href;
+                  return (
+                    <div
+                      key={item.label}
+                      className="animate-in fade-in slide-in-from-left-2 duration-200"
+                      style={{
+                        animationFillMode: "both",
+                        animationDelay: `${i * 40}ms`,
+                      }}
                     >
-                      <span
-                        className={`text-3xl sm:text-4xl font-black uppercase tracking-tighter transition-colors ${
-                          pathname === item.href
-                            ? "text-foreground"
-                            : "text-muted-foreground group-hover:text-foreground"
+                      <Link
+                        href={item.href}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className={`group flex items-center justify-between px-4 py-3.5 rounded-2xl transition-colors ${
+                          isActive
+                            ? "bg-primary/10 text-primary"
+                            : "text-foreground/85 hover:bg-muted/60"
                         }`}
                       >
-                        {item.label}
-                      </span>
+                        <div className="flex items-center gap-3.5">
+                          {Icon && <Icon size={20} className="shrink-0" />}
+                          <span className="text-lg font-bold tracking-tight">
+                            {item.label}
+                          </span>
+                        </div>
 
-                      <ArrowRight
-                        size={24}
-                        className="text-foreground opacity-100 sm:opacity-0 sm:group-hover:opacity-100 -rotate-45 group-hover:rotate-0 transition-all"
-                      />
-                    </Link>
-                  </div>
-                ))}
+                        <ArrowRight
+                          size={18}
+                          className={`transition-transform duration-200 ${
+                            isActive
+                              ? "text-primary"
+                              : "text-muted-foreground group-hover:translate-x-0.5"
+                          }`}
+                        />
+                      </Link>
+                    </div>
+                  );
+                })}
               </nav>
 
-              <div className="mt-8 border-t border-border pt-6">
-                <p className="text-[10px] text-muted-foreground font-mono uppercase">
-                  © 2025 Crescent Moon.
+              <div className="mt-4 pt-4 border-t border-border/60 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    setIsMobileMenuOpen(false);
+                    setSettingsOrigin(captureTriggerOrigin(e));
+                    setIsSettingsOpen(true);
+                  }}
+                  className="sm:hidden flex-1 flex items-center justify-center gap-2 h-11 rounded-2xl bg-muted/60 border border-border/60 text-sm font-semibold text-foreground hover:bg-muted transition-colors press-feedback"
+                >
+                  <Settings size={16} />
+                  <span>Settings</span>
+                </button>
+                <p className="text-[11px] text-muted-foreground font-mono uppercase">
+                  © 2026 Cmoon
                 </p>
               </div>
             </div>
