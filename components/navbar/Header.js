@@ -626,7 +626,7 @@ const Header = ({ siteConfig = null }) => {
             paddingTop: "env(safe-area-inset-top)",
             paddingBottom: "env(safe-area-inset-bottom)",
           }}
-          className="xl:hidden fixed inset-0 z-[130] bg-background/98 backdrop-blur-2xl flex flex-col animate-in fade-in duration-200"
+          className="xl:hidden fixed inset-0 z-[130] bg-background/95 backdrop-blur-md flex flex-col animate-in fade-in duration-200"
         >
           {/* Top Bar */}
           <div className="flex items-center justify-between h-16 px-4 sm:px-6 shrink-0">

@@ -32,7 +32,7 @@ import {
   updateGitHubIssueState,
 } from "@/lib/feedback-github";
 
-export async function getFeedback(limit = 100) {
+export async function getFeedback(limit = 100, { forceRefresh = false } = {}) {
   await requireAdmin();
   const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 100);
   const ghConfig = getGitHubConfig();
@@ -43,6 +43,7 @@ export async function getFeedback(limit = 100) {
           config: ghConfig,
           state: "all",
           perPage: safeLimit,
+          forceRefresh,
         })
       : Promise.resolve({ ok: false, configured: false, issues: [] }),
     process.env.DATABASE_URL
@@ -78,7 +79,7 @@ export async function getFeedback(limit = 100) {
 export async function refreshFeedbackFromGitHub(limit = 100) {
   await requireAdmin();
   try {
-    const items = await getFeedback(limit);
+    const items = await getFeedback(limit, { forceRefresh: true });
     const ghConfig = getGitHubConfig();
     return {
       success: true,

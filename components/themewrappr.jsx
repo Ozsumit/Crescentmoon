@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { motion, MotionConfig } from "framer-motion";
 import useSettingsStore from "@/components/settings-store";
 import { SITE_THEMES } from "@/lib/themes";
-import { RADIUS_PRESETS } from "@/lib/cms-icons";
+import { RADIUS_PRESETS } from "@/lib/cms-constants";
 
 export default function ThemeWrapper({ children, defaultSiteConfig = null }) {
   const {
