@@ -15,7 +15,6 @@ import {
   Film,
   Calendar,
   Heart,
-  Youtube,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import ShareButton from "@/components/ShareButton";
@@ -610,18 +609,6 @@ const SpotlightCarousel = ({
                       <span>Play Now</span>
                     </button>
                   </Link>
-
-                  {trailerKey && (
-                    <a
-                      href={`https://www.youtube.com/watch?v=${trailerKey}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-xl transition-all font-medium text-sm flex items-center gap-2 shadow-lg shadow-black/10 active:scale-[0.98]"
-                    >
-                      <Youtube size={18} />
-                      <span>Trailer</span>
-                    </a>
-                  )}
 
                   <button
                     type="button"
