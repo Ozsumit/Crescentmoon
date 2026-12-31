@@ -1,8 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { Save, Loader2, Megaphone, RotateCcw, KeyRound, ShieldCheck, Sparkles, Plus, Trash2 } from "lucide-react";
+import { Save, Loader2, Megaphone, RotateCcw, KeyRound, ShieldCheck, Sparkles, Plus, Trash2, Copy, Upload, FileJson, Check } from "lucide-react";
 import { SITE_THEMES } from "@/lib/themes";
+import {
+  CHATGPT_CHANGELOG_PROMPT,
+  parseChangelogInput,
+} from "@/lib/changelog-parser";
 import {
   SectionCard,
   StatusBadge,
@@ -38,6 +42,10 @@ export default function SettingsSection({
   initialSubTab = "general",
 }) {
   const [subTab, setSubTab] = useState(initialSubTab);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState("");
+  const [importError, setImportError] = useState("");
+  const [promptCopied, setPromptCopied] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -159,6 +167,53 @@ export default function SettingsSection({
   const removeChangelogEntry = (idx) => {
     const next = (changelog.entries || []).filter((_, i) => i !== idx);
     updateChangelog({ entries: next });
+  };
+
+  const handleCopyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(CHATGPT_CHANGELOG_PROMPT);
+      setPromptCopied(true);
+      onNotify?.("ChatGPT prompt copied to clipboard.");
+      setTimeout(() => setPromptCopied(false), 2000);
+    } catch {
+      onNotify?.("Could not access clipboard. Copy manually.", "error");
+    }
+  };
+
+  const handleImportFile = async (file) => {
+    if (!file) return;
+    if (file.size > 512 * 1024) {
+      setImportError("File must be under 512 KB.");
+      return;
+    }
+    const text = await file.text();
+    setImportText(text);
+    setImportError("");
+  };
+
+  const handleApplyImport = (mode = "replace") => {
+    const result = parseChangelogInput(importText);
+    if (!result.ok) {
+      setImportError(result.error);
+      return;
+    }
+    setImportError("");
+    const { entries: importedEntries, ...metaPatch } = result.patch;
+    const nextEntries =
+      importedEntries && importedEntries.length > 0
+        ? mode === "append"
+          ? [...(changelog.entries || []), ...importedEntries].slice(0, 30)
+          : importedEntries
+        : changelog.entries || [];
+    updateChangelog({
+      ...metaPatch,
+      entries: nextEntries,
+    });
+    setImportOpen(false);
+    setImportText("");
+    onNotify?.(
+      `Imported ${result.format.toUpperCase()} changelog (${result.count} ${result.count === 1 ? "entry" : "entries"}). Remember to Save Settings.`,
+    );
   };
 
   return (
@@ -480,18 +535,110 @@ export default function SettingsSection({
                 </div>
 
                 <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                       Entries ({(changelog.entries || []).length})
                     </span>
-                    <button
-                      type="button"
-                      onClick={addChangelogEntry}
-                      className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700"
-                    >
-                      <Plus size={12} /> Add Entry
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setImportOpen((v) => !v);
+                          setImportError("");
+                        }}
+                        className="inline-flex items-center gap-1 rounded border border-indigo-500/40 bg-indigo-500/15 px-2 py-1 text-[11px] font-medium text-indigo-200 hover:bg-indigo-500/25"
+                      >
+                        <FileJson size={12} /> Import JSON / MD
+                      </button>
+                      <button
+                        type="button"
+                        onClick={addChangelogEntry}
+                        className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700"
+                      >
+                        <Plus size={12} /> Add Entry
+                      </button>
+                    </div>
                   </div>
+
+                  {importOpen && (
+                    <div className="rounded-md border border-indigo-500/30 bg-zinc-950/80 p-3 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-[11px] text-zinc-300">
+                          Paste JSON or Markdown from ChatGPT, or upload a <code className="text-indigo-300">.json</code> / <code className="text-indigo-300">.md</code> file.
+                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={handleCopyPrompt}
+                            className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700"
+                          >
+                            {promptCopied ? (
+                              <Check size={11} className="text-emerald-400" />
+                            ) : (
+                              <Copy size={11} />
+                            )}
+                            {promptCopied ? "Copied!" : "Copy ChatGPT Prompt"}
+                          </button>
+                          <label className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700 cursor-pointer">
+                            <Upload size={11} /> Upload File
+                            <input
+                              type="file"
+                              accept=".json,.md,.markdown,.txt,application/json,text/markdown,text/plain"
+                              className="sr-only"
+                              onChange={(e) => {
+                                handleImportFile(e.target.files?.[0]);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      <textarea
+                        rows={7}
+                        className={`${adminInputCls} font-mono text-xs`}
+                        placeholder={`{\n  "version": "2.6.0",\n  "title": "What's New",\n  "entries": [\n    { "type": "new", "title": "Feature", "description": "..." }\n  ]\n}\n\n— or Markdown:\n## v2.6.0 - What's New\n### New\n- **Feature**: Description\n### Fixed\n- **Bug fix**: Description`}
+                        value={importText}
+                        onChange={(e) => {
+                          setImportText(e.target.value);
+                          if (importError) setImportError("");
+                        }}
+                      />
+
+                      {importError && (
+                        <p className="text-[11px] text-rose-400">
+                          {importError}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setImportOpen(false);
+                            setImportError("");
+                          }}
+                          className={adminBtnSecondary}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleApplyImport("append")}
+                          className={adminBtnSecondary}
+                        >
+                          Append Entries
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleApplyImport("replace")}
+                          className={adminBtnPrimary}
+                        >
+                          Replace Changelog
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {(changelog.entries || []).map((entry, idx) => (
                     <div
