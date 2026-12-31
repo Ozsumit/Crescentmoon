@@ -120,7 +120,7 @@ export function HoldToConfirmButton({
       }}
       onBlur={() => cancelHold()}
       className={cn(
-        "relative overflow-hidden select-none touch-none transition-transform duration-150 ease-out active:scale-[0.98]",
+        "relative overflow-hidden select-none transition-transform duration-150 ease-out active:scale-[0.98]",
         className,
       )}
       {...props}

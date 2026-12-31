@@ -19,17 +19,24 @@ async function getData(searchParams) {
     ? String(searchParams.lte)
     : "";
   const label = String(searchParams?.label || "").trim().slice(0, 60);
+  const currentPage = Math.min(Math.max(Number(searchParams?.page) || 1, 1), 500);
   const hasFilter = Boolean(genre || provider || lang || gte || lte || sort === "premiered");
 
   try {
     if (sort === "premiered") {
-      const series = await getJustPremieredSeries(90, 1);
-      return { series, filterLabel: label || "Just Premiered" };
+      const series = await getJustPremieredSeries(90, currentPage);
+      return {
+        series,
+        filterLabel: label || "Just Premiered",
+        currentPage,
+        totalPages: 10,
+        hasFilter: true,
+      };
     }
     if (hasFilter) {
       const data = await discoverMedia({
         mediaType: "tv",
-        page: 1,
+        page: currentPage,
         genres: genre,
         providers: provider,
         language: lang,
@@ -41,21 +48,45 @@ async function getData(searchParams) {
       return {
         series: (data?.results || []).map((s) => ({ ...s, media_type: "tv" })),
         filterLabel: label || "Filtered TV Series",
+        currentPage,
+        totalPages: Math.min(Math.max(Number(data?.total_pages) || 1, 1), 500),
+        hasFilter: true,
       };
     }
-    const data = await getTrendingMedia("tv", "day", 1);
-    return { series: data?.results || [], filterLabel: "" };
+    const data = await getTrendingMedia("tv", "day", currentPage);
+    return {
+      series: data?.results || [],
+      filterLabel: "",
+      currentPage,
+      totalPages: Math.min(Math.max(Number(data?.total_pages) || 10, 1), 10),
+      hasFilter: false,
+    };
   } catch (error) {
     console.error("Failed to fetch series:", error.message);
-    return { series: [], filterLabel: label };
+    return {
+      series: [],
+      filterLabel: label,
+      currentPage,
+      totalPages: 1,
+      hasFilter,
+    };
   }
 }
 
 const Series = async ({ searchParams }) => {
   const resolved = await searchParams;
-  const { series, filterLabel } = await getData(resolved);
+  const { series, filterLabel, currentPage, totalPages, hasFilter } =
+    await getData(resolved);
 
-  return <TvClient series={series} filterLabel={filterLabel} />;
+  return (
+    <TvClient
+      series={series}
+      filterLabel={filterLabel}
+      pageid={currentPage}
+      totalPages={totalPages}
+      hasFilter={hasFilter}
+    />
+  );
 };
 
 export default Series;

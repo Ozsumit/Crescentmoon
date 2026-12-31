@@ -22,7 +22,6 @@ import { Navigation, A11y } from "swiper/modules";
 import useSettingsStore from "@/components/settings-store";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 import { LiquidHeart } from "@/components/ui/liquid-heart";
-import { HoldToConfirmButton } from "@/components/ui/hold-to-confirm";
 import "swiper/css";
 import "swiper/css/navigation";
 
@@ -495,15 +494,14 @@ const ContinueWatching = () => {
                 >
                   Cancel
                 </button>
-                <HoldToConfirmButton
-                  onConfirm={() => confirmRemove()}
-                  holdingLabel="Hold..."
-                  confirmedLabel="Removed"
-                  className="flex-1 px-4 py-3 rounded-full bg-destructive text-destructive-foreground text-sm font-bold transition-opacity hover:opacity-90 flex items-center justify-center gap-2"
+                <button
+                  type="button"
+                  onClick={() => confirmRemove()}
+                  className="flex-1 px-4 py-3 rounded-full bg-destructive text-destructive-foreground text-sm font-bold transition-opacity hover:opacity-90 flex items-center justify-center gap-2 press-feedback"
                 >
                   <Trash2 size={16} />
-                  Hold to Remove
-                </HoldToConfirmButton>
+                  Remove
+                </button>
               </div>
             </motion.div>
           </div>

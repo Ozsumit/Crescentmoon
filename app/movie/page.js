@@ -15,13 +15,14 @@ async function getData(searchParams) {
     ? String(searchParams.lte)
     : "";
   const label = String(searchParams?.label || "").trim().slice(0, 60);
+  const currentPage = Math.min(Math.max(Number(searchParams?.page) || 1, 1), 500);
   const hasFilter = Boolean(genre || provider || lang || maxRuntime || gte || lte);
 
   try {
     if (hasFilter) {
       const data = await discoverMedia({
         mediaType: "movie",
-        page: 1,
+        page: currentPage,
         genres: genre,
         providers: provider,
         language: lang,
@@ -34,21 +35,45 @@ async function getData(searchParams) {
       return {
         movies: (data?.results || []).map((m) => ({ ...m, media_type: "movie" })),
         filterLabel: label || "Filtered Movies",
+        currentPage,
+        totalPages: Math.min(Math.max(Number(data?.total_pages) || 1, 1), 500),
+        hasFilter: true,
       };
     }
-    const movies = await getPopularMovies(1);
-    return { movies, filterLabel: "" };
+    const movies = await getPopularMovies(currentPage);
+    return {
+      movies,
+      filterLabel: "",
+      currentPage,
+      totalPages: 10,
+      hasFilter: false,
+    };
   } catch (error) {
     console.error("Failed to fetch movies:", error.message);
-    return { movies: [], filterLabel: label };
+    return {
+      movies: [],
+      filterLabel: label,
+      currentPage,
+      totalPages: 1,
+      hasFilter,
+    };
   }
 }
 
 const Movies = async ({ searchParams }) => {
   const resolved = await searchParams;
-  const { movies, filterLabel } = await getData(resolved);
+  const { movies, filterLabel, currentPage, totalPages, hasFilter } =
+    await getData(resolved);
 
-  return <MoviesClient movies={movies} filterLabel={filterLabel} />;
+  return (
+    <MoviesClient
+      movies={movies}
+      filterLabel={filterLabel}
+      pageid={currentPage}
+      totalPages={totalPages}
+      hasFilter={hasFilter}
+    />
+  );
 };
 
 export default Movies;

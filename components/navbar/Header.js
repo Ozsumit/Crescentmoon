@@ -267,6 +267,12 @@ const Header = ({ siteConfig = null }) => {
                   >
                     <Search
                       size={17}
+                      onClick={(e) => {
+                        if (!isSearchExpanded) {
+                          e.stopPropagation();
+                          setIsSearchExpanded(true);
+                        }
+                      }}
                       className={`shrink-0 transition-colors duration-200 ${
                         isSearchExpanded
                           ? "text-primary"
@@ -298,7 +304,7 @@ const Header = ({ siteConfig = null }) => {
                             setIsSearchExpanded(false);
                             setIsQuickSearchOpen(true);
                           }}
-                          title="Open Quick Search (⌘K)"
+                          title="Open Quick Search Modal (⌘K)"
                           className="shrink-0 text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground hover:text-foreground transition-colors"
                         >
                           ⌘K
@@ -316,22 +322,31 @@ const Header = ({ siteConfig = null }) => {
                         </button>
                       </>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setIsSearchExpanded(true);
-                        }}
-                        className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors min-w-0"
-                        aria-label="Expand search"
-                      >
-                        <span className="text-xs font-bold uppercase tracking-wider hidden lg:block">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setIsSearchExpanded(true);
+                          }}
+                          className="text-xs font-bold uppercase tracking-wider hidden lg:block text-muted-foreground hover:text-foreground transition-colors"
+                          aria-label="Expand search"
+                        >
                           Search
-                        </span>
-                        <span className="text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground">
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setIsQuickSearchOpen(true);
+                          }}
+                          title="Open Quick Search Modal (⌘K)"
+                          aria-label="Open Quick Search Modal"
+                          className="text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors"
+                        >
                           ⌘K
-                        </span>
-                      </button>
+                        </button>
+                      </div>
                     )}
                   </form>
                 </div>
@@ -422,6 +437,17 @@ const Header = ({ siteConfig = null }) => {
                     <ArrowRight size={16} />
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSearchExpanded(false);
+                    setIsQuickSearchOpen(true);
+                  }}
+                  aria-label="Open Quick Search Modal"
+                  className="shrink-0 h-10 px-3 rounded-full border border-border bg-muted text-xs font-bold text-foreground hover:bg-accent transition-colors press-feedback"
+                >
+                  Quick
+                </button>
               </form>
             </div>
           </div>
@@ -478,6 +504,17 @@ const Header = ({ siteConfig = null }) => {
                     <ArrowRight size={16} />
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSearchExpanded(false);
+                    setIsQuickSearchOpen(true);
+                  }}
+                  aria-label="Open Quick Search Modal"
+                  className="shrink-0 h-10 px-3 rounded-full border border-border bg-muted text-xs font-bold text-foreground hover:bg-accent transition-colors press-feedback"
+                >
+                  Quick
+                </button>
               </form>
             </div>
           </div>
