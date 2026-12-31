@@ -13,6 +13,10 @@ import {
   recordSubmissionFingerprint,
   resetFeedbackStores,
   createGitHubIssue,
+  isFeedbackIssue,
+  parseFeedbackIssue,
+  fetchGitHubFeedbackIssues,
+  updateGitHubIssueState,
 } from "../lib/feedback-github.js";
 
 test("categorizeFeedback maps all feedback types to expected GitHub labels", () => {
@@ -244,4 +248,117 @@ test("rate limiting and duplicate submission prevention enforce limits and windo
   recordSubmissionFingerprint(fp, now);
   assert.equal(isDuplicateSubmission(fp, now + 30_000), true);
   assert.equal(isDuplicateSubmission(fp, now + 6 * 60 * 1000), false);
+});
+
+test("parseFeedbackIssue extracts fields from formatted GitHub issue body", () => {
+  const issue = {
+    number: 42,
+    html_url: "https://github.com/org/private/issues/42",
+    state: "open",
+    title: "[Bug] Player stutters on mobile",
+    labels: [{ name: "bug" }],
+    created_at: "2026-12-30T10:00:00Z",
+    body: [
+      "### Feedback Details",
+      "- **Category:** Bug Report (`bug`)",
+      "- **Title:** Player stutters on mobile",
+      "- **Submitted:** 2026-12-30T10:00:00.000Z",
+      "- **Page URL:** /movie/550",
+      "- **Browser / OS:** Chrome 131 / Android 14",
+      "- **Contact Email:** user@example.com",
+      "",
+      "### Description",
+      "",
+      "Playback pauses every 5 seconds.",
+    ].join("\n"),
+  };
+
+  assert.equal(isFeedbackIssue(issue), true);
+  assert.equal(isFeedbackIssue({ ...issue, pull_request: {} }), false);
+
+  const parsed = parseFeedbackIssue(issue);
+  assert.equal(parsed.id, "gh-42");
+  assert.equal(parsed.source, "github");
+  assert.equal(parsed.issueNumber, 42);
+  assert.equal(parsed.type, "bug");
+  assert.equal(parsed.title, "Player stutters on mobile");
+  assert.equal(parsed.email, "user@example.com");
+  assert.equal(parsed.pageUrl, "/movie/550");
+  assert.equal(parsed.browserOs, "Chrome 131 / Android 14");
+  assert.equal(parsed.message, "Playback pauses every 5 seconds.");
+});
+
+test("fetchGitHubFeedbackIssues filters PRs and unrelated issues", async () => {
+  const config = { configured: true, token: "ghp_test", owner: "org", repo: "priv" };
+  const result = await fetchGitHubFeedbackIssues({
+    config,
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => [
+        {
+          number: 1,
+          state: "open",
+          title: "[Feedback] Great app",
+          labels: [{ name: "feedback" }],
+          body: "### Feedback Details\n- **Rating:** ★★★★★ (5/5)\n\n### Description\n\nLove the UI!",
+        },
+        {
+          number: 2,
+          state: "open",
+          title: "Unrelated chore",
+          labels: [{ name: "chore" }],
+          body: "Update deps",
+        },
+        {
+          number: 3,
+          state: "open",
+          title: "[Bug] PR not issue",
+          labels: [{ name: "bug" }],
+          pull_request: { url: "..." },
+          body: "### Feedback Details",
+        },
+      ],
+    }),
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.issues.length, 1);
+  assert.equal(result.issues[0].issueNumber, 1);
+  assert.equal(result.issues[0].rating, 5);
+  assert.equal(result.issues[0].message, "Love the UI!");
+});
+
+test("updateGitHubIssueState validates inputs and calls PATCH", async () => {
+  const config = { configured: true, token: "ghp_test", owner: "org", repo: "priv" };
+  const invalid = await updateGitHubIssueState({ config, issueNumber: -1, state: "closed" });
+  assert.equal(invalid.ok, false);
+
+  let calledMethod = "";
+  let calledBody = "";
+  const ok = await updateGitHubIssueState({
+    config,
+    issueNumber: 7,
+    state: "closed",
+    fetchImpl: async (_url, opts) => {
+      calledMethod = opts.method;
+      calledBody = opts.body;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          number: 7,
+          state: "closed",
+          title: "[Bug] Fixed",
+          labels: [{ name: "bug" }],
+          body: "### Description\n\nResolved.",
+        }),
+      };
+    },
+  });
+
+  assert.equal(ok.ok, true);
+  assert.equal(calledMethod, "PATCH");
+  assert.equal(calledBody, JSON.stringify({ state: "closed" }));
+  assert.equal(ok.issue.state, "closed");
 });

@@ -26,20 +26,103 @@ import {
 } from "@/lib/activity-log";
 import { syncSnapshotToKv } from "@/lib/kv-sync";
 import { getKvNamespace, clearIsolateSnapshotCache } from "@/lib/kv-cache";
+import {
+  getGitHubConfig,
+  fetchGitHubFeedbackIssues,
+  updateGitHubIssueState,
+} from "@/lib/feedback-github";
 
 export async function getFeedback(limit = 100) {
   await requireAdmin();
+  const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 100);
+  const ghConfig = getGitHubConfig();
+
+  const [ghResult, dbRows] = await Promise.all([
+    ghConfig.configured
+      ? fetchGitHubFeedbackIssues({
+          config: ghConfig,
+          state: "all",
+          perPage: safeLimit,
+        })
+      : Promise.resolve({ ok: false, configured: false, issues: [] }),
+    process.env.DATABASE_URL
+      ? sql`
+          SELECT id, type, rating, message, email, "createdAt"
+          FROM "Feedback"
+          ORDER BY "createdAt" DESC
+          LIMIT ${safeLimit}
+        `
+          .then((rows) =>
+            (rows || []).map((r) => ({
+              ...r,
+              source: "database",
+              state: "open",
+            })),
+          )
+          .catch((error) => {
+            console.error("Error fetching legacy DB feedback:", error);
+            return [];
+          })
+      : Promise.resolve([]),
+  ]);
+
+  const combined = [...(ghResult.issues || []), ...dbRows].sort((a, b) => {
+    const tA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const tB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return tB - tA;
+  });
+
+  return combined.slice(0, safeLimit);
+}
+
+export async function refreshFeedbackFromGitHub(limit = 100) {
+  await requireAdmin();
   try {
-    const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 500);
-    return await sql`
-      SELECT id, type, rating, message, email, "createdAt"
-      FROM "Feedback"
-      ORDER BY "createdAt" DESC
-      LIMIT ${safeLimit}
-    `;
+    const items = await getFeedback(limit);
+    const ghConfig = getGitHubConfig();
+    return {
+      success: true,
+      items,
+      githubConfigured: ghConfig.configured,
+    };
   } catch (error) {
-    console.error("Error fetching feedback:", error);
-    return [];
+    return {
+      success: false,
+      items: [],
+      error: error.message || "Could not refresh feedback.",
+    };
+  }
+}
+
+export async function toggleFeedbackIssueState(issueNumber, nextState) {
+  try {
+    await requireAdmin();
+    const ghConfig = getGitHubConfig();
+    const result = await updateGitHubIssueState({
+      config: ghConfig,
+      issueNumber,
+      state: nextState,
+    });
+
+    if (!result.ok) {
+      return { success: false, error: result.error };
+    }
+
+    await recordAdminActivity({
+      action: "update",
+      entityType: "feedback",
+      entityId: `gh-${issueNumber}`,
+      summary: `${nextState === "closed" ? "Closed" : "Reopened"} feedback issue #${issueNumber}`,
+    });
+
+    revalidatePath("/abmin");
+    return { success: true, issue: result.issue };
+  } catch (error) {
+    console.error("Error updating GitHub feedback issue:", error);
+    return {
+      success: false,
+      error: error.message || "Could not update issue state.",
+    };
   }
 }
 
