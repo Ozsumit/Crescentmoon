@@ -88,7 +88,7 @@ const FeedbackFormCore = ({ isPopup = false, onSuccessfulSubmit }) => {
         {/* <span
           className={`w-2 h-2 rounded-full animate-pulse ${pulseDotClass}`}
         ></span> */}
-        Feedback Loop
+        Feedback
       </h3>
 
       <div className="relative">

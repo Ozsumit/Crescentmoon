@@ -197,7 +197,7 @@ const SettingsPage = () => {
                 {
                   id: "editorial",
                   label: "Editorial Showcase",
-                  desc: "Swiss split hero & curated section grids",
+                  desc: "Editorial layout with section grids",
                 },
               ].map((opt) => {
                 const isActive =
@@ -661,7 +661,7 @@ const SettingsPage = () => {
         {/* FEEDBACK SETTINGS */}
         <SettingSection
           icon={MessageSquare}
-          title="Feedback Loop"
+          title="Feedback"
           description="Configure how you interact with the developer."
         >
           <ToggleCard

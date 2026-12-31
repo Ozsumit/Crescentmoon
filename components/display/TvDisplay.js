@@ -36,7 +36,7 @@ const TvDisplay = ({
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-muted-foreground">
               <Tv size={13} className="text-primary" />
-              <span>Catalog</span>
+              <span>Browse</span>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-foreground">
@@ -53,7 +53,7 @@ const TvDisplay = ({
             </div>
             <p className="max-w-xl text-sm sm:text-base text-muted-foreground">
               {filterLabel
-                ? `Showing curated TV series results for ${filterLabel}.`
+                ? `TV shows matching ${filterLabel}.`
                 : "Binge-worthy collections, trending seasons, and the best of television."}
             </p>
           </div>

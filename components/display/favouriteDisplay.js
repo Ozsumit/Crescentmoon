@@ -127,7 +127,7 @@ const FavoriteDisplay = ({
             {/* View Switcher */}
             <div className="flex items-center gap-1 px-3 sm:px-6 py-2 sm:py-4">
               <span className="hidden sm:block text-[10px] font-mono text-muted-foreground uppercase tracking-widest mr-3">
-                View_Mode
+                View
               </span>
               <div className="flex bg-background rounded-lg p-1 border border-border">
                 <button

@@ -1229,7 +1229,7 @@ const MovieInfo = ({
                     </h3>
                     <p className="text-[10px] text-muted-foreground font-light truncate">
                       {downloadConfig.modalNotice ||
-                        `${MovieDetail.title} — Access direct lines${
+                        `${MovieDetail.title} — Download links${
                           downloadConfig.providerName
                             ? ` via ${downloadConfig.providerName}`
                             : ""

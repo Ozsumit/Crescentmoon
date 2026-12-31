@@ -972,7 +972,7 @@ const EpisodeInfo = ({
                     </h3>
                     <p className="text-[10px] text-muted-foreground font-light truncate">
                       {downloadConfig.modalNotice ||
-                        `S${selectedEpisode?.season_number} E${selectedEpisode?.episode_number} — Access direct lines${
+                        `S${selectedEpisode?.season_number} E${selectedEpisode?.episode_number} — Download links${
                           downloadConfig.providerName
                             ? ` via ${downloadConfig.providerName}`
                             : ""

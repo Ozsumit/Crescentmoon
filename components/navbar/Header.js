@@ -482,7 +482,7 @@ const Header = ({ siteConfig = null }) => {
           {/* Brutalist Top Bar */}
           <div className="flex items-center justify-between h-16 px-4 sm:px-6 border-b-2 border-border shrink-0">
             <span className="text-[11px] font-mono font-bold uppercase tracking-[0.25em] text-muted-foreground">
-              INDEX // 0{navLinks.length}
+              Menu
             </span>
             <button
               type="button"

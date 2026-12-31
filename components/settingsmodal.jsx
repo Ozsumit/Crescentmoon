@@ -708,10 +708,10 @@ const SettingsModal = ({ isOpen, onClose, origin = null }) => {
                 <div key="feedback" className="space-y-4 tab-panel-enter">
                   <div>
                     <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-1">
-                      Feedback Loop
+                      Feedback
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      Manage feedback popups and interaction prompts.
+                      Manage feedback popups.
                     </p>
                   </div>
 

@@ -697,7 +697,7 @@ const QuickSearch = ({
                   <div className="px-3 py-1.5 text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-2 select-none">
                     {normalizedTerm.length >= 2 ? (
                       <>
-                        <Layers size={12} className="text-primary" /> Live Matches
+                        <Layers size={12} className="text-primary" /> Results
                       </>
                     ) : (
                       <>
@@ -728,10 +728,10 @@ const QuickSearch = ({
                     </div>
                     <div className="text-center">
                       <p className="text-sm font-medium text-foreground mb-1">
-                        No matching records found
+                        No results found
                       </p>
                       <p className="text-xs max-w-[280px] mx-auto text-muted-foreground/80 leading-relaxed">
-                        No matches for{" "}
+                        Nothing found for{" "}
                         <span className="text-primary font-semibold">
                           "{searchTerm.trim()}"
                         </span>

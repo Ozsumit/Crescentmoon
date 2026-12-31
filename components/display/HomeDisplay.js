@@ -567,7 +567,7 @@ const HomeDisplay = ({
 
             {error && !isLoading && (
               <div className="p-8 sm:p-12 text-center text-destructive font-mono text-xs sm:text-sm tracking-widest bg-destructive/10 rounded-2xl border border-destructive/20">
-                ERR: {error}
+                {error}
               </div>
             )}
           </div>
@@ -594,7 +594,7 @@ const HomeDisplay = ({
                   </button>
                 ) : (
                   <p className="text-xs font-mono text-muted-foreground">
-                    End of catalog
+                    No more titles
                   </p>
                 )}
               </div>
