@@ -14,9 +14,9 @@ import {
   Tv,
   Film,
   Calendar,
-  Info,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import ShareButton from "@/components/ShareButton";
 
 const SpotlightCarousel = ({
   initialSpotlights = null,
@@ -422,7 +422,7 @@ const SpotlightCarousel = ({
             </div>
 
             {/* Mobile Action Row */}
-            <div className="flex items-center gap-3 w-full max-w-xs pt-1">
+            <div className="flex items-center gap-2.5 w-full max-w-xs pt-1">
               <Link
                 href={href}
                 className="flex-1 min-h-[48px] w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground py-3.5 rounded-xl font-bold text-sm transition-transform active:scale-95 shadow-lg shadow-primary/20"
@@ -431,12 +431,15 @@ const SpotlightCarousel = ({
                 <span>Play</span>
               </Link>
 
-              {/* <Link href={href}>
-                <button className="flex items-center justify-center gap-2 bg-white/15 hover:bg-white/20 border border-white/20 text-white px-4 py-3.5 rounded-xl font-semibold text-sm backdrop-blur-md transition-transform active:scale-95">
-                  <Info size={18} />
-                  <span>Info</span>
-                </button>
-              </Link> */}
+              <ShareButton
+                title={title}
+                text={`Watch ${title} (${releaseYear || "Now"}) on Cmoon`}
+                url={href}
+                label="Share"
+                align="right"
+                direction="up"
+                className="shrink-0"
+              />
             </div>
 
             {/* Dot Indicators (44px-tall hit area, compact visual bars) */}
@@ -548,12 +551,14 @@ const SpotlightCarousel = ({
                     </button>
                   </Link>
 
-                  <Link href={href}>
-                    <button className="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-xl transition-all font-medium flex items-center gap-2 shadow-lg shadow-black/5">
-                      <Info size={20} />
-                      <span>More Info</span>
-                    </button>
-                  </Link>
+                  <ShareButton
+                    title={title}
+                    text={`Watch ${title}${releaseYear ? ` (${releaseYear})` : ""} on Cmoon`}
+                    url={href}
+                    label="Share"
+                    align="left"
+                    direction="up"
+                  />
                 </div>
               </motion.div>
             </AnimatePresence>
