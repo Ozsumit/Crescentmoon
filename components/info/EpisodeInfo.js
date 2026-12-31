@@ -24,6 +24,8 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LiquidHeart } from "@/components/ui/liquid-heart";
+import { OriginModal } from "@/components/ui/origin-modal";
+import { captureTriggerOrigin } from "@/lib/motion";
 import useSettingsStore from "@/components/settings-store";
 import { TV_SERVERS as DEFAULT_TV_SOURCES } from "@/lib/config";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
@@ -119,6 +121,7 @@ const EpisodeInfo = ({
   const [activeTab, setActiveTab] = useState("overview");
   const [showAdPopup, setShowAdPopup] = useState(false);
   const [showDownloadPopup, setShowDownloadPopup] = useState(false);
+  const [downloadOrigin, setDownloadOrigin] = useState(null);
   const [isSeasonDropdownOpen, setIsSeasonDropdownOpen] = useState(false);
 
   useEffect(() => {
@@ -459,7 +462,7 @@ const EpisodeInfo = ({
                 </button>
                 {canDownloadTv && (
                   <button
-                    onClick={() => {
+                    onClick={(e) => {
                       if (downloadConfig.openInNewTab && selectedEpisode) {
                         const url =
                           buildDownloadUrl(downloadConfig.tvUrlTemplate, {
@@ -470,6 +473,7 @@ const EpisodeInfo = ({
                           `https://vidvault.to/tv/${seriesId}/${selectedEpisode.season_number}/${selectedEpisode.episode_number}`;
                         window.open(url, "_blank", "noopener,noreferrer");
                       } else {
+                        setDownloadOrigin(captureTriggerOrigin(e));
                         setShowDownloadPopup(true);
                       }
                     }}
@@ -945,22 +949,17 @@ const EpisodeInfo = ({
         )}
 
         {/* DOWNLOAD PORTAL MODAL */}
-        {showDownloadPopup && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Download episode"
-            className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-4xl h-[80dvh] sm:h-[80vh] max-h-[calc(100dvh-1.5rem)] bg-background border border-border rounded-2xl overflow-hidden flex flex-col shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]"
-            >
+        <OriginModal
+          isOpen={showDownloadPopup}
+          onClose={() => setShowDownloadPopup(false)}
+          origin={downloadOrigin}
+          scrollLockId="episode-download-modal"
+          ariaLabel="Download episode"
+          zIndexClass="z-[110]"
+          backdropClassName="bg-black/80 backdrop-blur-md"
+          contentClassName="max-w-4xl"
+        >
+          <div className="relative w-full max-w-4xl h-[80dvh] sm:h-[80vh] max-h-[calc(100dvh-1.5rem)] bg-background border border-border rounded-2xl overflow-hidden flex flex-col shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]">
               {/* Header */}
               <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-border bg-foreground/[0.02]">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -1009,9 +1008,8 @@ const EpisodeInfo = ({
                   />
                 )}
               </div>
-            </motion.div>
-          </motion.div>
-        )}
+          </div>
+        </OriginModal>
       </AnimatePresence>
 
       <style jsx global>{`

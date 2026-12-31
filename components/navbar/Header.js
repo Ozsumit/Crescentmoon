@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 import { useTabGlide, TabGlideIndicator } from "@/components/ui/tab-pill-glide";
+import { captureTriggerOrigin } from "@/lib/motion";
 
 const SettingsModal = dynamic(() => import("@/components/settingsmodal"), {
   ssr: false,
@@ -43,6 +44,7 @@ const Header = ({ siteConfig = null }) => {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOrigin, setSearchOrigin] = useState(null);
+  const [settingsOrigin, setSettingsOrigin] = useState(null);
   const [showDomainNotice, setShowDomainNotice] = useState(true);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
@@ -104,14 +106,12 @@ const Header = ({ siteConfig = null }) => {
     return () => cancelAnimationFrame(id);
   }, [isSearchExpanded]);
 
-  // Lock body scroll when overlays are active (reference-counted so other
-  // overlays/modals don't have their lock clobbered on cleanup)
+  // Lock body scroll when mobile menu is active (SettingsModal manages its own lock)
   useEffect(() => {
-    const active = isMobileMenuOpen || isSettingsOpen;
-    if (!active) return;
+    if (!isMobileMenuOpen) return;
     lockBodyScroll("header-overlay");
     return () => unlockBodyScroll("header-overlay");
-  }, [isMobileMenuOpen, isSettingsOpen]);
+  }, [isMobileMenuOpen]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -148,15 +148,7 @@ const Header = ({ siteConfig = null }) => {
     visual.showNavFavorites !== false && flags.enableFavorites !== false;
 
   const openQuickSearchFromEl = (el) => {
-    if (el && typeof el.getBoundingClientRect === "function") {
-      const rect = el.getBoundingClientRect();
-      setSearchOrigin({
-        x: rect.left + rect.width / 2,
-        y: rect.top + rect.height / 2,
-      });
-    } else {
-      setSearchOrigin(null);
-    }
+    setSearchOrigin(captureTriggerOrigin(el));
     setIsSearchExpanded(false);
     setIsQuickSearchOpen(true);
   };
@@ -397,8 +389,11 @@ const Header = ({ siteConfig = null }) => {
             <div className="flex items-center justify-center h-full w-12 sm:w-14 md:w-16 border-l border-border hover:bg-accent transition-colors">
               <button
                 type="button"
-                onClick={() => setIsSettingsOpen(true)}
-                className="flex items-center justify-center w-full h-full min-w-[44px] min-h-[44px] text-foreground focus:outline-none"
+                onClick={(e) => {
+                  setSettingsOrigin(captureTriggerOrigin(e));
+                  setIsSettingsOpen(true);
+                }}
+                className="flex items-center justify-center w-full h-full min-w-[44px] min-h-[44px] text-foreground focus:outline-none press-feedback"
                 aria-label="Open Settings"
               >
                 <Settings
@@ -587,58 +582,17 @@ const Header = ({ siteConfig = null }) => {
           open={isQuickSearchOpen}
           onOpenChange={setIsQuickSearchOpen}
           initialQuery={searchQuery}
-          originPoint={searchOrigin}
+          origin={searchOrigin}
         />
       )}
 
       {/* SETTINGS MODAL */}
       {isSettingsOpen && (
-        <div
-          className="fixed inset-0 z-[150] flex items-center justify-center bg-background/80 backdrop-blur-md animate-in fade-in duration-200"
-          onClick={() => setIsSettingsOpen(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Settings"
-            className="relative w-[calc(100%-1.5rem)] max-w-lg max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] my-3 overflow-y-auto overscroll-contain bg-background border border-border rounded-lg shadow-2xl p-4 sm:p-6 md:p-8 animate-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
-              <div className="flex items-center gap-2">
-                <Settings className="text-primary" size={20} />
-
-                <h2 className="text-lg font-bold uppercase tracking-wider text-foreground">
-                  Settings
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen(false)}
-                className="flex items-center justify-center min-w-[44px] min-h-[44px] -mr-2 sm:min-w-0 sm:min-h-0 sm:mr-0 text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="Close Settings"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <SettingsModal
-              isOpen={isSettingsOpen}
-              onClose={() => setIsSettingsOpen(false)}
-            />
-
-            <div className="mt-8 pt-4 border-t border-border flex justify-end">
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen(false)}
-                className="min-h-[44px] sm:min-h-0 px-4 py-2 text-xs font-bold uppercase tracking-wider bg-primary text-primary-foreground rounded hover:opacity-90 transition-opacity"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
+        <SettingsModal
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          origin={settingsOrigin}
+        />
       )}
     </>
   );

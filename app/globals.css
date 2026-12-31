@@ -252,6 +252,76 @@ html {
   overflow: hidden;
 }
 
+@keyframes page-transition-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-transition-enter {
+  animation: page-transition-enter 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes tab-panel-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.tab-panel-enter {
+  animation: tab-panel-enter 190ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dialog-origin-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(
+        calc(-50% + var(--dialog-dx, 0px)),
+        calc(-50% + var(--dialog-dy, 0px)),
+        0
+      )
+      scale(var(--dialog-scale, 0.94));
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+}
+
+@keyframes dialog-origin-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(
+        calc(-50% + var(--dialog-dx, 0px)),
+        calc(-50% + var(--dialog-dy, 0px)),
+        0
+      )
+      scale(var(--dialog-scale, 0.94));
+  }
+}
+
+.dialog-origin-content[data-state="open"] {
+  animation: dialog-origin-in 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.dialog-origin-content[data-state="closed"] {
+  animation: dialog-origin-out 170ms cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -19,11 +19,12 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 import { SquashSwitch } from "@/components/ui/toggle-squash";
 import { HoldToConfirmButton } from "@/components/ui/hold-to-confirm";
+import { OriginModal } from "@/components/ui/origin-modal";
+import { useTabGlide, TabGlideIndicator } from "@/components/ui/tab-pill-glide";
 
-const SettingsModal = ({ isOpen, onClose }) => {
+const SettingsModal = ({ isOpen, onClose, origin = null }) => {
   const settings = useSettingsStore();
   const [mounted, setMounted] = useState(false);
   const [showSavedToast, setShowSavedToast] = useState(false);
@@ -69,23 +70,13 @@ const SettingsModal = ({ isOpen, onClose }) => {
     }
   };
 
-  // Lock body scroll when open and listen for Esc key
-  useEffect(() => {
-    if (!isOpen) return;
-    lockBodyScroll("settings-modal");
+  const {
+    containerRef: settingsTabsRef,
+    registerTab: registerSettingsTab,
+    indicator: settingsTabIndicator,
+  } = useTabGlide(activeTab, [isOpen]);
 
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      unlockBodyScroll("settings-modal");
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, onClose]);
-
-  if (!mounted || !isOpen) return null;
+  if (!mounted) return null;
 
   const handleReset = () => {
     settings.resetSettings();
@@ -145,15 +136,18 @@ const SettingsModal = ({ isOpen, onClose }) => {
   ];
 
   return (
-    <AnimatePresence>
-      <div
-        className="fixed inset-0 z-[150] flex items-center justify-center bg-background/80 backdrop-blur-md p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] animate-in fade-in duration-200"
-        onClick={onClose}
+    <>
+      <OriginModal
+        isOpen={isOpen}
+        onClose={onClose}
+        origin={origin}
+        scrollLockId="settings-modal"
+        ariaLabel="Settings & Preferences"
+        contentClassName="max-w-3xl"
       >
         {/* Modal Outer Container */}
         <div
-          className="relative w-full max-w-3xl bg-background border border-border rounded-2xl shadow-2xl flex flex-col max-h-[85dvh] overflow-hidden animate-in zoom-in-95 duration-200"
-          onClick={(e) => e.stopPropagation()}
+          className="relative w-full max-w-3xl bg-background border border-border rounded-2xl shadow-2xl flex flex-col max-h-[85dvh] overflow-hidden"
         >
           {/* Header */}
           <div className="flex items-center justify-between pl-4 pr-2 sm:px-6 py-2.5 sm:py-4 border-b border-border bg-muted/20 shrink-0">
@@ -176,17 +170,26 @@ const SettingsModal = ({ isOpen, onClose }) => {
           {/* Main Body (Sidebar + Tab Area) */}
           <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-[380px]">
             {/* Sidebar Navigation */}
-            <div className="w-full md:w-56 border-b md:border-b-0 md:border-r border-border bg-muted/10 p-2 sm:p-3 flex md:flex-col gap-1.5 overflow-x-auto shrink-0 scrollbar-none">
+            <div
+              ref={settingsTabsRef}
+              className="relative w-full md:w-56 border-b md:border-b-0 md:border-r border-border bg-muted/10 p-2 sm:p-3 flex md:flex-col gap-1.5 overflow-x-auto shrink-0 scrollbar-none"
+            >
+              <TabGlideIndicator
+                indicator={settingsTabIndicator}
+                variant="pill"
+                className="md:hidden inset-y-2 bg-primary shadow-sm"
+              />
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
+                    ref={registerSettingsTab(tab.id)}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center gap-2 sm:gap-3 min-h-[44px] sm:min-h-0 px-3 py-2.5 rounded-xl text-xs font-semibold tracking-wide transition-all whitespace-nowrap shrink-0 ${
+                    className={`relative z-10 flex items-center gap-2 sm:gap-3 min-h-[44px] sm:min-h-0 px-3 py-2.5 rounded-xl text-xs font-semibold tracking-wide transition-colors whitespace-nowrap shrink-0 press-feedback ${
                       isActive
-                        ? "bg-primary text-primary-foreground shadow-sm font-bold"
+                        ? "md:bg-primary text-primary-foreground font-bold"
                         : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
                     }`}
                   >
@@ -213,7 +216,7 @@ const SettingsModal = ({ isOpen, onClose }) => {
             <div className="flex-1 min-w-0 p-4 sm:p-6 overflow-y-auto overscroll-contain space-y-5 sm:space-y-6">
               {/* THEMING TAB */}
               {activeTab === "theming" && (
-                <div className="space-y-6 animate-in fade-in duration-150">
+                <div key="theming" className="space-y-6 tab-panel-enter">
                   <div>
                     <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-1">
                       Site Themes
@@ -542,7 +545,7 @@ const SettingsModal = ({ isOpen, onClose }) => {
 
               {/* SERVERS TAB */}
               {activeTab === "servers" && (
-                <div className="space-y-6 animate-in fade-in duration-150">
+                <div key="servers" className="space-y-6 tab-panel-enter">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-1">
@@ -673,7 +676,7 @@ const SettingsModal = ({ isOpen, onClose }) => {
 
               {/* INTERFACE & PLAYER TAB */}
               {activeTab === "interface" && (
-                <div className="space-y-4 animate-in fade-in duration-150">
+                <div key="interface" className="space-y-4 tab-panel-enter">
                   <div>
                     <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-1">
                       Interface & Player
@@ -702,7 +705,7 @@ const SettingsModal = ({ isOpen, onClose }) => {
 
               {/* FEEDBACK TAB */}
               {activeTab === "feedback" && (
-                <div className="space-y-4 animate-in fade-in duration-150">
+                <div key="feedback" className="space-y-4 tab-panel-enter">
                   <div>
                     <h3 className="text-sm font-bold text-foreground uppercase tracking-wider mb-1">
                       Feedback Loop
@@ -748,23 +751,23 @@ const SettingsModal = ({ isOpen, onClose }) => {
             </div>
           </div>
         </div>
+      </OriginModal>
 
-        {/* TOAST */}
-        <AnimatePresence>
-          {showSavedToast && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 20 }}
-              className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[200] bg-primary text-primary-foreground px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2 font-bold text-xs whitespace-nowrap max-w-[calc(100vw-2rem)]"
-            >
-              <Check size={16} />
-              Settings saved automatically
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </AnimatePresence>
+      {/* TOAST */}
+      <AnimatePresence>
+        {showSavedToast && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[200] bg-primary text-primary-foreground px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2 font-bold text-xs whitespace-nowrap max-w-[calc(100vw-2rem)]"
+          >
+            <Check size={16} />
+            Settings saved automatically
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 };
 

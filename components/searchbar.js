@@ -255,16 +255,20 @@ const QuickSearch = ({
   open,
   onOpenChange,
   initialQuery = "",
-  originPoint = null,
+  origin = null,
 }) => {
   const [searchResults, setSearchResults] = useState([]);
   const [trending, setTrending] = useState([]);
   const [searchTerm, setSearchTerm] = useState(initialQuery);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDebouncing, setIsDebouncing] = useState(false);
+  const [searchError, setSearchError] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const cacheRef = useRef(new Map());
   const debounceRef = useRef(null);
+  const abortControllerRef = useRef(null);
+  const latestRequestIdRef = useRef(0);
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
   const router = useRouter();
@@ -330,84 +334,122 @@ const QuickSearch = ({
     }
   }, [open, trending.length]);
 
-  // --- OMNI-SEARCH ENGINE ---
-  const fetchOmniSearch = async (query) => {
+  // --- OMNI-SEARCH ENGINE (Exact first, phonetic fallback only if <3 results) ---
+  const fetchOmniSearch = async (query, signal) => {
     const fetchTMDB = async (q) => {
       const res = await fetch(
         `/api/tmdb/search?q=${encodeURIComponent(q)}&page=1`,
+        { signal },
       );
+      if (!res.ok) {
+        throw new Error(`Search request failed (${res.status})`);
+      }
       return res.json();
     };
 
-    const queriesToRun = new Set([query]);
+    const exactRes = await fetchTMDB(query);
+    const allResults = [];
+    const seenIds = new Set();
 
-    if (query.length > 2) {
-      generatePhoneticVariations(query).forEach((v) => queriesToRun.add(v));
+    const pushResults = (items, isExactMatch) => {
+      (items || []).forEach((item) => {
+        if (item.media_type === "movie" || item.media_type === "tv") {
+          if (!seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            allResults.push({
+              ...item,
+              _sortScore: (isExactMatch ? 10000 : 0) + (item.popularity || 0),
+            });
+          }
+        }
+      });
+    };
+
+    pushResults(exactRes.results, true);
+
+    if (allResults.length < 3 && query.length > 2) {
+      const fallbackQueries = new Set();
+      generatePhoneticVariations(query)
+        .slice(0, 2)
+        .forEach((v) => fallbackQueries.add(v));
 
       if (query.includes(" ")) {
         const splitQuery = query.split(" ");
         splitQuery.pop();
         const fallbackQuery = splitQuery.join(" ");
-        if (fallbackQuery.length > 2) queriesToRun.add(fallbackQuery);
+        if (fallbackQuery.length > 2) fallbackQueries.add(fallbackQuery);
+      }
+
+      if (fallbackQueries.size > 0) {
+        const fallbackResponses = await Promise.all(
+          Array.from(fallbackQueries)
+            .slice(0, 2)
+            .map((q) => fetchTMDB(q).catch(() => ({ results: [] }))),
+        );
+        fallbackResponses.forEach((res) => pushResults(res.results, false));
       }
     }
-
-    const queriesArray = Array.from(queriesToRun).slice(0, 5);
-    const responses = await Promise.all(
-      queriesArray.map((q) => fetchTMDB(q).catch(() => ({ results: [] }))),
-    );
-
-    const allResults = [];
-    const seenIds = new Set();
-
-    responses.forEach((res, index) => {
-      const isExactMatch = index === 0;
-
-      (res.results || []).forEach((item) => {
-        if (item.media_type === "movie" || item.media_type === "tv") {
-          if (!seenIds.has(item.id)) {
-            seenIds.add(item.id);
-            item._sortScore =
-              (isExactMatch ? 10000 : 0) + (item.popularity || 0);
-            allResults.push(item);
-          }
-        }
-      });
-    });
 
     return allResults.sort((a, b) => b._sortScore - a._sortScore).slice(0, 8);
   };
 
-  // Debounced Search Logic
+  // Debounced Search Logic with AbortController + stale response guard
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    abortControllerRef.current?.abort();
 
     const q = searchTerm.trim();
     if (!q) {
       setSearchResults([]);
+      setIsDebouncing(false);
       setIsLoading(false);
+      setSearchError(null);
       return;
     }
 
-    if (cacheRef.current.has(q.toLowerCase())) {
-      setSearchResults(cacheRef.current.get(q.toLowerCase()));
+    const cacheKey = q.toLowerCase();
+    if (cacheRef.current.has(cacheKey)) {
+      setSearchResults(cacheRef.current.get(cacheKey));
+      setIsDebouncing(false);
+      setIsLoading(false);
+      setSearchError(null);
       return;
     }
 
-    setIsLoading(true);
+    setSearchError(null);
+    setIsDebouncing(true);
+
     debounceRef.current = setTimeout(async () => {
-      try {
-        const results = await fetchOmniSearch(q);
-        cacheRef.current.set(q.toLowerCase(), results);
-        setSearchResults(results);
-      } catch (err) {
-        console.error("Search failed:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    }, 300);
+      const requestId = ++latestRequestIdRef.current;
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
 
-    return () => clearTimeout(debounceRef.current);
+      setIsDebouncing(false);
+      setIsLoading(true);
+
+      try {
+        const results = await fetchOmniSearch(q, controller.signal);
+        if (requestId !== latestRequestIdRef.current) return;
+        cacheRef.current.set(cacheKey, results);
+        setSearchResults(results);
+        setSearchError(null);
+      } catch (err) {
+        if (err.name === "AbortError" || requestId !== latestRequestIdRef.current) {
+          return;
+        }
+        console.error("Search failed:", err);
+        setSearchError("Unable to reach search service. Please try again.");
+      } finally {
+        if (requestId === latestRequestIdRef.current) {
+          setIsLoading(false);
+        }
+      }
+    }, 280);
+
+    return () => {
+      clearTimeout(debounceRef.current);
+      abortControllerRef.current?.abort();
+    };
   }, [searchTerm]);
 
   const currentList = searchTerm ? searchResults : trending;
@@ -441,18 +483,11 @@ const QuickSearch = ({
     router.push(href);
   };
 
-  const modalOriginStyle =
-    originPoint && typeof window !== "undefined"
-      ? {
-          transformOrigin: `calc(50% + ${Math.round(originPoint.x - window.innerWidth / 2)}px) calc(50% + ${Math.round(originPoint.y - window.innerHeight / 2)}px)`,
-        }
-      : undefined;
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        style={modalOriginStyle}
-        className="p-0 gap-0 w-[calc(100%-1rem)] max-w-2xl max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] bg-card/95 backdrop-blur-2xl border border-border shadow-2xl rounded-[24px] overflow-hidden sm:w-full duration-[180ms] ease-out-expo"
+        origin={origin}
+        className="p-0 gap-0 w-[calc(100%-1rem)] max-w-2xl max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] bg-card/95 backdrop-blur-2xl border border-border shadow-2xl rounded-[24px] overflow-hidden sm:w-full"
       >
         {/* --- HEADER: INPUT FIELD --- */}
         <div className="relative flex items-center h-16 sm:h-20 pl-4 pr-12 sm:pl-6 sm:pr-6 border-b border-border bg-muted/20">
@@ -477,6 +512,10 @@ const QuickSearch = ({
 
           {isLoading ? (
             <Loader2 className="w-5 h-5 animate-spin text-primary" />
+          ) : isDebouncing ? (
+            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground animate-pulse">
+              Typing...
+            </span>
           ) : (
             <div className="hidden md:flex items-center gap-1.5 px-2 py-1 rounded bg-muted border border-border text-[10px] font-mono text-muted-foreground select-none">
               <span>ESC</span>
@@ -505,7 +544,29 @@ const QuickSearch = ({
 
           {/* Results Grid */}
           <div className="flex-1 overflow-y-auto p-2 sm:p-3" ref={scrollRef}>
-            {currentList.length > 0 ? (
+            {searchError ? (
+              <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-3 py-14 px-4">
+                <div className="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center border border-destructive/20">
+                  <Search size={20} />
+                </div>
+                <div className="text-center space-y-2">
+                  <p className="text-sm font-medium text-foreground">
+                    {searchError}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const q = searchTerm.trim();
+                      setSearchTerm("");
+                      requestAnimationFrame(() => setSearchTerm(q));
+                    }}
+                    className="px-4 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-bold press-feedback"
+                  >
+                    Retry
+                  </button>
+                </div>
+              </div>
+            ) : currentList.length > 0 ? (
               <div className="grid gap-1 results-list-container">
                 {/* Section Label (Swiss Style) */}
                 <div className="px-3 py-2 text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-2 select-none">
