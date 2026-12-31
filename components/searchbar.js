@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useLayoutEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -16,9 +17,7 @@ import {
   TrendingUp,
   Layers,
 } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/dialog";
-import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   buildSearchCacheKey,
   fetchSearchDeduplicated,
@@ -26,6 +25,7 @@ import {
   normalizeSearchQuery,
 } from "@/lib/search-cache";
 import { recordSearchDiag } from "@/lib/search-diagnostics";
+import { prefersReducedMotion } from "@/lib/motion";
 
 const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
@@ -254,59 +254,136 @@ const SearchResultItem = ({ item, isSelected, onClick, searchQuery }) => {
   );
 };
 
-// --- 5. MAIN COMPONENT ---
+// --- 5. ANCHORED LIVE SEARCH DROPDOWN ---
 const QuickSearch = ({
   open,
   onOpenChange,
-  initialQuery = "",
-  origin = null,
+  searchTerm = "",
+  onSearchTermChange,
+  anchorRef = null,
+  mobileAnchorRef = null,
+  ignoreOutsideRefs = [],
 }) => {
   const [searchResults, setSearchResults] = useState([]);
   const [trending, setTrending] = useState([]);
-  const [searchTerm, setSearchTerm] = useState(initialQuery);
   const [isLoading, setIsLoading] = useState(false);
   const [isDebouncing, setIsDebouncing] = useState(false);
   const [searchError, setSearchError] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [mounted, setMounted] = useState(false);
+  const [dropdownStyle, setDropdownStyle] = useState({
+    top: 72,
+    left: 16,
+    width: 440,
+    maxHeight: 460,
+  });
 
   const debounceRef = useRef(null);
   const abortControllerRef = useRef(null);
   const latestRequestIdRef = useRef(0);
   const lastNormalizedRef = useRef("");
   const scrollRef = useRef(null);
-  const inputRef = useRef(null);
+  const panelRef = useRef(null);
   const router = useRouter();
 
-  // Sync initialQuery when modal opens
   useEffect(() => {
-    if (open && initialQuery) {
-      setSearchTerm(initialQuery);
-    }
-  }, [open, initialQuery]);
+    setMounted(true);
+  }, []);
 
-  // Reset indices on list shifts
+  // Reset selected index when query changes
   useEffect(() => {
     setSelectedIndex(0);
   }, [searchTerm]);
 
-  // Lock body scroll while the search dialog is open. Radix Dialog handles
-  // pointer-events, but we also need a hard scroll lock for mobile browsers.
-  useEffect(() => {
-    if (!open) return;
-    lockBodyScroll("quick-search");
-    return () => unlockBodyScroll("quick-search");
-  }, [open]);
-
-  // Only auto-focus on desktop; auto-focus on mobile pops the keyboard
-  // immediately and hides most of the results behind it.
-  useEffect(() => {
-    if (!open) return;
+  // Anchor dropdown directly below the search input container
+  const updateAnchorPosition = useCallback(() => {
     if (typeof window === "undefined") return;
-    if (window.matchMedia("(min-width: 768px)").matches) {
-      const t = setTimeout(() => inputRef.current?.focus(), 50);
-      return () => clearTimeout(t);
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const padding = 12;
+    const gap = 8;
+
+    const anchorEl =
+      vw < 768
+        ? mobileAnchorRef?.current || anchorRef?.current
+        : anchorRef?.current || mobileAnchorRef?.current;
+    if (!anchorEl) {
+      const width = Math.min(520, vw - padding * 2);
+      setDropdownStyle({
+        top: 72,
+        left: Math.max(padding, (vw - width) / 2),
+        width,
+        maxHeight: Math.max(240, vh - 96),
+      });
+      return;
     }
-  }, [open]);
+
+    const rect = anchorEl.getBoundingClientRect();
+    const top = Math.round(rect.bottom + gap);
+    const maxHeight = Math.max(220, Math.min(480, vh - top - padding));
+
+    if (vw < 768) {
+      // Mobile: full available width with consistent side padding
+      setDropdownStyle({
+        top,
+        left: padding,
+        width: vw - padding * 2,
+        maxHeight,
+      });
+      return;
+    }
+
+    // Desktop: align with search bar, minimum comfortable width for results
+    const targetWidth = Math.min(
+      Math.max(rect.width, 440),
+      vw - padding * 2,
+    );
+    // Align right edge with search bar's right edge, clamped to viewport
+    const rawLeft = rect.right - targetWidth;
+    const left = Math.max(padding, Math.min(rawLeft, vw - targetWidth - padding));
+
+    setDropdownStyle({
+      top,
+      left: Math.round(left),
+      width: Math.round(targetWidth),
+      maxHeight,
+    });
+  }, [anchorRef, mobileAnchorRef]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    updateAnchorPosition();
+  }, [open, updateAnchorPosition, searchTerm]);
+
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener("resize", updateAnchorPosition);
+    window.addEventListener("scroll", updateAnchorPosition, {
+      passive: true,
+      capture: true,
+    });
+    return () => {
+      window.removeEventListener("resize", updateAnchorPosition);
+      window.removeEventListener("scroll", updateAnchorPosition, {
+        capture: true,
+      });
+    };
+  }, [open, updateAnchorPosition]);
+
+  // Outside-click dismissal (ignores clicks on anchor search bar, toggle, or inside panel)
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (e) => {
+      const target = e.target;
+      if (panelRef.current?.contains(target)) return;
+      if (anchorRef?.current?.contains(target)) return;
+      if (mobileAnchorRef?.current?.contains(target)) return;
+      if (ignoreOutsideRefs.some((r) => r?.current?.contains(target))) return;
+      onOpenChange(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [open, anchorRef, mobileAnchorRef, ignoreOutsideRefs, onOpenChange]);
 
   // Scroll active item safely into view
   useEffect(() => {
@@ -315,7 +392,7 @@ const QuickSearch = ({
         ".results-list-container",
       );
       if (listContainer) {
-        const activeItem = listContainer.children[selectedIndex + 1]; // Offset index for the header element
+        const activeItem = listContainer.children[selectedIndex + 1];
         if (activeItem) {
           activeItem.scrollIntoView({ block: "nearest", behavior: "smooth" });
         }
@@ -472,198 +549,232 @@ const QuickSearch = ({
   const currentList =
     normalizedTerm.length >= 2 ? searchResults : trending;
 
-  // Keyboard Navigation
-  const handleKeyDown = (e) => {
-    if (!currentList.length) return;
-
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setSelectedIndex((prev) => (prev + 1) % currentList.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setSelectedIndex(
-        (prev) => (prev - 1 + currentList.length) % currentList.length,
-      );
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (currentList[selectedIndex]) {
-        handleSelect(currentList[selectedIndex]);
-      }
-    }
-  };
-
-  const handleSelect = (item) => {
-    if (!item) return;
-    onOpenChange(false);
-    setSearchTerm("");
-    const href =
-      item.media_type === "tv" ? `/series/${item.id}` : `/movie/${item.id}`;
-    router.push(href);
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        origin={origin}
-        className="p-0 gap-0 w-[calc(100%-1rem)] max-w-2xl max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] bg-card/95 backdrop-blur-2xl border border-border shadow-2xl rounded-[24px] overflow-hidden sm:w-full"
-      >
-        {/* --- HEADER: INPUT FIELD --- */}
-        <div className="relative flex items-center h-16 sm:h-20 pl-4 pr-12 sm:pl-6 sm:pr-6 border-b border-border bg-muted/20">
-          <Search
-            className={`w-5 h-5 transition-colors duration-300 ${
-              isLoading ? "text-primary" : "text-muted-foreground"
-            }`}
-          />
-
-          <input
-            ref={inputRef}
-            className="flex-1 h-full bg-transparent border-none outline-none px-3 sm:px-4 text-base sm:text-lg font-medium text-foreground placeholder-muted-foreground w-full"
-            placeholder="Search titles or phonetics..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onKeyDown={handleKeyDown}
-            inputMode="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            spellCheck="false"
-          />
-
-          {isLoading ? (
-            <Loader2 className="w-5 h-5 animate-spin text-primary" />
-          ) : isDebouncing ? (
-            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground animate-pulse">
-              Typing...
-            </span>
-          ) : (
-            <div className="hidden md:flex items-center gap-1.5 px-2 py-1 rounded bg-muted border border-border text-[10px] font-mono text-muted-foreground select-none">
-              <span>ESC</span>
-            </div>
-          )}
-        </div>
-
-        {/* --- BODY: RESULTS --- */}
-        <div className="min-h-[min(340px,50dvh)] max-h-[min(60dvh,480px)] sm:min-h-[340px] sm:max-h-[480px] flex flex-col min-w-0">
-          {/* Empty State */}
-          {!searchTerm && trending.length === 0 && (
-            <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-4 p-8">
-              <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center border border-border">
-                <Command size={24} strokeWidth={1.5} />
-              </div>
-              <div className="text-center space-y-1">
-                <p className="text-sm font-medium text-muted-foreground">
-                  Search for anything
-                </p>
-                <p className="text-xs font-mono uppercase tracking-wide opacity-60">
-                  Movies • Series
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Results Grid */}
-          <div className="flex-1 overflow-y-auto p-2 sm:p-3" ref={scrollRef}>
-            {searchError ? (
-              <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-3 py-14 px-4">
-                <div className="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center border border-destructive/20">
-                  <Search size={20} />
-                </div>
-                <div className="text-center space-y-2">
-                  <p className="text-sm font-medium text-foreground">
-                    {searchError}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const q = searchTerm.trim();
-                      setSearchTerm("");
-                      requestAnimationFrame(() => setSearchTerm(q));
-                    }}
-                    className="px-4 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-bold press-feedback"
-                  >
-                    Retry
-                  </button>
-                </div>
-              </div>
-            ) : currentList.length > 0 ? (
-              <div className="grid gap-1 results-list-container">
-                {/* Section Label (Swiss Style) */}
-                <div className="px-3 py-2 text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-2 select-none">
-                  {searchTerm ? (
-                    <>
-                      <Layers size={12} className="text-primary" /> Matches &
-                      Guesses
-                    </>
-                  ) : (
-                    <>
-                      <TrendingUp size={12} className="text-sky-500" /> Trending
-                      Today
-                    </>
-                  )}
-                  <div className="h-px bg-border/60 flex-1" />
-                </div>
-
-                {currentList.map((item, index) => (
-                  <SearchResultItem
-                    key={item.id}
-                    item={item}
-                    searchQuery={searchTerm}
-                    isSelected={index === selectedIndex}
-                    onClick={() => handleSelect(item)}
-                  />
-                ))}
-              </div>
-            ) : (
-              !isLoading &&
-              !isDebouncing &&
-              normalizedTerm.length >= 2 && (
-                <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-3 py-14">
-                  <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center border border-border">
-                    <Search size={20} />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-sm font-medium text-foreground mb-1">
-                      No matching records found
-                    </p>
-                    <p className="text-xs max-w-[280px] mx-auto text-muted-foreground/80 leading-relaxed">
-                      Checked exact matches, phonetics, and misspellings for{" "}
-                      <span className="text-primary font-semibold">
-                        "{searchTerm}"
-                      </span>
-                      .
-                    </p>
-                  </div>
-                </div>
-              )
-            )}
-          </div>
-        </div>
-
-        {/* --- FOOTER: SPECS --- */}
-        <div className="h-11 bg-muted/10 border-t border-border flex items-center justify-between px-4 sm:px-6 text-[10px] font-mono text-muted-foreground uppercase tracking-wider select-none">
-          <div>
-            {currentList.length > 0 && (
-              <span>{currentList.length} items cataloged</span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-4">
-            <span className="hidden md:flex items-center gap-1.5">
-              <span className="flex gap-0.5">
-                <ArrowRight size={10} className="-rotate-90" />
-                <ArrowRight size={10} className="rotate-90" />
-              </span>
-              <span>NAVIGATE</span>
-            </span>
-            <div className="w-px h-3 bg-border hidden md:block" />
-            <span className="hidden sm:flex items-center gap-1.5">
-              <CornerDownLeft size={10} />
-              <span>OPEN</span>
-            </span>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+  const handleSelect = useCallback(
+    (item) => {
+      if (!item) return;
+      onOpenChange(false);
+      onSearchTermChange?.("");
+      const href =
+        item.media_type === "tv" ? `/series/${item.id}` : `/movie/${item.id}`;
+      router.push(href);
+    },
+    [onOpenChange, onSearchTermChange, router],
   );
+
+  // Global keyboard navigation while anchored search dropdown is open
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onOpenChange(false);
+        return;
+      }
+      if (!currentList.length) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setSelectedIndex((prev) => (prev + 1) % currentList.length);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setSelectedIndex(
+          (prev) => (prev - 1 + currentList.length) % currentList.length,
+        );
+      } else if (e.key === "Enter") {
+        if (currentList[selectedIndex]) {
+          e.preventDefault();
+          handleSelect(currentList[selectedIndex]);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, currentList, selectedIndex, handleSelect, onOpenChange]);
+
+  if (!mounted) return null;
+
+  const reduced = prefersReducedMotion();
+
+  const dropdownContent = (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          ref={panelRef}
+          role="listbox"
+          aria-label="Search results"
+          style={{
+            position: "fixed",
+            top: dropdownStyle.top,
+            left: dropdownStyle.left,
+            width: dropdownStyle.width,
+            transformOrigin: "top center",
+          }}
+          initial={
+            reduced
+              ? { opacity: 0 }
+              : { opacity: 0, y: -8, scale: 0.98 }
+          }
+          animate={
+            reduced
+              ? { opacity: 1 }
+              : { opacity: 1, y: 0, scale: 1 }
+          }
+          exit={
+            reduced
+              ? { opacity: 0 }
+              : { opacity: 0, y: -8, scale: 0.98 }
+          }
+          transition={{
+            duration: reduced ? 0.01 : 0.22,
+            ease: [0.16, 1, 0.3, 1],
+          }}
+          className="z-[140] bg-card/95 backdrop-blur-2xl border border-border shadow-2xl rounded-2xl overflow-hidden flex flex-col"
+        >
+          {/* Status bar when typing/loading */}
+          {(isLoading || isDebouncing || normalizedTerm.length === 1) && (
+            <div className="px-4 py-2 border-b border-border/60 bg-muted/20 flex items-center justify-between text-[11px] font-mono text-muted-foreground">
+              <span>
+                {normalizedTerm.length === 1
+                  ? "Type at least 2 characters..."
+                  : isLoading
+                    ? "Searching..."
+                    : "Typing..."}
+              </span>
+              {isLoading && (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+              )}
+            </div>
+          )}
+
+          {/* --- BODY: RESULTS --- */}
+          <div
+            style={{ maxHeight: dropdownStyle.maxHeight - 44 }}
+            className="flex flex-col min-w-0 overflow-hidden"
+          >
+            {/* Empty State */}
+            {!normalizedTerm && trending.length === 0 && (
+              <div className="flex flex-col items-center justify-center text-muted-foreground gap-3 p-8">
+                <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center border border-border">
+                  <Command size={20} strokeWidth={1.5} />
+                </div>
+                <div className="text-center space-y-1">
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Search for anything
+                  </p>
+                  <p className="text-xs font-mono uppercase tracking-wide opacity-60">
+                    Movies • Series
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Results Grid */}
+            <div className="flex-1 overflow-y-auto overscroll-contain p-2 sm:p-2.5" ref={scrollRef}>
+              {searchError ? (
+                <div className="flex flex-col items-center justify-center text-muted-foreground gap-3 py-10 px-4">
+                  <div className="w-10 h-10 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center border border-destructive/20">
+                    <Search size={18} />
+                  </div>
+                  <div className="text-center space-y-2">
+                    <p className="text-sm font-medium text-foreground">
+                      {searchError}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const q = searchTerm;
+                        onSearchTermChange?.("");
+                        requestAnimationFrame(() => onSearchTermChange?.(q));
+                      }}
+                      className="px-4 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-bold press-feedback"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                </div>
+              ) : currentList.length > 0 ? (
+                <div className="grid gap-1 results-list-container">
+                  <div className="px-3 py-1.5 text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-2 select-none">
+                    {normalizedTerm.length >= 2 ? (
+                      <>
+                        <Layers size={12} className="text-primary" /> Live Matches
+                      </>
+                    ) : (
+                      <>
+                        <TrendingUp size={12} className="text-sky-500" /> Trending
+                        Today
+                      </>
+                    )}
+                    <div className="h-px bg-border/60 flex-1" />
+                  </div>
+
+                  {currentList.map((item, index) => (
+                    <SearchResultItem
+                      key={item.id}
+                      item={item}
+                      searchQuery={searchTerm}
+                      isSelected={index === selectedIndex}
+                      onClick={() => handleSelect(item)}
+                    />
+                  ))}
+                </div>
+              ) : (
+                !isLoading &&
+                !isDebouncing &&
+                normalizedTerm.length >= 2 && (
+                  <div className="flex flex-col items-center justify-center text-muted-foreground gap-2.5 py-10 px-4">
+                    <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center border border-border">
+                      <Search size={18} />
+                    </div>
+                    <div className="text-center">
+                      <p className="text-sm font-medium text-foreground mb-1">
+                        No matching records found
+                      </p>
+                      <p className="text-xs max-w-[280px] mx-auto text-muted-foreground/80 leading-relaxed">
+                        No matches for{" "}
+                        <span className="text-primary font-semibold">
+                          "{searchTerm.trim()}"
+                        </span>
+                        .
+                      </p>
+                    </div>
+                  </div>
+                )
+              )}
+            </div>
+          </div>
+
+          {/* --- FOOTER: SPECS --- */}
+          <div className="h-10 bg-muted/10 border-t border-border flex items-center justify-between px-4 text-[10px] font-mono text-muted-foreground uppercase tracking-wider select-none shrink-0">
+            <div>
+              {currentList.length > 0 && (
+                <span>{currentList.length} results</span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="hidden md:flex items-center gap-1">
+                <span className="flex gap-0.5">
+                  <ArrowRight size={10} className="-rotate-90" />
+                  <ArrowRight size={10} className="rotate-90" />
+                </span>
+                <span>NAVIGATE</span>
+              </span>
+              <div className="w-px h-3 bg-border hidden md:block" />
+              <span className="hidden sm:flex items-center gap-1">
+                <CornerDownLeft size={10} />
+                <span>OPEN</span>
+              </span>
+              <div className="w-px h-3 bg-border hidden sm:block" />
+              <span className="hidden md:inline">ESC</span>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  return createPortal(dropdownContent, document.body);
 };
 
 export default QuickSearch;

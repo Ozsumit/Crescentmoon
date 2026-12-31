@@ -43,13 +43,15 @@ const Header = ({ siteConfig = null }) => {
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchOrigin, setSearchOrigin] = useState(null);
   const [settingsOrigin, setSettingsOrigin] = useState(null);
   const [showDomainNotice, setShowDomainNotice] = useState(true);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const pathname = usePathname();
   const lastScrollY = useRef(0);
+  const desktopSearchRef = useRef(null);
+  const mobileSearchRef = useRef(null);
+  const mobileSearchToggleRef = useRef(null);
   const desktopSearchInputRef = useRef(null);
   const mobileSearchInputRef = useRef(null);
 
@@ -118,13 +120,15 @@ const Header = ({ siteConfig = null }) => {
     const handleKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
-        setIsQuickSearchOpen((prev) => !prev);
+        setIsSearchExpanded(true);
+        setIsQuickSearchOpen(true);
       }
 
       if (e.key === "Escape") {
         setIsSettingsOpen(false);
         setIsMobileMenuOpen(false);
         setIsSearchExpanded(false);
+        setIsQuickSearchOpen(false);
       }
     };
 
@@ -147,15 +151,14 @@ const Header = ({ siteConfig = null }) => {
   const showFavorites =
     visual.showNavFavorites !== false && flags.enableFavorites !== false;
 
-  const openQuickSearchFromEl = (el) => {
-    setSearchOrigin(captureTriggerOrigin(el));
-    setIsSearchExpanded(false);
+  const openAnchoredSearch = () => {
+    setIsSearchExpanded(true);
     setIsQuickSearchOpen(true);
   };
 
-  const handleInlineSearchSubmit = (e) => {
-    e?.preventDefault();
-    openQuickSearchFromEl(e?.currentTarget);
+  const closeAnchoredSearch = () => {
+    setIsQuickSearchOpen(false);
+    setIsSearchExpanded(false);
   };
 
   const navLinks = [
@@ -257,24 +260,22 @@ const Header = ({ siteConfig = null }) => {
             {showSearch && (
               <>
                 <div className="hidden md:flex items-center h-full px-4 lg:px-5 border-l border-border">
-                  <form
-                    onSubmit={handleInlineSearchSubmit}
+                  <div
+                    ref={desktopSearchRef}
                     className={`flex items-center h-10 rounded-full border transition-[width,background-color,border-color,padding] duration-[240ms] ease-out-expo overflow-hidden ${
                       isSearchExpanded
-                        ? "w-64 lg:w-72 bg-card border-primary/50 px-3 gap-2 shadow-sm"
+                        ? "w-72 lg:w-80 bg-card border-primary/50 px-3 gap-2 shadow-sm"
                         : "w-28 lg:w-32 bg-transparent border-transparent hover:bg-accent px-2 gap-2 cursor-pointer"
                     }`}
                     onClick={() => {
-                      if (!isSearchExpanded) setIsSearchExpanded(true);
+                      if (!isSearchExpanded) openAnchoredSearch();
                     }}
                   >
                     <Search
                       size={17}
                       onClick={(e) => {
-                        if (!isSearchExpanded) {
-                          e.stopPropagation();
-                          setIsSearchExpanded(true);
-                        }
+                        e.stopPropagation();
+                        openAnchoredSearch();
                       }}
                       className={`shrink-0 transition-colors duration-200 ${
                         isSearchExpanded
@@ -289,38 +290,45 @@ const Header = ({ siteConfig = null }) => {
                           ref={desktopSearchInputRef}
                           type="text"
                           value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
+                          onChange={(e) => {
+                            setSearchQuery(e.target.value);
+                            if (!isQuickSearchOpen) setIsQuickSearchOpen(true);
+                          }}
+                          onFocus={() => setIsQuickSearchOpen(true)}
                           onKeyDown={(e) => {
                             if (e.key === "Escape") {
                               e.stopPropagation();
-                              setIsSearchExpanded(false);
+                              closeAnchoredSearch();
                             }
                           }}
                           placeholder="Search titles..."
                           aria-label="Search movies and TV shows"
                           className="w-full min-w-0 bg-transparent text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none animate-in fade-in duration-200"
                         />
+                        {searchQuery && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSearchQuery("");
+                              desktopSearchInputRef.current?.focus();
+                            }}
+                            aria-label="Clear search"
+                            className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            openQuickSearchFromEl(e.currentTarget);
-                          }}
-                          title="Open Quick Search Modal (⌘K)"
-                          className="shrink-0 text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          ⌘K
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setIsSearchExpanded(false);
+                            closeAnchoredSearch();
                           }}
                           aria-label="Close search"
-                          className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                          className="shrink-0 text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground hover:text-foreground transition-colors"
                         >
-                          <X size={14} />
+                          ESC
                         </button>
                       </>
                     ) : (
@@ -329,7 +337,7 @@ const Header = ({ siteConfig = null }) => {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setIsSearchExpanded(true);
+                            openAnchoredSearch();
                           }}
                           className="text-xs font-bold uppercase tracking-wider hidden lg:block text-muted-foreground hover:text-foreground transition-colors"
                           aria-label="Expand search"
@@ -340,22 +348,29 @@ const Header = ({ siteConfig = null }) => {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            openQuickSearchFromEl(e.currentTarget);
+                            openAnchoredSearch();
                           }}
-                          title="Open Quick Search Modal (⌘K)"
-                          aria-label="Open Quick Search Modal"
+                          title="Search (⌘K)"
+                          aria-label="Open Search"
                           className="text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors"
                         >
                           ⌘K
                         </button>
                       </div>
                     )}
-                  </form>
+                  </div>
                 </div>
 
                 <button
+                  ref={mobileSearchToggleRef}
                   type="button"
-                  onClick={() => setIsSearchExpanded((prev) => !prev)}
+                  onClick={() => {
+                    if (isSearchExpanded) {
+                      closeAnchoredSearch();
+                    } else {
+                      openAnchoredSearch();
+                    }
+                  }}
                   className="md:hidden flex items-center justify-center h-full w-14 text-foreground hover:bg-accent transition-colors press-feedback"
                   aria-label={isSearchExpanded ? "Close search" : "Search"}
                   aria-expanded={isSearchExpanded}
@@ -407,58 +422,7 @@ const Header = ({ siteConfig = null }) => {
               </button>
             </div>
 
-            {/* MOBILE INLINE EXPANDING SEARCH (does not overlap nav bar) */}
-        {showSearch && (
-          <div
-            data-open={isSearchExpanded ? "true" : "false"}
-            className="md:hidden accordion-grid border-t border-border/60 bg-background/95"
-          >
-            <div>
-              <form
-                onSubmit={handleInlineSearchSubmit}
-                className="flex items-center gap-2 px-4 py-2.5"
-              >
-                <Search size={16} className="text-primary shrink-0" />
-                <input
-                  ref={mobileSearchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      setIsSearchExpanded(false);
-                    }
-                  }}
-                  placeholder="Search movies, TV shows..."
-                  aria-label="Search movies and TV shows"
-                  className="flex-1 min-w-0 h-10 bg-muted/60 border border-border rounded-full px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
-                />
-                {searchQuery.trim() && (
-                  <button
-                    type="submit"
-                    aria-label="Submit search"
-                    className="flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground press-feedback shrink-0"
-                  >
-                    <ArrowRight size={16} />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openQuickSearchFromEl(e.currentTarget);
-                  }}
-                  aria-label="Open Quick Search Modal"
-                  className="shrink-0 h-10 px-3 rounded-full border border-border bg-muted text-xs font-bold text-foreground hover:bg-accent transition-colors press-feedback"
-                >
-                  Quick
-                </button>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {/* MOBILE MENU */}
+            {/* MOBILE MENU */}
             <div className="xl:hidden flex items-center justify-center h-full w-12 sm:w-16 border-l border-border">
               <button
                 type="button"
@@ -481,8 +445,8 @@ const Header = ({ siteConfig = null }) => {
             className="md:hidden accordion-grid border-t border-border/60 bg-background/95"
           >
             <div>
-              <form
-                onSubmit={handleInlineSearchSubmit}
+              <div
+                ref={mobileSearchRef}
                 className="flex items-center gap-2 px-4 py-2.5"
               >
                 <Search size={16} className="text-primary shrink-0" />
@@ -490,37 +454,35 @@ const Header = ({ siteConfig = null }) => {
                   ref={mobileSearchInputRef}
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (!isQuickSearchOpen) setIsQuickSearchOpen(true);
+                  }}
+                  onFocus={() => setIsQuickSearchOpen(true)}
                   onKeyDown={(e) => {
                     if (e.key === "Escape") {
-                      setIsSearchExpanded(false);
+                      closeAnchoredSearch();
                     }
                   }}
                   placeholder="Search movies, TV shows..."
                   aria-label="Search movies and TV shows"
+                  inputMode="search"
                   className="flex-1 min-w-0 h-10 bg-muted/60 border border-border rounded-full px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
                 />
-                {searchQuery.trim() && (
+                {searchQuery && (
                   <button
-                    type="submit"
-                    aria-label="Submit search"
-                    className="flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground press-feedback shrink-0"
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      mobileSearchInputRef.current?.focus();
+                    }}
+                    aria-label="Clear search"
+                    className="flex items-center justify-center w-9 h-9 rounded-full bg-muted text-muted-foreground hover:text-foreground press-feedback shrink-0"
                   >
-                    <ArrowRight size={16} />
+                    <X size={15} />
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openQuickSearchFromEl(e.currentTarget);
-                  }}
-                  aria-label="Open Quick Search Modal"
-                  className="shrink-0 h-10 px-3 rounded-full border border-border bg-muted text-xs font-bold text-foreground hover:bg-accent transition-colors press-feedback"
-                >
-                  Quick
-                </button>
-              </form>
+              </div>
             </div>
           </div>
         )}
@@ -576,15 +538,19 @@ const Header = ({ siteConfig = null }) => {
         )}
       </header>
 
-      {/* QUICK SEARCH MODAL */}
-      {isQuickSearchOpen && (
-        <QuickSearch
-          open={isQuickSearchOpen}
-          onOpenChange={setIsQuickSearchOpen}
-          initialQuery={searchQuery}
-          origin={searchOrigin}
-        />
-      )}
+      {/* ANCHORED LIVE SEARCH DROPDOWN */}
+      <QuickSearch
+        open={isQuickSearchOpen}
+        onOpenChange={(nextOpen) => {
+          setIsQuickSearchOpen(nextOpen);
+          if (!nextOpen) setIsSearchExpanded(false);
+        }}
+        searchTerm={searchQuery}
+        onSearchTermChange={setSearchQuery}
+        anchorRef={desktopSearchRef}
+        mobileAnchorRef={mobileSearchRef}
+        ignoreOutsideRefs={[mobileSearchToggleRef]}
+      />
 
       {/* SETTINGS MODAL */}
       {isSettingsOpen && (
