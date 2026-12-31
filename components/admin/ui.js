@@ -10,13 +10,13 @@ export const adminSelectCls =
   "w-full rounded-md border border-border bg-background/80 px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-primary/60 transition-colors disabled:opacity-50";
 
 export const adminBtnPrimary =
-  "inline-flex items-center justify-center gap-1.5 rounded-md bg-primary text-primary-foreground hover:opacity-90 px-3.5 py-2 text-xs font-medium transition-opacity disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 active:scale-[0.98] px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 shadow-[0_6px_20px_-8px_hsl(var(--primary)/0.55)] transition-[opacity,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed";
 
 export const adminBtnSecondary =
-  "inline-flex items-center justify-center gap-1.5 rounded-md border border-border bg-card text-foreground hover:bg-accent/70 px-3 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg bg-muted/70 text-foreground hover:bg-accent active:scale-[0.98] px-3 py-2 text-xs font-medium whitespace-nowrap shrink-0 border border-border/50 transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed";
 
 export const adminBtnDanger =
-  "inline-flex items-center justify-center gap-1.5 rounded-md border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 px-3 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-500/12 text-rose-400 hover:bg-rose-500/20 active:scale-[0.98] px-3 py-2 text-xs font-medium whitespace-nowrap shrink-0 border border-rose-500/20 transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/60 disabled:opacity-50 disabled:cursor-not-allowed";
 
 export function SectionCard({
   title,
@@ -27,10 +27,10 @@ export function SectionCard({
 }) {
   return (
     <section
-      className={`rounded-xl border border-border bg-card/80 backdrop-blur-sm ${className}`}
+      className={`min-w-0 rounded-2xl bg-card/80 shadow-[0_12px_36px_-20px_hsl(var(--primary)/0.16)] border border-border/45 ${className}`}
     >
       {(title || description || actions) && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/80 px-4 sm:px-5 py-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-5 pt-4 pb-3">
           <div className="min-w-0">
             {title && (
               <h2 className="font-display text-sm font-semibold text-foreground tracking-tight">
@@ -38,7 +38,7 @@ export function SectionCard({
               </h2>
             )}
             {description && (
-              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed break-words">
                 {description}
               </p>
             )}
@@ -50,7 +50,7 @@ export function SectionCard({
           )}
         </div>
       )}
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className="px-4 sm:px-5 pb-4 sm:pb-5 min-w-0">{children}</div>
     </section>
   );
 }

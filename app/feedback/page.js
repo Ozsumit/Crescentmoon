@@ -1,11 +1,16 @@
 import { StaticDeveloperFeedback } from "@/components/feedback";
+import { buildPageMetadata } from "@/lib/seo";
 
-export default function HomePage() {
+export const metadata = buildPageMetadata({
+  title: "Feedback",
+  description:
+    "Report bugs, suggest features, or share feedback to help improve Crescent Moon.",
+  path: "/feedback",
+});
+
+export default function FeedbackPage() {
   return (
-    <main className="min-h-screen p-4 pt-24 sm:p-8">
-      {/* Your other page content goes here */}
-
-      {/* Render the component inside the return statement */}
+    <main className="min-h-screen p-4 pt-24 sm:p-8 max-w-4xl mx-auto">
       <StaticDeveloperFeedback />
     </main>
   );

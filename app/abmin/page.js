@@ -6,8 +6,16 @@ import {
 } from "./action";
 import { fetchSiteConfigDirectlyFromNeon } from "@/lib/site-config";
 import AdminShell from "./AdminShell";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildPageMetadata({
+  title: "Admin Workspace",
+  description: "Crescent Moon content management and administration.",
+  path: "/abmin",
+  noIndex: true,
+});
 
 export default async function AdminPage() {
   const [

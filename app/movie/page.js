@@ -3,6 +3,14 @@ export const revalidate = 1800;
 import MoviesClient from "./MoviesClient";
 import { getPopularMovies, discoverMedia } from "@/lib/tmdb";
 import { getSiteConfig } from "@/lib/site-config";
+import { buildPageMetadata } from "@/lib/seo";
+
+export const metadata = buildPageMetadata({
+  title: "Browse Movies",
+  description:
+    "Discover popular, top-rated, and trending movies by genre, decade, language, and streaming service on Cmoon.",
+  path: "/movie",
+});
 
 async function getData(searchParams) {
   const genre = String(searchParams?.genre || "").replace(/[^0-9,]/g, "");

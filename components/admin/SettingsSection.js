@@ -536,7 +536,7 @@ export default function SettingsSection({
 
                 <div className="space-y-2 pt-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Entries ({(changelog.entries || []).length})
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -546,14 +546,14 @@ export default function SettingsSection({
                           setImportOpen((v) => !v);
                           setImportError("");
                         }}
-                        className="inline-flex items-center gap-1 rounded border border-indigo-500/40 bg-indigo-500/15 px-2 py-1 text-[11px] font-medium text-indigo-200 hover:bg-indigo-500/25"
+                        className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-primary/20 whitespace-nowrap transition-colors"
                       >
                         <FileJson size={12} /> Import JSON / MD
                       </button>
                       <button
                         type="button"
                         onClick={addChangelogEntry}
-                        className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700"
+                        className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/70 px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-accent whitespace-nowrap transition-colors"
                       >
                         <Plus size={12} /> Add Entry
                       </button>
@@ -561,16 +561,16 @@ export default function SettingsSection({
                   </div>
 
                   {importOpen && (
-                    <div className="rounded-md border border-indigo-500/30 bg-zinc-950/80 p-3 space-y-2.5">
+                    <div className="rounded-xl border border-primary/25 bg-background/80 p-3.5 space-y-2.5 shadow-[0_8px_24px_-12px_hsl(var(--primary)/0.25)]">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-[11px] text-zinc-300">
-                          Paste JSON or Markdown from ChatGPT, or upload a <code className="text-indigo-300">.json</code> / <code className="text-indigo-300">.md</code> file.
+                        <p className="text-[11px] text-muted-foreground">
+                          Paste JSON or Markdown from ChatGPT, or upload a <code className="text-primary">.json</code> / <code className="text-primary">.md</code> file.
                         </p>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
                             onClick={handleCopyPrompt}
-                            className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700"
+                            className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/70 px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-accent whitespace-nowrap transition-colors"
                           >
                             {promptCopied ? (
                               <Check size={11} className="text-emerald-400" />
@@ -579,7 +579,7 @@ export default function SettingsSection({
                             )}
                             {promptCopied ? "Copied!" : "Copy ChatGPT Prompt"}
                           </button>
-                          <label className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700 cursor-pointer">
+                          <label className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/70 px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-accent whitespace-nowrap cursor-pointer transition-colors">
                             <Upload size={11} /> Upload File
                             <input
                               type="file"

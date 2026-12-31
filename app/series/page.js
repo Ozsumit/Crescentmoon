@@ -7,6 +7,14 @@ import {
   getJustPremieredSeries,
 } from "@/lib/tmdb";
 import { getSiteConfig } from "@/lib/site-config";
+import { buildPageMetadata } from "@/lib/seo";
+
+export const metadata = buildPageMetadata({
+  title: "Browse TV Series",
+  description:
+    "Explore trending and newly premiered TV shows by genre, language, and streaming catalogue on Cmoon.",
+  path: "/series",
+});
 
 async function getData(searchParams) {
   const genre = String(searchParams?.genre || "").replace(/[^0-9,]/g, "");
