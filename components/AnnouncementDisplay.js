@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { X, Megaphone, Sparkles, AlertTriangle, CheckCircle2, ArrowRight } from "lucide-react";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 
@@ -29,6 +29,7 @@ const VARIANT_STYLES = {
 
 export default function AnnouncementDisplay({ announcement }) {
   const [visible, setVisible] = useState(false);
+  const bannerRef = useRef(null);
 
   const enabled = Boolean(announcement?.enabled && announcement?.text?.trim());
   const id = announcement?.id || "ann-default";
@@ -113,6 +114,38 @@ export default function AnnouncementDisplay({ announcement }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [enabled, visible, displayStyle, frequency, id]);
 
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    if (!enabled || !visible || displayStyle !== "banner") {
+      root.style.setProperty("--announcement-height", "0px");
+      return;
+    }
+
+    const el = bannerRef.current;
+    if (!el) return;
+
+    const updateHeight = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      root.style.setProperty("--announcement-height", `${h}px`);
+    };
+
+    updateHeight();
+
+    let ro;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(updateHeight);
+      ro.observe(el);
+    }
+    window.addEventListener("resize", updateHeight, { passive: true });
+
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", updateHeight);
+      root.style.setProperty("--announcement-height", "0px");
+    };
+  }, [enabled, visible, displayStyle, announcement?.text, announcement?.title]);
+
   if (!enabled || !visible) return null;
 
   const style = VARIANT_STYLES[variant];
@@ -177,7 +210,9 @@ export default function AnnouncementDisplay({ announcement }) {
 
   return (
     <div
-      className={`w-full border-b pl-4 pr-10 sm:px-4 py-2 text-xs sm:text-sm font-medium z-[110] relative flex items-center justify-center gap-3 ${style.banner}`}
+      ref={bannerRef}
+      style={{ paddingTop: "calc(0.5rem + env(safe-area-inset-top))" }}
+      className={`fixed top-0 left-0 right-0 w-full border-b pl-4 pr-10 sm:px-4 pb-2 text-xs sm:text-sm font-medium z-[110] flex items-center justify-center gap-3 ${style.banner}`}
     >
       <div className="flex items-center gap-2 min-w-0">
         <Icon size={14} className="shrink-0" />

@@ -217,9 +217,12 @@ const Header = ({ siteConfig = null }) => {
   return (
     <>
       <header
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
-        className={`fixed top-0 left-0 right-0 z-[100] border-b transition-[transform,background-color,border-color] duration-300 ease-out flex flex-col ${
-          isHidden ? "-translate-y-full" : "translate-y-0"
+        style={{
+          top: "var(--announcement-height, 0px)",
+          paddingTop: "env(safe-area-inset-top)",
+        }}
+        className={`fixed left-0 right-0 z-[100] border-b transition-[transform,top,background-color,border-color] duration-300 ease-out flex flex-col ${
+          isHidden ? "-translate-y-[calc(100%+var(--announcement-height,0px))]" : "translate-y-0"
         } ${
           isScrolled || isMobileMenuOpen || isSearchExpanded
             ? "bg-background/85 backdrop-blur-xl border-border/70 shadow-sm"

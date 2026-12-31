@@ -56,7 +56,12 @@ export default function PublicChrome({
       <AnnouncementDisplay announcement={announcement} />
       <ChangelogDialog changelog={siteConfig?.general?.changelog} />
       <Header siteConfig={siteConfig} />
-      <main>{children}</main>
+      <main
+        style={{ paddingTop: "var(--announcement-height, 0px)" }}
+        className="transition-[padding-top] duration-300 ease-out"
+      >
+        {children}
+      </main>
       <CookieConsent />
       {feedbackSlot}
       <Footer siteConfig={siteConfig} />
