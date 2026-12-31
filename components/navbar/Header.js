@@ -22,9 +22,12 @@ import {
   Menu,
   X,
   ArrowRight,
+  ChevronDown,
+  ExternalLink,
 } from "lucide-react";
 
 import Logo from "./Logo";
+import { getCmsIcon } from "@/lib/cms-icons";
 
 const ALTERNATE_DOMAINS = [
   "skq.qzz.io",
@@ -161,23 +164,49 @@ const Header = ({ siteConfig = null }) => {
     setIsSearchExpanded(false);
   };
 
-  const navLinks = [
-    visual.showNavHome !== false && {
-      href: "/",
-      label: "Home",
-      icon: Home,
-    },
-    visual.showNavMovies !== false && {
-      href: "/movie",
-      label: "Movies",
-      icon: Film,
-    },
-    visual.showNavSeries !== false && {
-      href: "/series",
-      label: "Series",
-      icon: Tv,
-    },
-  ].filter(Boolean);
+  const [openDropdownId, setOpenDropdownId] = useState(null);
+  const configuredNav = Array.isArray(siteConfig?.navigation?.items)
+    ? siteConfig.navigation.items.filter((item) => item && item.enabled !== false)
+    : [];
+
+  const navLinks =
+    configuredNav.length > 0
+      ? configuredNav.map((item) => ({
+          id: item.id || item.href,
+          href: item.href || "/",
+          label: item.label || "Link",
+          icon: getCmsIcon(item.icon, Home),
+          openInNewTab: Boolean(item.openInNewTab),
+          children: Array.isArray(item.children)
+            ? item.children.filter((c) => c && c.enabled !== false)
+            : [],
+        }))
+      : [
+          visual.showNavHome !== false && {
+            id: "home",
+            href: "/",
+            label: "Home",
+            icon: Home,
+            openInNewTab: false,
+            children: [],
+          },
+          visual.showNavMovies !== false && {
+            id: "movies",
+            href: "/movie",
+            label: "Movies",
+            icon: Film,
+            openInNewTab: false,
+            children: [],
+          },
+          visual.showNavSeries !== false && {
+            id: "series",
+            href: "/series",
+            label: "Series",
+            icon: Tv,
+            openInNewTab: false,
+            children: [],
+          },
+        ].filter(Boolean);
 
   const {
     containerRef: navContainerRef,
@@ -215,10 +244,127 @@ const Header = ({ siteConfig = null }) => {
             >
               {navLinks.map((link) => {
                 const isActive = pathname === link.href;
+                const hasChildren = link.children && link.children.length > 0;
+                const isExternal = /^https?:\/\//i.test(link.href);
+
+                if (hasChildren) {
+                  const isOpen = openDropdownId === link.id;
+                  return (
+                    <div
+                      key={link.id}
+                      className="relative"
+                      onMouseEnter={() => setOpenDropdownId(link.id)}
+                      onMouseLeave={() => setOpenDropdownId(null)}
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenDropdownId(isOpen ? null : link.id)
+                        }
+                        aria-expanded={isOpen}
+                        className="group relative flex items-center gap-1 py-2 px-1"
+                      >
+                        <span
+                          className={`text-xs font-bold uppercase tracking-[0.14em] transition-colors duration-200 ${
+                            isActive || isOpen
+                              ? "text-foreground"
+                              : "text-muted-foreground group-hover:text-foreground"
+                          }`}
+                        >
+                          {link.label}
+                        </span>
+                        <ChevronDown
+                          size={12}
+                          className={`text-muted-foreground transition-transform duration-200 ${
+                            isOpen ? "rotate-180 text-foreground" : ""
+                          }`}
+                        />
+                      </button>
+
+                      {isOpen && (
+                        <div className="absolute left-0 top-full pt-2 z-50 min-w-[220px]">
+                          <div className="rounded-xl border border-border bg-card/95 backdrop-blur-xl p-1.5 shadow-xl">
+                            {link.children.map((child) => {
+                              const ChildIcon = getCmsIcon(child.icon);
+                              const childExt =
+                                child.openInNewTab ||
+                                /^https?:\/\//i.test(child.href || "");
+                              return childExt ? (
+                                <a
+                                  key={child.id || child.href}
+                                  href={child.href}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={() => setOpenDropdownId(null)}
+                                  className="flex items-start gap-2.5 rounded-lg px-3 py-2 text-xs hover:bg-accent/60 transition-colors"
+                                >
+                                  <ChildIcon
+                                    size={14}
+                                    className="mt-0.5 text-muted-foreground shrink-0"
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="font-semibold text-foreground flex items-center gap-1">
+                                      {child.label}
+                                      <ExternalLink size={10} className="opacity-60" />
+                                    </p>
+                                    {child.description && (
+                                      <p className="text-[11px] text-muted-foreground truncate">
+                                        {child.description}
+                                      </p>
+                                    )}
+                                  </div>
+                                </a>
+                              ) : (
+                                <Link
+                                  key={child.id || child.href}
+                                  href={child.href}
+                                  onClick={() => setOpenDropdownId(null)}
+                                  className="flex items-start gap-2.5 rounded-lg px-3 py-2 text-xs hover:bg-accent/60 transition-colors"
+                                >
+                                  <ChildIcon
+                                    size={14}
+                                    className="mt-0.5 text-muted-foreground shrink-0"
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="font-semibold text-foreground">
+                                      {child.label}
+                                    </p>
+                                    {child.description && (
+                                      <p className="text-[11px] text-muted-foreground truncate">
+                                        {child.description}
+                                      </p>
+                                    )}
+                                  </div>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                if (isExternal || link.openInNewTab) {
+                  return (
+                    <a
+                      key={link.id}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group relative py-2 px-1 inline-flex items-center gap-1"
+                    >
+                      <span className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground group-hover:text-foreground transition-colors duration-200">
+                        {link.label}
+                      </span>
+                      <ExternalLink size={10} className="text-muted-foreground" />
+                    </a>
+                  );
+                }
 
                 return (
                   <Link
-                    key={link.href}
+                    key={link.id}
                     ref={registerNavTab(link.href)}
                     href={link.href}
                     className="group relative py-2 px-1"

@@ -3,8 +3,9 @@ import { useState, useEffect } from "react";
 import { motion, MotionConfig } from "framer-motion";
 import useSettingsStore from "@/components/settings-store";
 import { SITE_THEMES } from "@/lib/themes";
+import { RADIUS_PRESETS } from "@/lib/cms-icons";
 
-export default function ThemeWrapper({ children }) {
+export default function ThemeWrapper({ children, defaultSiteConfig = null }) {
   const {
     accentColor,
     customCursor: showCustomCursor,
@@ -12,6 +13,9 @@ export default function ThemeWrapper({ children }) {
     customTheme,
   } = useSettingsStore();
   const [isHovering, setIsHovering] = useState(false);
+  const radiusPreset =
+    RADIUS_PRESETS[defaultSiteConfig?.visual?.borderRadius] ||
+    RADIUS_PRESETS.default;
 
   const currentTheme =
     siteTheme === "custom"
@@ -114,7 +118,7 @@ export default function ThemeWrapper({ children }) {
           --input: ${currentTheme.colors.input};
           --ring: ${currentTheme.colors.ring};
           --accent-custom: ${accentColor};
-          --radius: 1.5rem;
+          --radius: ${radiusPreset.value};
         }
 
         /* 3. HARDWARE-LEVEL CURSOR REPLACEMENT OVERRIDES */

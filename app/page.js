@@ -6,6 +6,7 @@ import ContinueWatching from "@/components/continuewatching";
 import RecommendedMovies from "@/components/recommended";
 import AdblockerModal from "@/components/adblockmodel";
 import HomepageClientShell from "@/components/display/HomepageClientShell";
+import TeamShowcase from "@/components/TeamShowcase";
 import {
   MoodSection,
   ServiceBrowseSection,
@@ -308,6 +309,17 @@ export default async function Home() {
             )}
             showRatings={features.showRatings !== false}
           />
+        );
+
+      case "team":
+        if (!siteConfig?.team?.enabled) return null;
+        return (
+          <section
+            key={section.id}
+            className="w-full max-w-[1600px] mx-auto py-10 sm:py-14 px-4 sm:px-6 md:px-12 lg:px-16"
+          >
+            <TeamShowcase team={siteConfig.team} compact />
+          </section>
         );
 
       default:

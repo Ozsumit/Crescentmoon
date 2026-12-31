@@ -13,6 +13,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { StaticDeveloperFeedback } from "@/components/feedback";
+import { getCmsIcon } from "@/lib/cms-icons";
 
 const AppleIcon = ({ className = "w-5 h-5" }) => (
   <svg
@@ -48,12 +49,21 @@ const WindowsIcon = ({ className = "w-5 h-5" }) => (
 );
 
 const Footer = ({ siteConfig = null }) => {
+  const footerCfg = siteConfig?.footer || {};
   const siteName = siteConfig?.general?.siteName || "Crescent Moon";
   const footerTagline =
+    footerCfg.description ||
     siteConfig?.visual?.footerTagline ||
     "The new standard for digital cinema exploration.";
   const enableFeedback =
+    footerCfg.showFeedback !== false &&
     siteConfig?.general?.featureFlags?.enableFeedback !== false;
+  const showApps = footerCfg.showApps !== false;
+  const showMoviePick = footerCfg.showMoviePick !== false;
+  const showSocialLinks = footerCfg.showSocialLinks !== false;
+  const watermarkText = footerCfg.watermarkText ?? "CRESCENT";
+  const contactEmail = footerCfg.contactEmail || "";
+  const customContent = footerCfg.customContent || "";
 
   const appsCfg = siteConfig?.downloads?.apps || {};
   const fallbackMacUrl =
@@ -145,7 +155,7 @@ const Footer = ({ siteConfig = null }) => {
     fetchMovie();
   }, []);
 
-  const footerSections = [
+  const defaultFooterSections = [
     {
       title: "Discover",
       links: [
@@ -174,14 +184,46 @@ const Footer = ({ siteConfig = null }) => {
     },
   ];
 
+  const footerSections =
+    Array.isArray(footerCfg.columns) && footerCfg.columns.length > 0
+      ? footerCfg.columns
+      : defaultFooterSections;
+
+  const copyrightLine = (
+    footerCfg.copyrightText || "© {year} VASS INC. / COMSIC"
+  ).replace(/\{year\}/g, String(currentYear));
+
+  const configuredSocials = Array.isArray(siteConfig?.socialProfiles?.items)
+    ? siteConfig.socialProfiles.items
+        .filter((s) => s && s.enabled !== false && s.url && s.url.trim())
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    : [];
+
+  const socialItems =
+    configuredSocials.length > 0
+      ? configuredSocials.map((s) => ({
+          id: s.id,
+          label: s.label || s.platform,
+          href: s.url,
+          Icon: getCmsIcon(s.icon, Github),
+        }))
+      : [
+          { id: "gh", Icon: Github, label: "GitHub", href: "#" },
+          { id: "ig", Icon: Instagram, label: "Instagram", href: "#" },
+          { id: "fb", Icon: Facebook, label: "Facebook", href: "#" },
+          { id: "em", Icon: Mail, label: "Email", href: "#" },
+        ];
+
   return (
     <footer className="w-full bg-card text-foreground border-t border-border mt-20 relative overflow-hidden">
       {/* Massive Background Brand Text (Subtle) */}
-      <div className="absolute bottom-[-5vw] z-100 left-0 w-full select-none pointer-events-none opacity-[0.05] overflow-hidden leading-none">
-        <h1 className="text-[25vw] font-black tracking-tighter text-foreground whitespace-nowrap">
-          CRESCENT
-        </h1>
-      </div>
+      {watermarkText && (
+        <div className="absolute bottom-[-5vw] z-100 left-0 w-full select-none pointer-events-none opacity-[0.05] overflow-hidden leading-none">
+          <h1 className="text-[25vw] font-black tracking-tighter text-foreground whitespace-nowrap">
+            {watermarkText}
+          </h1>
+        </div>
+      )}
 
       <div className="max-w-[1600px] mx-auto">
         {/* --- ROW 1: BRAND & FEEDBACK --- */}
@@ -203,7 +245,7 @@ const Footer = ({ siteConfig = null }) => {
             </div>
 
             {/* App Downloads */}
-            {appDownloads.length > 0 && (
+            {showApps && appDownloads.length > 0 && (
               <div className="relative z-10">
                 <p className="text-xs font-mono text-muted-foreground uppercase tracking-widest mb-4">
                   Get the App
@@ -256,32 +298,49 @@ const Footer = ({ siteConfig = null }) => {
         {/* --- ROW 2: LINKS & MOVIE PICK --- */}
         <div className="grid z-1 grid-cols-1 md:grid-cols-12">
           {/* Navigation Links (Takes up 8 columns) */}
-          <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-3 border-b md:border-b-0 md:border-r border-border">
+          <div className={`${showMoviePick ? "md:col-span-8" : "md:col-span-12"} grid grid-cols-2 sm:grid-cols-3 border-b md:border-b-0 ${showMoviePick ? "md:border-r border-border" : ""}`}>
             {footerSections.map((section) => (
               <div
-                key={section.title}
+                key={section.id || section.title}
                 className="p-5 sm:p-8 md:p-12 border-r border-border last:border-r-0"
               >
                 <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-widest mb-4 sm:mb-6">
                   {section.title}
                 </h3>
                 <ul className="space-y-0.5 sm:space-y-4">
-                  {section.links.map((link) => (
-                    <li key={link.href}>
-                      <Link
-                        href={link.href}
-                        className="flex items-center min-h-[44px] md:min-h-0 py-1 md:py-0 text-sm text-muted-foreground hover:text-foreground transition-colors hover:translate-x-1 duration-300"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
+                  {(section.links || []).map((link) => {
+                    const isExt =
+                      link.openInNewTab ||
+                      /^https?:\/\//i.test(link.href || "");
+                    return (
+                      <li key={link.id || link.href}>
+                        {isExt ? (
+                          <a
+                            href={link.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center min-h-[44px] md:min-h-0 py-1 md:py-0 text-sm text-muted-foreground hover:text-foreground transition-colors hover:translate-x-1 duration-300"
+                          >
+                            {link.label}
+                          </a>
+                        ) : (
+                          <Link
+                            href={link.href || "#"}
+                            className="flex items-center min-h-[44px] md:min-h-0 py-1 md:py-0 text-sm text-muted-foreground hover:text-foreground transition-colors hover:translate-x-1 duration-300"
+                          >
+                            {link.label}
+                          </Link>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ))}
           </div>
 
           {/* Movie of the Day (Takes up 4 columns) */}
+          {showMoviePick && (
           <div className="md:col-span-4 p-5 sm:p-8 md:p-12 flex flex-col bg-transparent justify-between min-h-[240px] sm:min-h-[300px] relative group overflow-hidden">
             <div className="relative z-10">
               <div className="flex items-center justify-between mb-4">
@@ -309,30 +368,45 @@ const Footer = ({ siteConfig = null }) => {
               )}
             </div>
           </div>
+          )}
         </div>
 
         {/* --- ROW 3: FOOTER BOTTOM --- */}
         <div className="border-t border-border p-5 sm:p-6 md:p-8 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 md:pb-8 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
-          <div className="text-xs text-muted-foreground font-mono">
-            © {currentYear} VASS INC. / COMSIC
-          </div>
-          <div className="flex items-center gap-1 sm:gap-6">
-            {[
-              { Icon: Github, label: "GitHub" },
-              { Icon: Instagram, label: "Instagram" },
-              { Icon: Facebook, label: "Facebook" },
-              { Icon: Mail, label: "Email" },
-            ].map(({ Icon, label }, i) => (
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs text-muted-foreground font-mono text-center sm:text-left">
+            <span>{copyrightLine}</span>
+            {contactEmail && (
               <a
-                key={i}
-                href="#"
-                aria-label={label}
-                className="flex items-center justify-center min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 text-muted-foreground hover:text-foreground transition-colors hover:-translate-y-1 duration-300"
+                href={`mailto:${contactEmail}`}
+                className="hover:text-foreground transition-colors"
               >
-                <Icon size={20} />
+                {contactEmail}
               </a>
-            ))}
+            )}
+            {customContent && (
+              <span className="text-muted-foreground/80">{customContent}</span>
+            )}
           </div>
+          {showSocialLinks && socialItems.length > 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-6">
+              {socialItems.map(({ id, Icon, label, href }) => {
+                const isPlaceholder = href === "#";
+                const isMail = href.startsWith("mailto:");
+                return (
+                  <a
+                    key={id}
+                    href={href}
+                    target={isPlaceholder || isMail ? undefined : "_blank"}
+                    rel={isPlaceholder || isMail ? undefined : "noopener noreferrer"}
+                    aria-label={label}
+                    className="flex items-center justify-center min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 text-muted-foreground hover:text-foreground transition-colors hover:-translate-y-1 duration-300"
+                  >
+                    <Icon size={20} />
+                  </a>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </footer>
