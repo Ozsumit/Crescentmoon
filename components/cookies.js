@@ -2,80 +2,89 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
 
 export default function CookieConsent() {
   const [showConsent, setShowConsent] = useState(false);
 
   useEffect(() => {
-    const localConsent = localStorage.getItem("cookieConsent");
-    if (!localConsent) {
-      setShowConsent(true);
+    let timer;
+    try {
+      const localConsent = localStorage.getItem("cookieConsent");
+      if (!localConsent) {
+        // Delay slightly so the page settles calmly before showing the notice
+        timer = setTimeout(() => setShowConsent(true), 1200);
+      }
+    } catch {
+      /* ignore storage errors */
     }
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
   const acceptCookies = () => {
     setShowConsent(false);
-    localStorage.setItem("cookieConsent", "true");
-    console.log("Cookies accepted");
+    try {
+      localStorage.setItem("cookieConsent", "true");
+    } catch {
+      /* ignore storage errors */
+    }
   };
 
   const declineCookies = () => {
     setShowConsent(false);
-    localStorage.setItem("cookieConsent", "false");
-    console.log("Cookies declined");
+    try {
+      localStorage.setItem("cookieConsent", "false");
+    } catch {
+      /* ignore storage errors */
+    }
   };
 
   if (!showConsent) return null;
 
   return (
-    <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-3 sm:left-4 sm:right-4 md:bottom-8 md:left-8 md:right-auto md:max-w-md z-[100] animate-slide-up">
-      {/* 
-        Dark Stylized Container: 
-        Near-black background, pure white thick borders, and a solid white offset shadow.
-      */}
-      <div className="bg-card border-2 border-border rounded-2xl sm:rounded-[2.5rem] shadow-2xl backdrop-blur-xl p-5 sm:p-8 flex flex-col gap-4 sm:gap-6 max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        {/* Swiss Style Header: Bold, uppercase, tight tracking */}
-        <div className="flex items-start justify-between">
-          <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tighter leading-none text-foreground">
-            Cookie
-            <br />
-            Policy.
-          </h2>
-          {/* Decorative Swiss Cross / Plus - Inverted for dark mode */}
-          <div className="hidden sm:flex items-center justify-center w-10 h-10 bg-primary text-primary-foreground rounded-full font-black text-xl select-none">
-            +
+    <div
+      role="region"
+      aria-label="Cookie and privacy notice"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-3 sm:left-5 sm:right-auto sm:max-w-sm z-[105] animate-in fade-in slide-in-from-bottom-3 duration-300"
+    >
+      <div className="rounded-2xl bg-card/95 backdrop-blur-xl border border-border/60 shadow-[0_16px_40px_-16px_hsl(var(--primary)/0.28)] p-4 flex flex-col gap-3">
+        <div className="flex items-start gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary mt-0.5">
+            <ShieldCheck size={16} />
+          </div>
+          <div className="min-w-0 space-y-1">
+            <h2 className="font-display text-sm font-semibold text-foreground leading-tight">
+              Privacy &amp; Cookies
+            </h2>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              We use essential storage and basic analytics to keep Cmoon fast.{" "}
+              <Link
+                href="/legal/privacy"
+                className="text-foreground font-medium underline decoration-border underline-offset-4 hover:text-primary transition-colors"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </div>
         </div>
 
-        {/* Text Section: High contrast gray-to-white */}
-        <p className="text-muted-foreground font-medium leading-relaxed text-sm sm:text-base">
-          We use cookies to ensure you get the best experience on our website.
-          Analytics, functionality, and performance.{" "}
-          <Link
-            href="/privacy-policy"
-            className="inline-flex items-center min-h-[44px] sm:inline-block sm:min-h-0 text-foreground font-black underline decoration-2 underline-offset-4 hover:text-primary transition-colors px-1 -ml-1 py-1 sm:py-0 align-middle"
-          >
-            Read the rules
-          </Link>
-          .
-        </p>
-
-        {/* Action Buttons: Pill shaped, bold uppercase text */}
-        <div className="flex flex-col sm:flex-row gap-3 mt-2">
-          {/* Primary Action - White button, black text */}
+        <div className="flex items-center justify-end gap-2">
           <button
-            onClick={acceptCookies}
-            className="flex-1 min-h-[48px] sm:min-h-0 bg-primary text-primary-foreground border-2 border-primary rounded-full px-6 py-3.5 text-sm font-black uppercase tracking-widest hover:opacity-90 transition-all active:translate-y-1 active:shadow-none"
-          >
-            Accept
-          </button>
-
-          {/* Secondary Action - Black button, white text */}
-          <button
+            type="button"
             onClick={declineCookies}
-            className="flex-1 min-h-[48px] sm:min-h-0 bg-transparent text-foreground border-2 border-border rounded-full px-6 py-3.5 text-sm font-black uppercase tracking-widest hover:bg-muted transition-all active:translate-y-1 active:shadow-none"
+            className="h-9 px-3.5 rounded-lg bg-muted/70 text-foreground text-xs font-medium hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap"
           >
             Decline
+          </button>
+          <button
+            type="button"
+            onClick={acceptCookies}
+            className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 active:scale-[0.98] transition-[opacity,transform] shadow-[0_6px_18px_-6px_hsl(var(--primary)/0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap"
+          >
+            Accept
           </button>
         </div>
       </div>

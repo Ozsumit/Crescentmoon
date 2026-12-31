@@ -33,18 +33,27 @@ export default function ChangelogDialog({ changelog }) {
     ? changelog.entries.filter((e) => e && (e.title || e.description))
     : [];
 
-  // Auto-open once per version when enabled
+  // Auto-open once per version for returning visitors (never collide with first-load cookie notice)
   useEffect(() => {
     if (!enabled || !autoOpen || entries.length === 0) return;
+    let timer;
     try {
+      const hasConsentChoice = Boolean(localStorage.getItem("cookieConsent"));
+      if (!hasConsentChoice) return;
+
       const seenKey = `cmoon_changelog_seen_${version}`;
       if (localStorage.getItem(seenKey) !== "1") {
-        setOrigin(null);
-        setOpen(true);
+        timer = setTimeout(() => {
+          setOrigin(null);
+          setOpen(true);
+        }, 1200);
       }
     } catch {
-      setOpen(true);
+      /* ignore storage errors */
     }
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
   }, [enabled, autoOpen, version, entries.length]);
 
   // Allow any button (e.g. Footer "What's New") to open the dialog with trigger origin

@@ -615,7 +615,7 @@ const Header = ({ siteConfig = null }) => {
 
       </header>
 
-      {/* FULLSCREEN BRUTALIST MOBILE MENU */}
+      {/* FULLSCREEN MOBILE MENU */}
       {isMobileMenuOpen && (
         <div
           id="mobile-menu"
@@ -626,115 +626,158 @@ const Header = ({ siteConfig = null }) => {
             paddingTop: "env(safe-area-inset-top)",
             paddingBottom: "env(safe-area-inset-bottom)",
           }}
-          className="xl:hidden fixed inset-0 z-[130] bg-background flex flex-col animate-in fade-in duration-200"
+          className="xl:hidden fixed inset-0 z-[130] bg-background/98 backdrop-blur-2xl flex flex-col animate-in fade-in duration-200"
         >
-          {/* Brutalist Top Bar */}
-          <div className="flex items-center justify-between h-16 px-4 sm:px-6 border-b-2 border-border shrink-0">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-[0.25em] text-muted-foreground">
-              Menu
-            </span>
+          {/* Top Bar */}
+          <div className="flex items-center justify-between h-16 px-4 sm:px-6 shrink-0">
+            <div onClick={() => setIsMobileMenuOpen(false)}>
+              <Logo />
+            </div>
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(false)}
               aria-label="Close Menu"
-              className="flex items-center justify-center w-11 h-11 border-2 border-foreground text-foreground hover:bg-foreground hover:text-background transition-colors duration-150 press-feedback"
+              className="flex items-center justify-center w-10 h-10 rounded-full bg-muted/70 text-foreground hover:bg-accent transition-colors duration-150 press-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <X size={22} strokeWidth={2.5} />
+              <X size={20} />
             </button>
           </div>
 
           {/* Fullscreen Nav Links */}
-          <nav className="flex-1 flex flex-col justify-center overflow-y-auto overscroll-contain px-4 sm:px-8">
-            <div className="border-t-2 border-border">
+          <nav className="flex-1 flex flex-col justify-center overflow-y-auto overscroll-contain px-5 sm:px-8 py-6">
+            <div className="w-full max-w-md mx-auto space-y-2">
               {navLinks.map((item, i) => {
                 const isActive = pathname === item.href;
+                const Icon = item.icon || Home;
+                const isExt =
+                  item.openInNewTab || /^https?:\/\//i.test(item.href || "");
+
+                const linkContent = (
+                  <>
+                    <div className="flex items-center gap-4 min-w-0">
+                      <span
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-colors ${
+                          isActive
+                            ? "bg-primary text-primary-foreground shadow-[0_8px_20px_-8px_hsl(var(--primary)/0.65)]"
+                            : "bg-muted/70 text-muted-foreground group-hover:text-foreground group-hover:bg-accent"
+                        }`}
+                      >
+                        <Icon size={18} />
+                      </span>
+                      <span
+                        className={`font-display text-2xl sm:text-3xl font-bold tracking-tight truncate ${
+                          isActive
+                            ? "text-primary"
+                            : "text-foreground"
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </div>
+
+                    <ArrowRight
+                      size={20}
+                      className={`shrink-0 transition-transform duration-200 ${
+                        isActive
+                          ? "text-primary translate-x-0.5"
+                          : "text-muted-foreground/70 group-hover:text-foreground group-hover:translate-x-1"
+                      }`}
+                    />
+                  </>
+                );
+
                 return (
                   <div
-                    key={item.label}
-                    className="border-b-2 border-border animate-in fade-in slide-in-from-bottom-2 duration-200"
+                    key={item.id || item.label}
+                    className="animate-in fade-in slide-in-from-bottom-2 duration-200"
                     style={{
                       animationFillMode: "both",
-                      animationDelay: `${i * 45}ms`,
+                      animationDelay: `${i * 40}ms`,
                     }}
                   >
-                    <Link
-                      href={item.href}
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className={`group flex items-center justify-between py-5 sm:py-7 px-2 transition-colors duration-150 ${
-                        isActive
-                          ? "bg-foreground text-background"
-                          : "text-foreground hover:bg-muted/60"
-                      }`}
-                    >
-                      <div className="flex items-baseline gap-4 min-w-0">
-                        <span
-                          className={`text-xs font-mono font-bold tracking-widest shrink-0 ${
-                            isActive
-                              ? "text-background/70"
-                              : "text-muted-foreground"
-                          }`}
-                        >
-                          0{i + 1}
-                        </span>
-                        <span className="text-4xl sm:text-6xl font-black uppercase tracking-tighter leading-none truncate">
-                          {item.label}
-                        </span>
-                      </div>
-
-                      <ArrowRight
-                        size={28}
-                        strokeWidth={2.5}
-                        className={`shrink-0 transition-transform duration-200 ${
+                    {isExt ? (
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="group flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3 hover:bg-card/80 transition-colors"
+                      >
+                        {linkContent}
+                      </a>
+                    ) : (
+                      <Link
+                        href={item.href}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className={`group flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3 transition-colors ${
                           isActive
-                            ? "rotate-0 text-background"
-                            : "-rotate-45 group-hover:rotate-0 text-foreground"
+                            ? "bg-primary/10"
+                            : "hover:bg-card/80"
                         }`}
-                      />
-                    </Link>
+                      >
+                        {linkContent}
+                      </Link>
+                    )}
+
+                    {item.children?.length > 0 && (
+                      <div className="pl-16 pr-3 pt-1 pb-2 flex flex-wrap gap-2">
+                        {item.children.map((child) => (
+                          <Link
+                            key={child.id || child.href}
+                            href={child.href}
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            className="rounded-full bg-muted/60 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                          >
+                            {child.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
           </nav>
 
-          {/* Brutalist Utility Footer */}
-          <div className="shrink-0 border-t-2 border-border">
-            <div className="grid grid-cols-2 divide-x-2 divide-border">
-              {showFavorites && (
-                <Link
-                  href="/favourites"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className={`flex items-center justify-center gap-2.5 h-14 text-xs font-mono font-bold uppercase tracking-[0.18em] transition-colors press-feedback ${
-                    pathname === "/favourites"
-                      ? "bg-primary text-primary-foreground"
-                      : "text-foreground hover:bg-foreground hover:text-background"
+          {/* Utility Footer */}
+          <div className="shrink-0 px-5 sm:px-8 pb-5 pt-3 border-t border-border/40">
+            <div className="w-full max-w-md mx-auto space-y-3">
+              <div className="grid grid-cols-2 gap-2.5">
+                {showFavorites && (
+                  <Link
+                    href="/favourites"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={`flex items-center justify-center gap-2 h-12 rounded-xl text-xs font-semibold transition-colors press-feedback ${
+                      pathname === "/favourites"
+                        ? "bg-primary text-primary-foreground shadow-[0_6px_18px_-6px_hsl(var(--primary)/0.55)]"
+                        : "bg-card/80 text-foreground border border-border/50 hover:bg-accent/70"
+                    }`}
+                  >
+                    <Heart
+                      size={15}
+                      className={pathname === "/favourites" ? "fill-current" : ""}
+                    />
+                    <span>Favourites</span>
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    setIsMobileMenuOpen(false);
+                    setSettingsOrigin(captureTriggerOrigin(e));
+                    setIsSettingsOpen(true);
+                  }}
+                  className={`flex items-center justify-center gap-2 h-12 rounded-xl text-xs font-semibold bg-card/80 text-foreground border border-border/50 hover:bg-accent/70 transition-colors press-feedback ${
+                    showFavorites ? "" : "col-span-2"
                   }`}
                 >
-                  <Heart
-                    size={15}
-                    className={pathname === "/favourites" ? "fill-current" : ""}
-                  />
-                  <span>Favourites</span>
-                </Link>
-              )}
-              <button
-                type="button"
-                onClick={(e) => {
-                  setIsMobileMenuOpen(false);
-                  setSettingsOrigin(captureTriggerOrigin(e));
-                  setIsSettingsOpen(true);
-                }}
-                className={`flex items-center justify-center gap-2.5 h-14 text-xs font-mono font-bold uppercase tracking-[0.18em] text-foreground hover:bg-foreground hover:text-background transition-colors press-feedback ${
-                  showFavorites ? "" : "col-span-2"
-                }`}
-              >
-                <Settings size={15} />
-                <span>Settings</span>
-              </button>
-            </div>
-            <div className="px-4 sm:px-6 py-3 border-t border-border/60 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground">
-              <span>© 2026 Crescent Moon</span>
-              <span>Cmoon</span>
+                  <Settings size={15} />
+                  <span>Settings</span>
+                </button>
+              </div>
+              <p className="text-center text-[11px] font-mono text-muted-foreground/70">
+                © {new Date().getFullYear()} {siteConfig?.general?.siteName || "Crescent Moon"}
+              </p>
             </div>
           </div>
         </div>
