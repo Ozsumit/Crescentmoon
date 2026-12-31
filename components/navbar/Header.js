@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 import { useTabGlide, TabGlideIndicator } from "@/components/ui/tab-pill-glide";
 
@@ -42,11 +42,11 @@ const Header = ({ siteConfig = null }) => {
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchOrigin, setSearchOrigin] = useState(null);
   const [showDomainNotice, setShowDomainNotice] = useState(true);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const pathname = usePathname();
-  const router = useRouter();
   const lastScrollY = useRef(0);
   const desktopSearchInputRef = useRef(null);
   const mobileSearchInputRef = useRef(null);
@@ -147,12 +147,23 @@ const Header = ({ siteConfig = null }) => {
   const showFavorites =
     visual.showNavFavorites !== false && flags.enableFavorites !== false;
 
+  const openQuickSearchFromEl = (el) => {
+    if (el && typeof el.getBoundingClientRect === "function") {
+      const rect = el.getBoundingClientRect();
+      setSearchOrigin({
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      });
+    } else {
+      setSearchOrigin(null);
+    }
+    setIsSearchExpanded(false);
+    setIsQuickSearchOpen(true);
+  };
+
   const handleInlineSearchSubmit = (e) => {
     e?.preventDefault();
-    const trimmed = searchQuery.trim();
-    if (!trimmed) return;
-    setIsSearchExpanded(false);
-    router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+    openQuickSearchFromEl(e?.currentTarget);
   };
 
   const navLinks = [
@@ -301,8 +312,7 @@ const Header = ({ siteConfig = null }) => {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setIsSearchExpanded(false);
-                            setIsQuickSearchOpen(true);
+                            openQuickSearchFromEl(e.currentTarget);
                           }}
                           title="Open Quick Search Modal (⌘K)"
                           className="shrink-0 text-[10px] font-mono border border-border px-1.5 py-0.5 rounded-sm bg-muted text-muted-foreground hover:text-foreground transition-colors"
@@ -338,7 +348,7 @@ const Header = ({ siteConfig = null }) => {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setIsQuickSearchOpen(true);
+                            openQuickSearchFromEl(e.currentTarget);
                           }}
                           title="Open Quick Search Modal (⌘K)"
                           aria-label="Open Quick Search Modal"
@@ -439,9 +449,9 @@ const Header = ({ siteConfig = null }) => {
                 )}
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsSearchExpanded(false);
-                    setIsQuickSearchOpen(true);
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openQuickSearchFromEl(e.currentTarget);
                   }}
                   aria-label="Open Quick Search Modal"
                   className="shrink-0 h-10 px-3 rounded-full border border-border bg-muted text-xs font-bold text-foreground hover:bg-accent transition-colors press-feedback"
@@ -506,9 +516,9 @@ const Header = ({ siteConfig = null }) => {
                 )}
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsSearchExpanded(false);
-                    setIsQuickSearchOpen(true);
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openQuickSearchFromEl(e.currentTarget);
                   }}
                   aria-label="Open Quick Search Modal"
                   className="shrink-0 h-10 px-3 rounded-full border border-border bg-muted text-xs font-bold text-foreground hover:bg-accent transition-colors press-feedback"
@@ -576,6 +586,8 @@ const Header = ({ siteConfig = null }) => {
         <QuickSearch
           open={isQuickSearchOpen}
           onOpenChange={setIsQuickSearchOpen}
+          initialQuery={searchQuery}
+          originPoint={searchOrigin}
         />
       )}
 

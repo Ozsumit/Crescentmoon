@@ -251,10 +251,15 @@ const SearchResultItem = ({ item, isSelected, onClick, searchQuery }) => {
 };
 
 // --- 5. MAIN COMPONENT ---
-const QuickSearch = ({ open, onOpenChange }) => {
+const QuickSearch = ({
+  open,
+  onOpenChange,
+  initialQuery = "",
+  originPoint = null,
+}) => {
   const [searchResults, setSearchResults] = useState([]);
   const [trending, setTrending] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(initialQuery);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -263,6 +268,13 @@ const QuickSearch = ({ open, onOpenChange }) => {
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
   const router = useRouter();
+
+  // Sync initialQuery when modal opens
+  useEffect(() => {
+    if (open && initialQuery) {
+      setSearchTerm(initialQuery);
+    }
+  }, [open, initialQuery]);
 
   // Reset indices on list shifts
   useEffect(() => {
@@ -429,9 +441,19 @@ const QuickSearch = ({ open, onOpenChange }) => {
     router.push(href);
   };
 
+  const modalOriginStyle =
+    originPoint && typeof window !== "undefined"
+      ? {
+          transformOrigin: `calc(50% + ${Math.round(originPoint.x - window.innerWidth / 2)}px) calc(50% + ${Math.round(originPoint.y - window.innerHeight / 2)}px)`,
+        }
+      : undefined;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="p-0 gap-0 w-[calc(100%-1rem)] max-w-2xl max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] bg-card/95 backdrop-blur-2xl border border-border shadow-2xl rounded-[24px] overflow-hidden sm:w-full">
+      <DialogContent
+        style={modalOriginStyle}
+        className="p-0 gap-0 w-[calc(100%-1rem)] max-w-2xl max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] bg-card/95 backdrop-blur-2xl border border-border shadow-2xl rounded-[24px] overflow-hidden sm:w-full duration-[180ms] ease-out-expo"
+      >
         {/* --- HEADER: INPUT FIELD --- */}
         <div className="relative flex items-center h-16 sm:h-20 pl-4 pr-12 sm:pl-6 sm:pr-6 border-b border-border bg-muted/20">
           <Search
