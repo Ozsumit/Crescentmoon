@@ -259,13 +259,13 @@ const Header = ({ siteConfig = null }) => {
             {/* SEARCH */}
             {showSearch && (
               <>
-                <div className="hidden md:flex items-center h-full px-4 lg:px-5 border-l border-border">
+                <div className="relative hidden md:flex items-center justify-end h-full w-32 lg:w-40 px-4 lg:px-5 border-l border-border shrink-0">
                   <div
                     ref={desktopSearchRef}
-                    className={`flex items-center h-10 rounded-full border transition-[width,background-color,border-color,padding] duration-[240ms] ease-out-expo overflow-hidden ${
+                    className={`absolute right-4 lg:right-5 top-1/2 -translate-y-1/2 flex items-center h-10 rounded-full border transition-[width,background-color,border-color,padding,box-shadow] duration-[240ms] ease-out-expo overflow-hidden ${
                       isSearchExpanded
-                        ? "w-72 lg:w-80 bg-card border-primary/50 px-3 gap-2 shadow-sm"
-                        : "w-28 lg:w-32 bg-transparent border-transparent hover:bg-accent px-2 gap-2 cursor-pointer"
+                        ? "z-30 w-72 lg:w-80 bg-card border-primary/50 px-3 gap-2 shadow-lg"
+                        : "z-10 w-24 lg:w-32 bg-transparent border-transparent hover:bg-accent px-2 gap-2 cursor-pointer"
                     }`}
                     onClick={() => {
                       if (!isSearchExpanded) openAnchoredSearch();
