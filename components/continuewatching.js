@@ -21,6 +21,9 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, A11y } from "swiper/modules";
 import useSettingsStore from "@/components/settings-store";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
+import { LiquidHeart } from "@/components/ui/liquid-heart";
+import { OriginModal } from "@/components/ui/origin-modal";
+import { captureTriggerOrigin } from "@/lib/motion";
 import "swiper/css";
 import "swiper/css/navigation";
 
@@ -110,7 +113,7 @@ const ContinueWatchingCard = ({
             e.preventDefault();
             e.stopPropagation();
             if (shouldConfirmRemove) {
-              onRemoveClick(media);
+              onRemoveClick(media, e);
             } else {
               confirmRemove(media);
             }
@@ -140,7 +143,7 @@ const ContinueWatchingCard = ({
               : "bg-black/55 border-white/15 text-zinc-200 hover:bg-white hover:text-black"
           }`}
         >
-          <Heart size={15} className={isFavorite ? "fill-current" : ""} />
+          <LiquidHeart active={isFavorite} size={15} />
         </button>
       </div>
 
@@ -203,7 +206,13 @@ const ContinueWatching = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [viewAll, setViewAll] = useState(false);
   const [mediaToRemove, setMediaToRemove] = useState(null);
+  const [removeOrigin, setRemoveOrigin] = useState(null);
   const { confirmRemove: shouldConfirmRemove } = useSettingsStore();
+
+  const handleRequestRemove = useCallback((media, e) => {
+    setRemoveOrigin(captureTriggerOrigin(e));
+    setMediaToRemove(media);
+  }, []);
 
   useEffect(() => {
     const loadStoredData = () => {
@@ -361,7 +370,7 @@ const ContinueWatching = () => {
                 media={media}
                 isFavorite={favorites.includes(media.id)}
                 handleFavoriteToggle={handleFavoriteToggle}
-                onRemoveClick={setMediaToRemove}
+                onRemoveClick={handleRequestRemove}
                 shouldConfirmRemove={shouldConfirmRemove}
                 confirmRemove={confirmRemove}
               />
@@ -390,7 +399,7 @@ const ContinueWatching = () => {
                     media={media}
                     isFavorite={favorites.includes(media.id)}
                     handleFavoriteToggle={handleFavoriteToggle}
-                    onRemoveClick={setMediaToRemove}
+                    onRemoveClick={handleRequestRemove}
                     shouldConfirmRemove={shouldConfirmRemove}
                     confirmRemove={confirmRemove}
                   />
@@ -434,78 +443,67 @@ const ContinueWatching = () => {
         </div>
       )}
 
-      {/* --- CONFIRMATION DIALOG MODAL --- */}
-      <AnimatePresence>
+      {/* --- ORIGIN-AWARE CONFIRMATION DIALOG MODAL --- */}
+      <OriginModal
+        isOpen={Boolean(mediaToRemove)}
+        onClose={() => setMediaToRemove(null)}
+        origin={removeOrigin}
+        scrollLockId="cw-remove-modal"
+        ariaLabelledBy="cw-remove-title"
+        zIndexClass="z-[99999]"
+        backdropClassName="bg-background/70 backdrop-blur-sm"
+        contentClassName="max-w-sm"
+      >
         {mediaToRemove && (
-          <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="absolute inset-0 bg-background/70 backdrop-blur-sm"
+          <div className="bg-card border border-border p-6 sm:p-8 rounded-3xl shadow-2xl w-full relative">
+            <button
+              type="button"
               onClick={() => setMediaToRemove(null)}
-            />
-
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ type: "spring", stiffness: 300, damping: 30 }}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="cw-remove-title"
-              className="bg-card border border-border p-6 sm:p-8 rounded-3xl shadow-2xl max-w-sm w-full relative z-10"
+              aria-label="Close"
+              className="absolute top-4 right-4 flex items-center justify-center w-9 h-9 bg-muted border border-border rounded-full text-muted-foreground hover:text-foreground transition-colors press-feedback"
             >
+              <X size={16} strokeWidth={2.5} />
+            </button>
+
+            <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center text-destructive mb-5 border border-destructive/20">
+              <Trash2 size={20} strokeWidth={2.5} />
+            </div>
+
+            <h3
+              id="cw-remove-title"
+              className="text-xl font-bold text-foreground mb-2 pr-8 tracking-tight"
+            >
+              Remove Title?
+            </h3>
+
+            <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
+              Are you sure you want to remove{" "}
+              <span className="text-foreground font-bold">
+                &ldquo;{mediaToRemove.title || mediaToRemove.name}&rdquo;
+              </span>{" "}
+              from your watch list? You will lose your tracked progress.
+            </p>
+
+            <div className="flex gap-3">
               <button
                 type="button"
                 onClick={() => setMediaToRemove(null)}
-                aria-label="Close"
-                className="absolute top-4 right-4 flex items-center justify-center w-9 h-9 bg-muted border border-border rounded-full text-muted-foreground hover:text-foreground transition-colors"
+                className="flex-1 px-4 py-3 rounded-full bg-muted hover:bg-muted/80 text-foreground text-sm font-bold transition-colors border border-border press-feedback"
               >
-                <X size={16} strokeWidth={2.5} />
+                Cancel
               </button>
-
-              <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center text-destructive mb-5 border border-destructive/20">
-                <Trash2 size={20} strokeWidth={2.5} />
-              </div>
-
-              <h3
-                id="cw-remove-title"
-                className="text-xl font-bold text-foreground mb-2 pr-8 tracking-tight"
+              <button
+                type="button"
+                onClick={() => confirmRemove()}
+                className="flex-1 px-4 py-3 rounded-full bg-destructive text-destructive-foreground text-sm font-bold transition-opacity hover:opacity-90 flex items-center justify-center gap-2 press-feedback"
               >
-                Remove Title?
-              </h3>
-
-              <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-                Are you sure you want to remove{" "}
-                <span className="text-foreground font-bold">
-                  &ldquo;{mediaToRemove.title || mediaToRemove.name}&rdquo;
-                </span>{" "}
-                from your watch list? You will lose your tracked progress.
-              </p>
-
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setMediaToRemove(null)}
-                  className="flex-1 px-4 py-3 rounded-full bg-muted hover:bg-muted/80 text-foreground text-sm font-bold transition-colors border border-border"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => confirmRemove()}
-                  className="flex-1 px-4 py-3 rounded-full bg-destructive text-destructive-foreground text-sm font-bold transition-opacity hover:opacity-90 flex items-center justify-center gap-2"
-                >
-                  <Trash2 size={16} />
-                  Remove
-                </button>
-              </div>
-            </motion.div>
+                <Trash2 size={16} />
+                Remove
+              </button>
+            </div>
           </div>
         )}
-      </AnimatePresence>
+      </OriginModal>
 
       <style jsx global>{`
         .swiper-button-disabled {

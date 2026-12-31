@@ -6,6 +6,7 @@ import Header from "@/components/navbar/Header";
 import Footer from "@/components/footer/Footer";
 import CookieConsent from "@/components/cookies";
 import AnnouncementDisplay from "@/components/AnnouncementDisplay";
+import ChangelogDialog from "@/components/ChangelogDialog";
 import { Wrench } from "lucide-react";
 
 export default function PublicChrome({
@@ -53,6 +54,7 @@ export default function PublicChrome({
   return (
     <>
       <AnnouncementDisplay announcement={announcement} />
+      <ChangelogDialog changelog={siteConfig?.general?.changelog} />
       <Header siteConfig={siteConfig} />
       <main>{children}</main>
       <CookieConsent />

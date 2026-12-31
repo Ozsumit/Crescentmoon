@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useLayoutEffect, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { captureTriggerOrigin, getModalOriginDelta } from "@/lib/motion";
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -26,14 +27,30 @@ const DialogOverlay = React.forwardRef((props, ref) => {
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 const DialogContent = React.forwardRef((props, ref) => {
-  const { className, children, ...rest } = props;
+  const { className, children, origin = null, style, ...rest } = props;
+  const [delta, setDelta] = useState({ dx: 0, dy: 0, scale: 0.94 });
+
+  useLayoutEffect(() => {
+    const resolvedOrigin = origin || captureTriggerOrigin();
+    const update = () => setDelta(getModalOriginDelta(resolvedOrigin));
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [origin]);
+
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
         ref={ref}
+        style={{
+          "--dialog-dx": `${delta.dx}px`,
+          "--dialog-dy": `${delta.dy}px`,
+          "--dialog-scale": delta.scale,
+          ...style,
+        }}
         className={cn(
-          "fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1.5rem)] max-w-lg max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] rounded-lg sm:w-full",
+          "dialog-origin-content fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-1.5rem)] max-w-lg max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg rounded-lg sm:w-full",
           className
         )}
         {...rest}

@@ -269,7 +269,7 @@ export default async function Home() {
             eyebrow={discovery?.services?.eyebrow}
             title={discovery?.services?.title || section.title}
             subtitle={discovery?.services?.subtitle}
-            items={discoveryArtwork.services.slice(0, section.itemLimit || 8)}
+            items={discoveryArtwork.services}
           />
         );
 

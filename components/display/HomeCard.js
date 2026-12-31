@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef, memo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Heart, Star, Volume2, VolumeX } from "lucide-react";
+import { LiquidHeart } from "@/components/ui/liquid-heart";
 
 const getImageUrl = (path, size = "w500") => {
   if (!path)
@@ -30,7 +31,11 @@ function readFavoritesCache() {
     try {
       const parsed = JSON.parse(localStorage.getItem("favorites") || "[]");
       favoritesListCache = Array.isArray(parsed) ? parsed : [];
-      favoritesIdCache = new Set(favoritesListCache.map((item) => item?.id));
+      favoritesIdCache = new Set(
+        favoritesListCache
+          .filter((item) => item && item.id !== undefined && item.id !== null)
+          .map((item) => String(item.id)),
+      );
     } catch {
       favoritesListCache = [];
       favoritesIdCache = new Set();
@@ -38,14 +43,16 @@ function readFavoritesCache() {
   }
   if (!storageListenerAttached) {
     storageListenerAttached = true;
+    const invalidate = () => {
+      favoritesIdCache = null;
+      favoritesListCache = null;
+      const next = readFavoritesCache();
+      favoritesListeners.forEach((fn) => fn(next.ids));
+    };
     window.addEventListener("storage", (e) => {
-      if (!e.key || e.key === "favorites") {
-        favoritesIdCache = null;
-        favoritesListCache = null;
-        const next = readFavoritesCache();
-        favoritesListeners.forEach((fn) => fn(next.ids));
-      }
+      if (!e.key || e.key === "favorites") invalidate();
     });
+    window.addEventListener("favorites-updated", invalidate);
   }
   return { ids: favoritesIdCache, list: favoritesListCache };
 }
@@ -54,14 +61,15 @@ function toggleFavoriteOptimistic(movieCard) {
   const { ids, list } = readFavoritesCache();
   const prevIds = new Set(ids);
   const prevList = list.slice();
-  const exists = ids.has(movieCard.id);
+  const cardIdStr = String(movieCard.id);
+  const exists = ids.has(cardIdStr);
 
   const nextList = exists
-    ? list.filter((item) => item?.id !== movieCard.id)
+    ? list.filter((item) => String(item?.id) !== cardIdStr)
     : [...list, movieCard];
   const nextIds = new Set(ids);
-  if (exists) nextIds.delete(movieCard.id);
-  else nextIds.add(movieCard.id);
+  if (exists) nextIds.delete(cardIdStr);
+  else nextIds.add(cardIdStr);
 
   // Optimistic immediate update across all mounted cards
   favoritesListCache = nextList;
@@ -70,6 +78,7 @@ function toggleFavoriteOptimistic(movieCard) {
 
   try {
     localStorage.setItem("favorites", JSON.stringify(nextList));
+    window.dispatchEvent(new Event("favorites-updated"));
   } catch (err) {
     // Roll back on persistence failure (e.g. quota exceeded)
     favoritesListCache = prevList;
@@ -87,7 +96,7 @@ const HomeCard = memo(({ MovieCard, showRating = true }) => {
 
   useEffect(() => {
     const sync = (ids) => {
-      const next = ids.has(MovieCard.id);
+      const next = ids.has(String(MovieCard.id));
       setIsFavorite((prev) => (prev !== next ? next : prev));
     };
     const { ids } = readFavoritesCache();
@@ -130,7 +139,7 @@ const HomeCard = memo(({ MovieCard, showRating = true }) => {
           loading="lazy"
           decoding="async"
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-          className="object-cover transition-transform duration-500 ease-out "
+          className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
         />
 
         {/* Minimal Dark Gradient for Text Legibility */}
@@ -149,7 +158,7 @@ const HomeCard = memo(({ MovieCard, showRating = true }) => {
             : "bg-black/50 text-white opacity-100 md:opacity-0 md:group-hover:opacity-100"
         }`}
       >
-        <Heart size={14} className={isFavorite ? "fill-current" : ""} />
+        <LiquidHeart active={isFavorite} size={14} />
       </button>
 
       {/* Bottom: Unadorned Swiss Typography (Directly on Image) */}

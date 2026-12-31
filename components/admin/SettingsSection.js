@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Save, Loader2, Megaphone, RotateCcw, KeyRound, ShieldCheck } from "lucide-react";
+import { Save, Loader2, Megaphone, RotateCcw, KeyRound, ShieldCheck, Sparkles, Plus, Trash2 } from "lucide-react";
 import { SITE_THEMES } from "@/lib/themes";
 import {
   SectionCard,
@@ -112,6 +112,52 @@ export default function SettingsSection({
         },
       };
     });
+  };
+
+  const changelog = config.general.changelog || {
+    enabled: false,
+    version: "1.0.0",
+    title: "What's New",
+    subtitle: "Recent updates and improvements on Cmoon.",
+    badgeLabel: "Update",
+    ctaLabel: "Got it",
+    autoOpen: true,
+    entries: [],
+  };
+
+  const updateChangelog = (patch) => {
+    setConfig((p) => ({
+      ...p,
+      general: {
+        ...p.general,
+        changelog: { ...(p.general.changelog || changelog), ...patch },
+      },
+    }));
+  };
+
+  const updateChangelogEntry = (idx, patch) => {
+    const next = (changelog.entries || []).map((entry, i) =>
+      i === idx ? { ...entry, ...patch } : entry,
+    );
+    updateChangelog({ entries: next });
+  };
+
+  const addChangelogEntry = () => {
+    const next = [
+      ...(changelog.entries || []),
+      {
+        id: `cl-${Date.now()}`,
+        type: "new",
+        title: "",
+        description: "",
+      },
+    ];
+    updateChangelog({ entries: next });
+  };
+
+  const removeChangelogEntry = (idx) => {
+    const next = (changelog.entries || []).filter((_, i) => i !== idx);
+    updateChangelog({ entries: next });
   };
 
   return (
@@ -340,6 +386,156 @@ export default function SettingsSection({
                       }
                     />
                   </FieldRow>
+                </div>
+              </div>
+
+              {/* Customizable Changelog Dialog */}
+              <div className="space-y-3 rounded-md border border-indigo-500/20 bg-indigo-500/5 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-indigo-300">
+                    <Sparkles size={14} />
+                    <span>Changelog Dialog</span>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <label className="inline-flex items-center gap-1.5 text-xs text-zinc-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={changelog.autoOpen !== false}
+                        onChange={(e) =>
+                          updateChangelog({ autoOpen: e.target.checked })
+                        }
+                      />
+                      Auto-open once per version
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-200 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(changelog.enabled)}
+                        onChange={(e) =>
+                          updateChangelog({ enabled: e.target.checked })
+                        }
+                      />
+                      Enabled
+                    </label>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <FieldRow label="Version">
+                    <input
+                      className={adminInputCls}
+                      placeholder="e.g. 2.5.0"
+                      value={changelog.version || ""}
+                      onChange={(e) =>
+                        updateChangelog({ version: e.target.value })
+                      }
+                    />
+                  </FieldRow>
+                  <FieldRow label="Dialog Title">
+                    <input
+                      className={adminInputCls}
+                      placeholder="What's New"
+                      value={changelog.title || ""}
+                      onChange={(e) =>
+                        updateChangelog({ title: e.target.value })
+                      }
+                    />
+                  </FieldRow>
+                  <FieldRow label="Badge Label">
+                    <input
+                      className={adminInputCls}
+                      placeholder="Update"
+                      value={changelog.badgeLabel || ""}
+                      onChange={(e) =>
+                        updateChangelog({ badgeLabel: e.target.value })
+                      }
+                    />
+                  </FieldRow>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="sm:col-span-2">
+                    <FieldRow label="Subtitle">
+                      <input
+                        className={adminInputCls}
+                        placeholder="Recent updates and improvements."
+                        value={changelog.subtitle || ""}
+                        onChange={(e) =>
+                          updateChangelog({ subtitle: e.target.value })
+                        }
+                      />
+                    </FieldRow>
+                  </div>
+                  <FieldRow label="Button Label">
+                    <input
+                      className={adminInputCls}
+                      placeholder="Got it"
+                      value={changelog.ctaLabel || ""}
+                      onChange={(e) =>
+                        updateChangelog({ ctaLabel: e.target.value })
+                      }
+                    />
+                  </FieldRow>
+                </div>
+
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                      Entries ({(changelog.entries || []).length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={addChangelogEntry}
+                      className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700"
+                    >
+                      <Plus size={12} /> Add Entry
+                    </button>
+                  </div>
+
+                  {(changelog.entries || []).map((entry, idx) => (
+                    <div
+                      key={entry.id || idx}
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 rounded-md border border-zinc-800 bg-zinc-900/60 p-2.5"
+                    >
+                      <select
+                        className={`${adminSelectCls} sm:col-span-3`}
+                        value={entry.type || "new"}
+                        onChange={(e) =>
+                          updateChangelogEntry(idx, { type: e.target.value })
+                        }
+                      >
+                        <option value="new">New</option>
+                        <option value="improved">Improved</option>
+                        <option value="fixed">Fixed</option>
+                      </select>
+                      <input
+                        className={`${adminInputCls} sm:col-span-8`}
+                        placeholder="Entry title"
+                        value={entry.title || ""}
+                        onChange={(e) =>
+                          updateChangelogEntry(idx, { title: e.target.value })
+                        }
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeChangelogEntry(idx)}
+                        aria-label="Remove entry"
+                        className="sm:col-span-1 flex items-center justify-center rounded border border-zinc-800 text-zinc-400 hover:text-rose-400 hover:border-rose-500/40"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                      <input
+                        className={`${adminInputCls} sm:col-span-12`}
+                        placeholder="Short description..."
+                        value={entry.description || ""}
+                        onChange={(e) =>
+                          updateChangelogEntry(idx, {
+                            description: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                  ))}
                 </div>
               </div>
 

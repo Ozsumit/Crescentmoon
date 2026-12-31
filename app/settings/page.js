@@ -19,6 +19,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { SquashSwitch } from "@/components/ui/toggle-squash";
+import { HoldToConfirmButton } from "@/components/ui/hold-to-confirm";
 
 const ACCENT_COLORS = [
   { name: "Indigo", value: "#6366f1" },
@@ -136,16 +138,14 @@ const SettingsPage = () => {
           <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
         </div>
       </div>
-      <div
-        aria-hidden="true"
-        className={`w-12 h-6 shrink-0 rounded-full relative transition-colors duration-300 ${value ? "bg-primary" : "bg-muted"}`}
-      >
-        <motion.div
-          animate={{ x: value ? 26 : 2 }}
-          transition={{ type: "spring", stiffness: 500, damping: 30 }}
-          className="absolute top-1 left-0 w-4 h-4 bg-background rounded-full shadow-lg"
-        />
-      </div>
+      <SquashSwitch
+        checked={value}
+        onCheckedChange={(next) => {
+          onToggle(next);
+          triggerToast();
+        }}
+        ariaLabel={title}
+      />
     </div>
   );
 
@@ -197,7 +197,7 @@ const SettingsPage = () => {
                 {
                   id: "editorial",
                   label: "Editorial Showcase",
-                  desc: "Swiss split hero & curated section grids",
+                  desc: "Editorial layout with section grids",
                 },
               ].map((opt) => {
                 const isActive =
@@ -661,7 +661,7 @@ const SettingsPage = () => {
         {/* FEEDBACK SETTINGS */}
         <SettingSection
           icon={MessageSquare}
-          title="Feedback Loop"
+          title="Feedback"
           description="Configure how you interact with the developer."
         >
           <ToggleCard
@@ -674,13 +674,15 @@ const SettingsPage = () => {
 
         {/* DANGER ZONE */}
         <div className="mt-12 sm:mt-20 pt-8 sm:pt-10 border-t border-border">
-          <button
-            onClick={handleReset}
+          <HoldToConfirmButton
+            onConfirm={handleReset}
+            holdingLabel="Keep holding to reset..."
+            confirmedLabel="Settings Reset!"
             className="flex items-center gap-2 min-h-[44px] sm:min-h-0 w-full sm:w-auto justify-center px-5 sm:px-6 py-3 rounded-full bg-muted hover:bg-destructive/10 text-muted-foreground hover:text-destructive border border-border hover:border-destructive/20 transition-all text-sm font-bold"
           >
             <RotateCcw size={16} />
-            Reset all settings to default
-          </button>
+            Hold to reset all settings
+          </HoldToConfirmButton>
         </div>
 
         {/* TOAST */}

@@ -159,14 +159,13 @@ const PaginationButton = ({
   variant = "primary",
 }) => {
   return (
-    <motion.button
-      whileHover={!disabled ? { scale: 1.05 } : {}}
-      whileTap={!disabled ? { scale: 0.95 } : {}}
+    <button
+      type="button"
       onClick={onClick}
       disabled={disabled}
       className={`
-        flex items-center justify-center gap-1.5 min-w-[44px] sm:min-w-0 h-11 sm:h-12 px-2 sm:px-5 rounded-full text-sm font-bold tracking-wide transition-colors
-        ${disabled ? "opacity-30 cursor-not-allowed" : "cursor-pointer"}
+        flex items-center justify-center gap-1.5 min-w-[44px] sm:min-w-0 h-11 sm:h-12 px-2 sm:px-5 rounded-full text-sm font-bold tracking-wide transition-[transform,background-color,color,opacity] duration-150 ease-out whitespace-nowrap
+        ${disabled ? "opacity-30 cursor-not-allowed" : "cursor-pointer hover:scale-[1.03] active:scale-95"}
         ${
           variant === "primary"
             ? "bg-primary text-primary-foreground hover:opacity-90"
@@ -175,34 +174,26 @@ const PaginationButton = ({
       `}
     >
       {children}
-    </motion.button>
+    </button>
   );
 };
 
 const PaginationNumber = ({ children, active, onClick }) => {
   return (
-    <motion.button
+    <button
+      type="button"
       onClick={onClick}
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.9 }}
-      animate={{
-        backgroundColor: active ? "hsl(var(--primary))" : "transparent",
-        color: active ? "hsl(var(--primary-foreground))" : "hsl(var(--muted-foreground))",
-      }}
       className={`
-        relative w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center rounded-full text-sm font-bold font-mono transition-colors
-        hover:text-foreground
+        relative w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center rounded-full text-sm font-bold font-mono transition-[transform,background-color,color] duration-150 ease-out hover:scale-105 active:scale-90
+        ${
+          active
+            ? "bg-primary text-primary-foreground shadow-sm"
+            : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-accent/50"
+        }
       `}
     >
-      {/* Active Indicator Dot (Optional Flair) */}
-      {active && (
-        <motion.div
-          layoutId="active-dot"
-          className="absolute -bottom-1 w-1 h-1 bg-primary rounded-full sm:hidden"
-        />
-      )}
       {children}
-    </motion.button>
+    </button>
   );
 };
 

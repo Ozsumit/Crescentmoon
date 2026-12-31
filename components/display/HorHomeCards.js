@@ -2,7 +2,8 @@
 import React, { useState, useEffect, useCallback, memo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Star, Calendar, PlayCircle, Heart } from "lucide-react";
+import { Star, Calendar, PlayCircle } from "lucide-react";
+import { LiquidHeart } from "@/components/ui/liquid-heart";
 
 const HorizontalHomeCard = memo(({ MovieCard, className }) => {
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -75,13 +76,11 @@ const HorizontalHomeCard = memo(({ MovieCard, className }) => {
             : "bg-background/80 border-border text-foreground hover:bg-background"
         }`}
       >
-        <div className={`transition-all duration-300 ease-spring-pop ${isFavorite ? "scale-100" : "scale-100"}`}>
-           {isFavorite ? (
-              <Heart size={16} className="fill-[#690005] animate-in zoom-in duration-300 text-rose-500" />
-           ) : (
-              <Heart size={16} className="text-neutral-400 animate-in zoom-in duration-300" />
-           )}
-        </div>
+        <LiquidHeart
+          active={isFavorite}
+          size={16}
+          className={isFavorite ? "text-rose-400" : "text-neutral-400"}
+        />
       </button>
 
       {/* MAIN CARD LINK */}

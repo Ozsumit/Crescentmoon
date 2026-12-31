@@ -7,6 +7,7 @@ import { Heart, Star, Play, Plus, X, Volume2, VolumeX } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 import { Skeleton, PosterCardSkeleton } from "@/components/ui/skeleton";
+import { LiquidHeart } from "@/components/ui/liquid-heart";
 
 const API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
@@ -428,7 +429,7 @@ const MovieModalComponent = ({
                   }`}
               >
                 {isFavorite ? (
-                  <Heart size={22} strokeWidth={3} fill="currentColor" />
+                  <LiquidHeart active={true} size={22} strokeWidth={2.5} />
                 ) : (
                   <Plus size={22} strokeWidth={2.5} />
                 )}

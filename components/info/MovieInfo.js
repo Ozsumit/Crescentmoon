@@ -23,6 +23,9 @@ import {
   Download,
   Copy,
 } from "lucide-react";
+import { LiquidHeart } from "@/components/ui/liquid-heart";
+import { OriginModal } from "@/components/ui/origin-modal";
+import { captureTriggerOrigin } from "@/lib/motion";
 import { motion, AnimatePresence } from "framer-motion";
 import useSettingsStore from "@/components/settings-store";
 import { MOVIE_SERVERS as DEFAULT_VIDEO_SOURCES } from "@/lib/config";
@@ -125,6 +128,7 @@ const MovieInfo = ({
   const [showAdPopup, setShowAdPopup] = useState(false);
   const [showDownloadPopup, setShowDownloadPopup] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [modalOrigin, setModalOrigin] = useState(null);
 
   useEffect(() => {
     if (!showShareModal && !showDownloadPopup) return;
@@ -464,7 +468,7 @@ const MovieInfo = ({
   }, []);
 
   // Web Native Sharing Support (iOS / Android Native Share Sheet)
-  const handleNativeShare = useCallback(() => {
+  const handleNativeShare = useCallback((e) => {
     if (navigator.share) {
       navigator
         .share({
@@ -474,6 +478,7 @@ const MovieInfo = ({
         })
         .catch(() => {});
     } else {
+      setModalOrigin(captureTriggerOrigin(e));
       setShowShareModal(true);
     }
   }, [MovieDetail]);
@@ -687,10 +692,7 @@ const MovieInfo = ({
                   }`}
                   title="Save to Library"
                 >
-                  <Heart
-                    size={18}
-                    className={isFavorite ? "fill-current" : ""}
-                  />
+                  <LiquidHeart active={isFavorite} size={18} />
                   <span className="sm:hidden text-[11px] font-bold whitespace-nowrap">
                     {isFavorite ? "Saved" : "Save"}
                   </span>
@@ -705,10 +707,11 @@ const MovieInfo = ({
                 </button>
                 {canDownloadMovie && (
                   <button
-                    onClick={() => {
+                    onClick={(e) => {
                       if (downloadConfig.openInNewTab) {
                         window.open(movieDownloadUrl, "_blank", "noopener,noreferrer");
                       } else {
+                        setModalOrigin(captureTriggerOrigin(e));
                         setShowDownloadPopup(true);
                       }
                     }}
@@ -1146,87 +1149,74 @@ const MovieInfo = ({
         )}
 
         {/* SHARE MODAL */}
-        {showShareModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Share movie"
-            className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md"
-            onClick={() => setShowShareModal(false)}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-sm max-h-[calc(100dvh-1.5rem)] overflow-y-auto bg-card border border-border/80 p-4 sm:p-6 rounded-2xl shadow-2xl"
-            >
-              <div className="flex items-center justify-between mb-3.5">
-                <h3 className="font-bold text-xs sm:text-sm text-foreground uppercase tracking-wider flex items-center gap-2">
-                  <Share2 size={16} className="text-primary" /> Share Movie
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowShareModal(false)}
-                  aria-label="Close share dialog"
-                  className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-1 shrink-0 text-muted-foreground hover:text-foreground rounded-lg transition-colors"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              <p className="text-xs text-muted-foreground mb-4 leading-relaxed">
-                Share{" "}
-                <strong className="text-foreground">{MovieDetail.title}</strong>{" "}
-                directly to your favorite platforms:
-              </p>
-
-              <div className="grid grid-cols-2 gap-2 sm:gap-2.5 mb-4">
-                {shareLinks.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.name}
-                      onClick={item.action}
-                      className={`flex items-center gap-2 min-h-[44px] sm:min-h-0 p-2.5 sm:p-3 rounded-xl border text-xs font-bold transition-all ${item.color}`}
-                    >
-                      <Icon />
-                      <span className="truncate">{item.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
+        <OriginModal
+          isOpen={showShareModal}
+          onClose={() => setShowShareModal(false)}
+          origin={modalOrigin}
+          scrollLockId="movie-share-modal"
+          ariaLabel="Share movie"
+          zIndexClass="z-[120]"
+          backdropClassName="bg-black/80 backdrop-blur-md"
+          contentClassName="max-w-sm"
+        >
+          <div className="relative w-full max-w-sm max-h-[calc(100dvh-1.5rem)] overflow-y-auto bg-card border border-border/80 p-4 sm:p-6 rounded-2xl shadow-2xl">
+            <div className="flex items-center justify-between mb-3.5">
+              <h3 className="font-bold text-xs sm:text-sm text-foreground uppercase tracking-wider flex items-center gap-2">
+                <Share2 size={16} className="text-primary" /> Share Movie
+              </h3>
               <button
+                type="button"
                 onClick={() => setShowShareModal(false)}
-                className="w-full min-h-[44px] sm:min-h-0 py-2.5 rounded-xl bg-muted border border-border text-xs font-bold text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Close share dialog"
+                className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-1 shrink-0 text-muted-foreground hover:text-foreground rounded-lg transition-colors"
               >
-                Close
+                <X size={16} />
               </button>
-            </motion.div>
-          </motion.div>
-        )}
+            </div>
+
+            <p className="text-xs text-muted-foreground mb-4 leading-relaxed">
+              Share{" "}
+              <strong className="text-foreground">{MovieDetail.title}</strong>{" "}
+              directly to your favorite platforms:
+            </p>
+
+            <div className="grid grid-cols-2 gap-2 sm:gap-2.5 mb-4">
+              {shareLinks.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.name}
+                    onClick={item.action}
+                    className={`flex items-center gap-2 min-h-[44px] sm:min-h-0 p-2.5 sm:p-3 rounded-xl border text-xs font-bold transition-all ${item.color}`}
+                  >
+                    <Icon />
+                    <span className="truncate">{item.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              onClick={() => setShowShareModal(false)}
+              className="w-full min-h-[44px] sm:min-h-0 py-2.5 rounded-xl bg-muted border border-border text-xs font-bold text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Close
+            </button>
+          </div>
+        </OriginModal>
 
         {/* DOWNLOAD PORTAL MODAL */}
-        {showDownloadPopup && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Download movie"
-            className="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-4xl h-[85dvh] sm:h-[80vh] max-h-[calc(100dvh-1.5rem)] bg-background border border-border rounded-2xl overflow-hidden flex flex-col shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]"
-            >
+        <OriginModal
+          isOpen={showDownloadPopup}
+          onClose={() => setShowDownloadPopup(false)}
+          origin={modalOrigin}
+          scrollLockId="movie-download-modal"
+          ariaLabel="Download movie"
+          zIndexClass="z-[110]"
+          backdropClassName="bg-black/80 backdrop-blur-md"
+          contentClassName="max-w-4xl"
+        >
+          <div className="relative w-full max-w-4xl h-[85dvh] sm:h-[80vh] max-h-[calc(100dvh-1.5rem)] bg-background border border-border rounded-2xl overflow-hidden flex flex-col shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]">
               {/* Header */}
               <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-border bg-foreground/[0.02]">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -1239,7 +1229,7 @@ const MovieInfo = ({
                     </h3>
                     <p className="text-[10px] text-muted-foreground font-light truncate">
                       {downloadConfig.modalNotice ||
-                        `${MovieDetail.title} — Access direct lines${
+                        `${MovieDetail.title} — Download links${
                           downloadConfig.providerName
                             ? ` via ${downloadConfig.providerName}`
                             : ""
@@ -1266,9 +1256,8 @@ const MovieInfo = ({
                   title="Download Portal"
                 />
               </div>
-            </motion.div>
-          </motion.div>
-        )}
+          </div>
+        </OriginModal>
       </AnimatePresence>
 
       <style jsx global>{`

@@ -458,7 +458,7 @@ export default function EditorialHome({
       {/* Explore Catalog (Paginated or Infinite Scroll) */}
       <div ref={catalogSectionRef} className="scroll-mt-24">
         <EditorialGridSection
-          eyebrow="Browse Full Catalog"
+          eyebrow="Explore"
           title={
             mediaFilter === "movie"
               ? "Discover Movies"
@@ -493,7 +493,7 @@ export default function EditorialHome({
                 </button>
               ) : (
                 <p className="text-xs font-mono text-muted-foreground">
-                  End of catalog
+                  No more titles
                 </p>
               )}
             </div>

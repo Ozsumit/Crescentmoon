@@ -209,6 +209,119 @@ html {
   }
 }
 
+/* Premium Microinteractions (GPU-composited, reduced-motion safe) */
+@keyframes liquid-heart-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  45% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.liquid-heart-pop {
+  animation: liquid-heart-pop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.press-feedback {
+  transition: transform 130ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.press-feedback:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms ease-out;
+}
+
+.accordion-grid[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.accordion-grid > div {
+  overflow: hidden;
+}
+
+@keyframes page-transition-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-transition-enter {
+  animation: page-transition-enter 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes tab-panel-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.tab-panel-enter {
+  animation: tab-panel-enter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dialog-origin-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(
+        calc(-50% + var(--dialog-dx, 0px)),
+        calc(-50% + var(--dialog-dy, 0px)),
+        0
+      )
+      scale(var(--dialog-scale, 0.94));
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+}
+
+@keyframes dialog-origin-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(
+        calc(-50% + var(--dialog-dx, 0px)),
+        calc(-50% + var(--dialog-dy, 0px)),
+        0
+      )
+      scale(var(--dialog-scale, 0.94));
+  }
+}
+
+.dialog-origin-content[data-state="open"] {
+  animation: dialog-origin-in 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.dialog-origin-content[data-state="closed"] {
+  animation: dialog-origin-out 210ms cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
