@@ -19,6 +19,28 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import ShareButton from "@/components/ShareButton";
 
+// --- SKELETON LOADER (hoisted outside component to prevent remounts) ---
+const SpotlightSkeleton = () => (
+  <div className="relative w-full h-[100svh] bg-background overflow-hidden flex flex-col justify-end pb-[max(2rem,env(safe-area-inset-bottom))] px-5 md:pb-12 md:px-12 lg:px-16 max-w-[2400px] mx-auto">
+    <div className="w-full max-w-2xl space-y-4 md:space-y-6 mb-2 md:mb-6">
+      <div className="hidden md:flex items-center gap-3">
+        <Skeleton className="w-24 h-7 rounded-lg" />
+        <Skeleton className="w-20 h-7 rounded-lg" />
+        <Skeleton className="w-16 h-7 rounded-lg" />
+      </div>
+      <Skeleton className="w-3/4 h-10 md:h-16 rounded-xl" />
+      <div className="hidden md:block space-y-2.5">
+        <Skeleton className="w-full h-4 rounded" />
+        <Skeleton className="w-5/6 h-4 rounded" />
+      </div>
+      <div className="flex items-center justify-center md:justify-start gap-3 pt-1">
+        <Skeleton className="w-full max-w-xs md:w-36 h-12 rounded-xl" />
+        <Skeleton className="hidden md:block w-32 h-12 rounded-xl" />
+      </div>
+    </div>
+  </div>
+);
+
 const SpotlightCarousel = ({
   initialSpotlights = null,
   showTrailers = true,
@@ -62,28 +84,6 @@ const SpotlightCarousel = ({
     }
   }, []);
 
-  // --- SKELETON LOADER ---
-  const SpotlightSkeleton = () => (
-    <div className="relative w-full h-[100svh] bg-background overflow-hidden flex flex-col justify-end pb-[max(2rem,env(safe-area-inset-bottom))] px-5 md:pb-12 md:px-12 lg:px-16 max-w-[2400px] mx-auto">
-      <div className="w-full max-w-2xl space-y-4 md:space-y-6 mb-2 md:mb-6">
-        <div className="hidden md:flex items-center gap-3">
-          <Skeleton className="w-24 h-7 rounded-lg" />
-          <Skeleton className="w-20 h-7 rounded-lg" />
-          <Skeleton className="w-16 h-7 rounded-lg" />
-        </div>
-        <Skeleton className="w-3/4 h-10 md:h-16 rounded-xl" />
-        <div className="hidden md:block space-y-2.5">
-          <Skeleton className="w-full h-4 rounded" />
-          <Skeleton className="w-5/6 h-4 rounded" />
-        </div>
-        <div className="flex items-center justify-center md:justify-start gap-3 pt-1">
-          <Skeleton className="w-full max-w-xs md:w-36 h-12 rounded-xl" />
-          <Skeleton className="hidden md:block w-32 h-12 rounded-xl" />
-        </div>
-      </div>
-    </div>
-  );
-
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
     setIsMounted(true);
@@ -94,7 +94,7 @@ const SpotlightCarousel = ({
 
   useEffect(() => {
     if (hasInitial) {
-      setSpotlights(initialSpotlights);
+      setSpotlights((prev) => (prev === initialSpotlights ? prev : initialSpotlights));
       setIsLoading(false);
       return;
     }
@@ -107,7 +107,9 @@ const SpotlightCarousel = ({
         const results = data.results?.slice(0, 10) || [];
         setSpotlights(results);
       } catch (error) {
-        console.error("Error fetching spotlight data:", error);
+        if (process.env.NODE_ENV === "development") {
+          console.warn("Spotlight fetch skipped:", error?.message || error);
+        }
       } finally {
         setIsLoading(false);
       }
@@ -263,13 +265,11 @@ const SpotlightCarousel = ({
   }, []);
 
   // Fetch details for current slide (and prefetch next slide only on desktop)
+  // Deliberately omit trailers/logos from deps to prevent re-running/cancelling on each update
   useEffect(() => {
     if (spotlights.length === 0) return;
     const currentItem = spotlights[currentSlide];
-    if (
-      currentItem &&
-      (!trailers[currentItem.id] || !logos[currentItem.id])
-    ) {
+    if (currentItem) {
       fetchMediaDetails(currentItem.id, currentItem.media_type);
     }
 
@@ -278,13 +278,13 @@ const SpotlightCarousel = ({
     const timer = setTimeout(() => {
       const nextSlide = (currentSlide + 1) % spotlights.length;
       const nextItem = spotlights[nextSlide];
-      if (nextItem && (!trailers[nextItem.id] || !logos[nextItem.id])) {
+      if (nextItem) {
         fetchMediaDetails(nextItem.id, nextItem.media_type);
       }
     }, 1500);
 
     return () => clearTimeout(timer);
-  }, [currentSlide, spotlights, trailers, logos, fetchMediaDetails, isMobile]);
+  }, [currentSlide, spotlights, fetchMediaDetails, isMobile]);
 
   const handleNextSlide = () => {
     setShowTrailer(false);
@@ -396,6 +396,11 @@ const SpotlightCarousel = ({
                   prev[currentSlide] ? prev : { ...prev, [currentSlide]: true },
                 )
               }
+              onError={() =>
+                setLoadedSlides((prev) =>
+                  prev[currentSlide] ? prev : { ...prev, [currentSlide]: true },
+                )
+              }
               className={`object-cover object-center transform-gpu transition-opacity duration-300 ease-out motion-reduce:transition-none ${
                 loadedSlides[currentSlide] ? "opacity-100" : "opacity-0"
               }`}
@@ -422,6 +427,11 @@ const SpotlightCarousel = ({
                 sizes="100vw"
                 fetchPriority="high"
                 onLoad={() =>
+                  setLoadedSlides((prev) =>
+                    prev[currentSlide] ? prev : { ...prev, [currentSlide]: true },
+                  )
+                }
+                onError={() =>
                   setLoadedSlides((prev) =>
                     prev[currentSlide] ? prev : { ...prev, [currentSlide]: true },
                   )

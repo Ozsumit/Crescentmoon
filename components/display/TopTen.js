@@ -32,7 +32,16 @@ const TopTen = ({
 
   useEffect(() => {
     if (hasInitial) {
-      setTrending(initialData.slice(0, itemLimit));
+      const nextSlice = initialData.slice(0, itemLimit);
+      setTrending((prev) => {
+        if (
+          prev.length === nextSlice.length &&
+          prev.every((item, i) => item?.id === nextSlice[i]?.id)
+        ) {
+          return prev;
+        }
+        return nextSlice;
+      });
       setLoading(false);
       return;
     }
