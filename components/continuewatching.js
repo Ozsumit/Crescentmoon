@@ -24,6 +24,7 @@ import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
 import { LiquidHeart } from "@/components/ui/liquid-heart";
 import { OriginModal } from "@/components/ui/origin-modal";
 import { captureTriggerOrigin } from "@/lib/motion";
+import { PosterCardSkeleton, Skeleton } from "@/components/ui/skeleton";
 import "swiper/css";
 import "swiper/css/navigation";
 
@@ -84,17 +85,18 @@ const ContinueWatchingCard = ({
   const rating = Number(media.vote_average);
 
   return (
-    <div className="group relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-card border border-border/60 shadow-lg hover:-translate-y-1.5 transition-transform duration-300 select-none">
+    <div className="group relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-card border border-border/60 shadow-lg md:hover:-translate-y-1.5 active:scale-[0.97] transform-gpu transition-transform duration-150 ease-out touch-manipulation select-none">
       {/* Poster & Primary Link */}
-      <Link href={href} className="absolute inset-0 block z-0">
+      <Link href={href} prefetch={false} className="absolute inset-0 block z-0 touch-manipulation">
         {posterUrl ? (
           <Image
             src={posterUrl}
             alt={title}
             fill
             loading="lazy"
+            decoding="async"
             sizes="(max-width: 640px) 65vw, (max-width: 1024px) 33vw, 20vw"
-            className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+            className="object-cover transform-gpu transition-transform duration-300 ease-out md:group-hover:scale-105"
             onError={() => setImageError(true)}
           />
         ) : (
@@ -360,9 +362,23 @@ const ContinueWatching = () => {
       </div>
 
       {isLoading ? (
-        <div className="min-h-[160px]" aria-hidden="true" />
+        <div
+          className="flex gap-5 overflow-hidden pb-4 px-1"
+          aria-busy="true"
+          aria-label="Loading continue watching"
+        >
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div
+              key={i}
+              className="w-[65vw] min-w-[200px] max-w-[260px] shrink-0 sm:w-[40vw] lg:w-[27vw] xl:w-[19vw]"
+            >
+              <PosterCardSkeleton />
+            </div>
+          ))}
+        </div>
       ) : mediaItems.length > 0 ? (
-        viewAll ? (
+        <div className="animate-in fade-in duration-300 motion-reduce:animate-none">
+        {viewAll ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
             {mediaItems.map((media) => (
               <ContinueWatchingCard
@@ -421,7 +437,8 @@ const ContinueWatching = () => {
               <ChevronRight size={22} strokeWidth={2.5} />
             </button>
           </div>
-        )
+        )}
+        </div>
       ) : (
         <div className="border border-dashed border-border rounded-2xl p-6 sm:p-12 text-center bg-card">
           <div className="w-14 h-14 bg-muted rounded-full flex items-center justify-center mx-auto mb-4 border border-border">

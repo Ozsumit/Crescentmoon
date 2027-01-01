@@ -38,6 +38,7 @@ const SpotlightCarousel = ({
   const [showTrailer, setShowTrailer] = useState(false);
   const [isLoading, setIsLoading] = useState(!hasInitial);
   const [isMobile, setIsMobile] = useState(false);
+  const [loadedSlides, setLoadedSlides] = useState(() => ({}));
 
   const iframeRef = useRef(null);
   const autoplayRef = useRef(null);
@@ -360,13 +361,26 @@ const SpotlightCarousel = ({
         >
           {/* Mobile Image (Poster Path) */}
           <div className="block md:hidden relative w-full h-full">
+            {!loadedSlides[currentSlide] && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-muted/40 animate-pulse motion-reduce:animate-none"
+              />
+            )}
             <Image
               src={posterImage}
               alt={title}
               fill
               sizes="100vw"
               fetchPriority="high"
-              className="object-cover object-center"
+              onLoad={() =>
+                setLoadedSlides((prev) =>
+                  prev[currentSlide] ? prev : { ...prev, [currentSlide]: true },
+                )
+              }
+              className={`object-cover object-center transform-gpu transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+                loadedSlides[currentSlide] ? "opacity-100" : "opacity-0"
+              }`}
               priority
             />
             {/* Smooth gradient from dark top to pure black bottom */}
@@ -376,6 +390,12 @@ const SpotlightCarousel = ({
 
           {/* Desktop Image (Backdrop Path) */}
           <div className="hidden md:block relative w-full h-full">
+            {!loadedSlides[currentSlide] && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-muted/35 animate-pulse motion-reduce:animate-none"
+              />
+            )}
             {backdropImage && (
               <Image
                 src={backdropImage}
@@ -383,8 +403,17 @@ const SpotlightCarousel = ({
                 fill
                 sizes="100vw"
                 fetchPriority="high"
-                className={`object-cover transition-opacity duration-1000 ${
-                  showTrailer ? "opacity-0" : "opacity-100"
+                onLoad={() =>
+                  setLoadedSlides((prev) =>
+                    prev[currentSlide] ? prev : { ...prev, [currentSlide]: true },
+                  )
+                }
+                className={`object-cover transform-gpu transition-opacity duration-500 ease-out motion-reduce:transition-none ${
+                  showTrailer
+                    ? "opacity-0"
+                    : loadedSlides[currentSlide]
+                      ? "opacity-100"
+                      : "opacity-0"
                 }`}
                 priority
               />

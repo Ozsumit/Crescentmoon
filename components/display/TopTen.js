@@ -57,24 +57,28 @@ const TopTen = ({
 
   if (loading) {
     return (
-      <section className="w-full max-w-[1600px] mx-auto py-8 sm:py-10 px-4 sm:px-6 md:px-12 lg:px-16 bg-background overflow-hidden">
+      <section
+        aria-busy="true"
+        aria-label={`Loading ${title}`}
+        className="w-full max-w-[1600px] mx-auto py-8 sm:py-10 px-4 sm:px-6 md:px-12 lg:px-16 bg-background overflow-hidden"
+      >
         <div className="flex items-end justify-between gap-4 border-b border-border/70 pb-4 mb-6">
           <div className="space-y-2">
             <Skeleton className="h-3.5 w-28 rounded" />
             <Skeleton className="h-8 sm:h-9 w-56 sm:w-64 rounded-lg" />
           </div>
         </div>
-        <div className="flex gap-5 pt-6 overflow-hidden">
+        <div className="flex gap-5 pt-14 sm:pt-16 pb-2 overflow-hidden">
           {Array.from({ length: 5 }).map((_, i) => (
             <div
               key={i}
-              className="w-[65vw] min-w-[200px] max-w-[250px] shrink-0 md:w-[calc(25%-15px)] lg:w-[calc(20%-16px)] md:max-w-none"
+              className="relative w-[65vw] min-w-[200px] max-w-[250px] shrink-0 md:w-[calc(25%-15px)] lg:w-[calc(20%-16px)] md:max-w-none"
             >
-              <PosterCardSkeleton />
-              <div className="flex items-center justify-between mt-3 px-0.5">
-                <Skeleton className="h-3 w-20 rounded" />
-                <span className="w-6 h-px bg-border" />
-              </div>
+              <Skeleton
+                aria-hidden="true"
+                className="absolute -top-[52px] -left-2 sm:-top-[60px] sm:-left-3 h-20 w-24 rounded-xl opacity-40"
+              />
+              <PosterCardSkeleton className="relative z-10" />
             </div>
           ))}
         </div>
@@ -88,7 +92,7 @@ const TopTen = ({
     <section
       aria-roledescription="carousel"
       aria-label={title}
-      className="w-full max-w-[1600px] mx-auto py-8 sm:py-10 px-4 sm:px-6 md:px-12 lg:px-16 bg-background text-foreground overflow-hidden"
+      className="w-full max-w-[1600px] mx-auto py-8 sm:py-10 px-4 sm:px-6 md:px-12 lg:px-16 bg-background text-foreground overflow-hidden animate-in fade-in duration-300 motion-reduce:animate-none"
     >
       {/* Editorial Header */}
       <div className="flex items-end justify-between gap-4 border-b border-border/70 pb-4 mb-6">
