@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Heart, Star, Volume2, VolumeX } from "lucide-react";
 import { LiquidHeart } from "@/components/ui/liquid-heart";
 import { useCardStyle } from "@/components/themewrappr";
+import useSettingsStore from "@/components/settings-store";
 
 const getImageUrl = (path, size = "w500") => {
   if (!path)
@@ -95,7 +96,13 @@ function toggleFavoriteOptimistic(movieCard) {
 const HomeCard = memo(({ MovieCard, showRating = true, variant = null }) => {
   const [isFavorite, setIsFavorite] = useState(false);
   const contextCardStyle = useCardStyle();
+  const showCardRatings = useSettingsStore((s) => s.showCardRatings);
+  const showCardYear = useSettingsStore((s) => s.showCardYear);
+  const dataSaver = useSettingsStore((s) => s.dataSaver);
   const cardStyle = variant || contextCardStyle || "overlay";
+  const effectiveShowRating = showRating && showCardRatings !== false;
+  const effectiveShowMeta = showCardYear !== false;
+  const posterSize = dataSaver ? "w342" : "w500";
 
   useEffect(() => {
     const sync = (ids) => {
@@ -142,7 +149,7 @@ const HomeCard = memo(({ MovieCard, showRating = true, variant = null }) => {
             className="absolute inset-0 block touch-manipulation"
           >
             <Image
-              src={getImageUrl(MovieCard.poster_path)}
+              src={getImageUrl(MovieCard.poster_path, posterSize)}
               alt={title || "Poster"}
               fill
               loading="lazy"
@@ -152,7 +159,7 @@ const HomeCard = memo(({ MovieCard, showRating = true, variant = null }) => {
             />
           </Link>
 
-          {showRating && rating && (
+          {effectiveShowRating && rating && (
             <span className="absolute top-2.5 left-2.5 z-10 pointer-events-none inline-flex items-center gap-1 rounded-full bg-background/85 backdrop-blur-sm border border-border/60 px-2 py-0.5 text-[11px] font-mono font-bold text-foreground shadow-sm">
               <Star size={10} className="fill-primary text-primary" />
               {rating}
@@ -182,10 +189,12 @@ const HomeCard = memo(({ MovieCard, showRating = true, variant = null }) => {
           <h3 className="font-display font-semibold text-sm sm:text-[15px] text-foreground tracking-tight line-clamp-1 md:group-hover:text-primary transition-colors">
             {title}
           </h3>
-          <p className="font-mono text-[11px] text-muted-foreground tracking-wide">
-            {year ? `${year} • ` : ""}
-            {isTV ? "SERIES" : "FILM"}
-          </p>
+          {effectiveShowMeta && (
+            <p className="font-mono text-[11px] text-muted-foreground tracking-wide">
+              {year ? `${year} • ` : ""}
+              {isTV ? "SERIES" : "FILM"}
+            </p>
+          )}
         </Link>
       </div>
     );
@@ -202,7 +211,7 @@ const HomeCard = memo(({ MovieCard, showRating = true, variant = null }) => {
             className="absolute inset-0 block touch-manipulation"
           >
             <Image
-              src={getImageUrl(MovieCard.poster_path)}
+              src={getImageUrl(MovieCard.poster_path, posterSize)}
               alt={title || "Poster"}
               fill
               loading="lazy"
@@ -235,7 +244,7 @@ const HomeCard = memo(({ MovieCard, showRating = true, variant = null }) => {
           <h3 className="text-sm font-medium text-foreground truncate md:group-hover:text-primary transition-colors">
             {title}
           </h3>
-          {year && (
+          {effectiveShowMeta && year && (
             <span className="font-mono text-[10px] text-muted-foreground shrink-0">
               {year}
             </span>
@@ -255,7 +264,7 @@ const HomeCard = memo(({ MovieCard, showRating = true, variant = null }) => {
           className="absolute inset-0 block touch-manipulation"
         >
           <Image
-            src={getImageUrl(MovieCard.poster_path)}
+            src={getImageUrl(MovieCard.poster_path, posterSize)}
             alt={title || "Poster"}
             fill
             loading="lazy"
@@ -284,11 +293,13 @@ const HomeCard = memo(({ MovieCard, showRating = true, variant = null }) => {
             {title}
           </h3>
           <div className="mt-0.5 flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground">
-            <span>
-              {year ? `${year} • ` : ""}
-              {isTV ? "TV" : "FILM"}
-            </span>
-            {showRating && rating && (
+            {effectiveShowMeta && (
+              <span>
+                {year ? `${year} • ` : ""}
+                {isTV ? "TV" : "FILM"}
+              </span>
+            )}
+            {effectiveShowRating && rating && (
               <span className="inline-flex items-center gap-0.5 text-foreground font-bold">
                 <Star size={9} className="fill-primary text-primary" />
                 {rating}
@@ -309,7 +320,7 @@ const HomeCard = memo(({ MovieCard, showRating = true, variant = null }) => {
         className="absolute inset-0 block touch-manipulation"
       >
         <Image
-          src={getImageUrl(MovieCard.poster_path)}
+          src={getImageUrl(MovieCard.poster_path, posterSize)}
           alt={title || "Poster"}
           fill
           loading="lazy"
@@ -345,19 +356,25 @@ const HomeCard = memo(({ MovieCard, showRating = true, variant = null }) => {
         </h3>
 
         {/* Monospace Alignment Line */}
-        <div className="flex items-center justify-between font-mono text-[11px] text-zinc-300 font-semibold">
-          <span>
-            {year ? `${year} • ` : ""}
-            {isTV ? "SERIES" : "FILM"}
-          </span>
+        {(effectiveShowMeta || (effectiveShowRating && rating)) && (
+          <div className="flex items-center justify-between font-mono text-[11px] text-zinc-300 font-semibold">
+            {effectiveShowMeta ? (
+              <span>
+                {year ? `${year} • ` : ""}
+                {isTV ? "SERIES" : "FILM"}
+              </span>
+            ) : (
+              <span />
+            )}
 
-          {showRating && rating && (
-            <span className="flex items-center gap-1 text-white font-bold">
-              <Star size={10} className="fill-primary text-primary" />
-              {rating}
-            </span>
-          )}
-        </div>
+            {effectiveShowRating && rating && (
+              <span className="flex items-center gap-1 text-white font-bold">
+                <Star size={10} className="fill-primary text-primary" />
+                {rating}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

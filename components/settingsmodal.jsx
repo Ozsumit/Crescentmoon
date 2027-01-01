@@ -729,6 +729,22 @@ const SettingsModal = ({ isOpen, onClose, origin = null }) => {
                   />
 
                   <ToggleCard
+                    icon={Monitor}
+                    title="Show Card Ratings"
+                    description="Display TMDB star ratings on movie and series cards."
+                    value={settings.showCardRatings !== false}
+                    onToggle={settings.setShowCardRatings}
+                  />
+
+                  <ToggleCard
+                    icon={Tv}
+                    title="Show Card Year & Type"
+                    description="Display release year and Film / Series label on cards."
+                    value={settings.showCardYear !== false}
+                    onToggle={settings.setShowCardYear}
+                  />
+
+                  <ToggleCard
                     icon={MousePointer2}
                     title="Custom Cursor"
                     description="Enable the smooth, animated custom cursor."
@@ -883,6 +899,27 @@ const SettingsModal = ({ isOpen, onClose, origin = null }) => {
 
                   <ToggleCard
                     icon={AlertTriangle}
+                    title="Data Saver Mode"
+                    description="Use smaller card posters (w342) and disable Spotlight video trailers."
+                    value={Boolean(settings.dataSaver)}
+                    onToggle={settings.setDataSaver}
+                  />
+                  <ToggleCard
+                    icon={Tv}
+                    title="Spotlight Autoplay Trailers"
+                    description="Play muted YouTube trailers in the hero banner on desktop."
+                    value={settings.autoplayTrailers !== false}
+                    onToggle={settings.setAutoplayTrailers}
+                  />
+                  <ToggleCard
+                    icon={Sliders}
+                    title="Auto-Hide Header on Scroll"
+                    description="Slide the top navigation bar out while scrolling down."
+                    value={settings.autoHideHeader !== false}
+                    onToggle={settings.setAutoHideHeader}
+                  />
+                  <ToggleCard
+                    icon={AlertTriangle}
                     title="Remove Confirmation"
                     description="Ask for confirmation before removing items from continue watching."
                     value={settings.confirmRemove}
@@ -895,6 +932,50 @@ const SettingsModal = ({ isOpen, onClose, origin = null }) => {
                     value={settings.showAdNotice}
                     onToggle={settings.setShowAdNotice}
                   />
+
+                  <div className="pt-4 mt-4 border-t border-border/60 space-y-3">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                        Local Data &amp; Storage
+                      </h4>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        All progress and favorites are stored only in your browser.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <HoldToConfirmButton
+                        onConfirm={() => {
+                          try {
+                            localStorage.removeItem("mediaProgress");
+                            window.dispatchEvent(new Event("storage"));
+                          } catch {}
+                          triggerToast();
+                        }}
+                        holdingLabel="Hold to clear..."
+                        confirmedLabel="History cleared"
+                        className="w-full min-h-[44px] flex items-center justify-center gap-2 px-3 rounded-xl border border-border bg-muted/50 text-xs font-semibold text-foreground hover:border-destructive/50 hover:text-destructive transition-colors"
+                      >
+                        <RotateCcw size={13} />
+                        Clear Watch History
+                      </HoldToConfirmButton>
+                      <HoldToConfirmButton
+                        onConfirm={() => {
+                          try {
+                            localStorage.removeItem("favorites");
+                            window.dispatchEvent(new Event("favorites-updated"));
+                            window.dispatchEvent(new Event("storage"));
+                          } catch {}
+                          triggerToast();
+                        }}
+                        holdingLabel="Hold to clear..."
+                        confirmedLabel="Library cleared"
+                        className="w-full min-h-[44px] flex items-center justify-center gap-2 px-3 rounded-xl border border-border bg-muted/50 text-xs font-semibold text-foreground hover:border-destructive/50 hover:text-destructive transition-colors"
+                      >
+                        <RotateCcw size={13} />
+                        Clear Saved Library
+                      </HoldToConfirmButton>
+                    </div>
+                  </div>
                 </div>
               )}
 

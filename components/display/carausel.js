@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import ShareButton from "@/components/ShareButton";
+import useSettingsStore from "@/components/settings-store";
 
 // --- SKELETON LOADER (hoisted outside component to prevent remounts) ---
 const SpotlightSkeleton = () => (
@@ -46,6 +47,10 @@ const SpotlightCarousel = ({
   showTrailers = true,
   autoPlay = true,
 }) => {
+  const userAutoplayTrailers = useSettingsStore((s) => s.autoplayTrailers);
+  const dataSaver = useSettingsStore((s) => s.dataSaver);
+  const effectiveShowTrailers =
+    showTrailers && userAutoplayTrailers !== false && !dataSaver;
   const hasInitial =
     Array.isArray(initialSpotlights) && initialSpotlights.length > 0;
   const [spotlights, setSpotlights] = useState(() =>
@@ -453,7 +458,7 @@ const SpotlightCarousel = ({
             <div className="absolute inset-x-0 top-0 h-32 z-10 pointer-events-none bg-gradient-to-b from-black/60 to-transparent" />
 
             {/* Cinematic Desktop Video Trailer */}
-            {showTrailers && isMounted && !isMobile && trailerKey && (
+            {effectiveShowTrailers && isMounted && !isMobile && trailerKey && (
               <div
                 className={`absolute inset-0 z-0 transition-opacity duration-1000 ${
                   showTrailer ? "opacity-100" : "opacity-0"
@@ -757,7 +762,7 @@ const SpotlightCarousel = ({
             </div>
 
             {/* Mute Button */}
-            {showTrailers && trailerKey && (
+            {effectiveShowTrailers && trailerKey && (
               <motion.button
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}

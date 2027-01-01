@@ -28,6 +28,7 @@ import {
 
 import Logo from "./Logo";
 import { getCmsIcon } from "@/lib/cms-icons";
+import useSettingsStore from "@/components/settings-store";
 
 const ALTERNATE_DOMAINS = [
   "skq.qzz.io",
@@ -40,6 +41,7 @@ const QuickSearch = dynamic(() => import("../searchbar"), {
 });
 
 const Header = ({ siteConfig = null }) => {
+  const autoHideHeader = useSettingsStore((s) => s.autoHideHeader);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
@@ -72,7 +74,7 @@ const Header = ({ siteConfig = null }) => {
 
           setIsScrolled(!isAtTop);
 
-          if (scrolledDown && !isMobileMenuOpen) {
+          if (autoHideHeader !== false && scrolledDown && !isMobileMenuOpen) {
             setIsHidden(true);
           } else {
             setIsHidden(false);
@@ -91,7 +93,7 @@ const Header = ({ siteConfig = null }) => {
     });
 
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [isMobileMenuOpen]);
+  }, [isMobileMenuOpen, autoHideHeader]);
 
   // Close the mobile menu and inline search whenever the route changes
   useEffect(() => {

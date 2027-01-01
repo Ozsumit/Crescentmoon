@@ -46,6 +46,11 @@ const useSettingsStore = create(
       gridDensity: null, // null = follow admin default ("compact" | "comfortable" | "spacious")
       fontScale: "default", // "small" | "default" | "large"
       reducedMotion: false,
+      showCardRatings: true,
+      showCardYear: true,
+      autoplayTrailers: true,
+      autoHideHeader: true,
+      dataSaver: false,
       customTheme: {
         background: "240 10% 3.9%",
         foreground: "0 0% 98%",
@@ -192,6 +197,11 @@ const useSettingsStore = create(
       },
       setFontScale: (scale) => set({ fontScale: scale }),
       setReducedMotion: (enabled) => set({ reducedMotion: Boolean(enabled) }),
+      setShowCardRatings: (show) => set({ showCardRatings: Boolean(show) }),
+      setShowCardYear: (show) => set({ showCardYear: Boolean(show) }),
+      setAutoplayTrailers: (enabled) => set({ autoplayTrailers: Boolean(enabled) }),
+      setAutoHideHeader: (enabled) => set({ autoHideHeader: Boolean(enabled) }),
+      setDataSaver: (enabled) => set({ dataSaver: Boolean(enabled) }),
       setCustomTheme: (theme) =>
         set((state) => ({
           customTheme: { ...state.customTheme, ...theme },
@@ -226,6 +236,11 @@ const useSettingsStore = create(
           gridDensity: null,
           fontScale: "default",
           reducedMotion: false,
+          showCardRatings: true,
+          showCardYear: true,
+          autoplayTrailers: true,
+          autoHideHeader: true,
+          dataSaver: false,
           customTheme: {
             background: "240 10% 3.9%",
             foreground: "0 0% 98%",
