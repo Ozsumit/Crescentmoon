@@ -117,13 +117,20 @@ const SpotlightCarousel = ({
   }, [hasInitial, initialSpotlights]);
 
   const fetchMediaDetails = useCallback(async (id, mediaType) => {
-    const key = `${mediaType}-${id}`;
+    if (!id) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+
+    const key = `${mediaType || "movie"}-${id}`;
     if (fetchedDetailsRef.current.has(key)) return;
     fetchedDetailsRef.current.add(key);
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
 
     try {
       const res = await fetch(
         `/api/tmdb/details?type=${mediaType || "movie"}&id=${id}&kind=videos_logo`,
+        { signal: controller.signal },
       );
       if (!res.ok) return;
       const data = await res.json();
@@ -135,7 +142,18 @@ const SpotlightCarousel = ({
         setLogos((prev) => ({ ...prev, [id]: data.logoPath }));
       }
     } catch (error) {
-      console.error("Error fetching media details:", error);
+      // Ignore expected cancellations, offline errors, and Safari "Load failed" aborts
+      const msg = String(error?.message || "");
+      const isTransient =
+        error?.name === "AbortError" ||
+        msg === "Load failed" ||
+        msg === "Failed to fetch" ||
+        (typeof navigator !== "undefined" && navigator.onLine === false);
+      if (!isTransient && process.env.NODE_ENV === "development") {
+        console.warn("Spotlight details fetch skipped:", msg);
+      }
+    } finally {
+      clearTimeout(timer);
     }
   }, []);
 
