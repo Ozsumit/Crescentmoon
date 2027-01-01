@@ -19,6 +19,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import ShareButton from "@/components/ShareButton";
 import useSettingsStore from "@/components/settings-store";
+import { SITE_THEMES } from "@/lib/themes";
 
 // --- SKELETON LOADER (hoisted outside component to prevent remounts) ---
 const SpotlightSkeleton = () => (
@@ -49,6 +50,8 @@ const SpotlightCarousel = ({
 }) => {
   const userAutoplayTrailers = useSettingsStore((s) => s.autoplayTrailers);
   const dataSaver = useSettingsStore((s) => s.dataSaver);
+  const siteTheme = useSettingsStore((s) => s.siteTheme);
+  const isLightTheme = (SITE_THEMES[siteTheme] || SITE_THEMES.midnight)?.type === "light";
   const effectiveShowTrailers =
     showTrailers && userAutoplayTrailers !== false && !dataSaver;
   const hasInitial =
@@ -365,7 +368,20 @@ const SpotlightCarousel = ({
   };
 
   return (
-    <div className="relative w-full h-[100svh] overflow-hidden bg-background text-foreground font-sans selection:bg-primary/30 select-none transition-colors duration-300">
+    <div
+      className={
+        isLightTheme
+          ? "w-full bg-background pt-20 sm:pt-24 pb-4 px-3 sm:px-6 md:px-10 transition-colors duration-300"
+          : "w-full bg-background"
+      }
+    >
+      <div
+        className={`relative w-full overflow-hidden bg-black text-white font-sans selection:bg-primary/30 select-none ${
+          isLightTheme
+            ? "h-[80svh] min-h-[500px] max-h-[820px] max-w-[1800px] mx-auto rounded-3xl border border-border/60 shadow-[0_28px_70px_-28px_rgba(15,23,42,0.42)]"
+            : "h-[100svh]"
+        }`}
+      >
       {/* ========================================== */}
       {/* BACKGROUND LAYER (DESKTOP & MOBILE)        */}
       {/* ========================================== */}
@@ -411,9 +427,9 @@ const SpotlightCarousel = ({
               }`}
               priority
             />
-            {/* Smooth theme-synced gradients (tight so artwork stays vivid) */}
-            <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-background via-background/35 to-transparent" />
-            <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-background/30 to-transparent" />
+            {/* Rich cinema gradients for crisp contrast */}
+            <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/95 via-black/45 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/50 to-transparent" />
           </div>
 
           {/* Desktop Image (Backdrop Path) */}
@@ -452,10 +468,10 @@ const SpotlightCarousel = ({
               />
             )}
 
-            {/* Desktop Overlay Gradients (subtle & tight so light theme never washes out the image) */}
-            <div className="absolute inset-x-0 bottom-0 h-2/5 z-10 pointer-events-none bg-gradient-to-t from-background via-background/25 to-transparent" />
-            <div className="absolute inset-y-0 left-0 w-1/2 z-10 pointer-events-none bg-gradient-to-r from-background/85 via-background/25 to-transparent" />
-            <div className="absolute inset-x-0 top-0 h-20 z-10 pointer-events-none bg-gradient-to-b from-background/25 to-transparent" />
+            {/* Desktop Overlay Gradients (rich dark scrim strictly inside hero frame) */}
+            <div className="absolute inset-x-0 bottom-0 h-2/3 z-10 pointer-events-none bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
+            <div className="absolute inset-y-0 left-0 w-3/5 z-10 pointer-events-none bg-gradient-to-r from-black/80 via-black/25 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-24 z-10 pointer-events-none bg-gradient-to-b from-black/40 to-transparent" />
 
             {/* Cinematic Desktop Video Trailer */}
             {effectiveShowTrailers && isMounted && !isMobile && trailerKey && (
@@ -508,14 +524,14 @@ const SpotlightCarousel = ({
                   />
                 </div>
               ) : (
-                <h1 className="text-2xl min-[400px]:text-3xl font-black tracking-tight leading-tight text-foreground drop-shadow-sm break-words max-w-full px-1">
+                <h1 className="text-2xl min-[400px]:text-3xl font-black tracking-tight leading-tight text-white drop-shadow-md break-words max-w-full px-1">
                   {title}
                 </h1>
               )}
             </div>
 
             {/* Clean Metadata Line (Dot separated) */}
-            <div className="flex items-center justify-center gap-2 text-xs font-semibold text-foreground/80">
+            <div className="flex items-center justify-center gap-2 text-xs font-semibold text-white/85">
               <span className="text-primary font-bold">
                 {isTV ? "Series" : "Movie"}
               </span>
@@ -524,8 +540,8 @@ const SpotlightCarousel = ({
               {rating !== "N/A" && (
                 <>
                   <span>•</span>
-                  <span className="flex items-center gap-1 text-amber-500">
-                    <Star size={12} className="fill-amber-500 stroke-none" />
+                  <span className="flex items-center gap-1 text-yellow-400">
+                    <Star size={12} className="fill-yellow-400 stroke-none" />
                     {rating}
                   </span>
                 </>
@@ -536,7 +552,7 @@ const SpotlightCarousel = ({
             <div className="flex items-center gap-2 w-full max-w-xs pt-1">
               <Link
                 href={href}
-                className="flex-1 min-h-[48px] w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground py-3 rounded-xl font-bold text-sm transition-transform active:scale-95 shadow-lg shadow-primary/20"
+                className="flex-1 min-h-[48px] w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground py-3 rounded-xl font-bold text-sm transition-transform active:scale-95 shadow-lg shadow-primary/25"
               >
                 <Play size={18} className="fill-current" />
                 <span>Play</span>
@@ -549,8 +565,8 @@ const SpotlightCarousel = ({
                 title={isFavorited ? "Saved" : "Save to library"}
                 className={`flex items-center justify-center w-12 h-12 shrink-0 rounded-xl border backdrop-blur-md transition-all active:scale-95 ${
                   isFavorited
-                    ? "bg-rose-500/20 border-rose-500/50 text-rose-500"
-                    : "bg-card/75 border-border/70 text-foreground hover:bg-accent"
+                    ? "bg-rose-500/25 border-rose-400/50 text-rose-300"
+                    : "bg-white/12 border-white/25 text-white hover:bg-white/22"
                 }`}
               >
                 <Heart size={18} className={isFavorited ? "fill-current" : ""} />
@@ -561,7 +577,7 @@ const SpotlightCarousel = ({
                 text={`Watch ${title}${releaseYear ? ` (${releaseYear})` : ""} on Cmoon`}
                 url={href}
                 label="Share"
-                variant="icon"
+                variant="glass"
                 align="right"
                 direction="up"
                 className="shrink-0"
@@ -586,7 +602,7 @@ const SpotlightCarousel = ({
                     className={`h-1.5 rounded-full transition-all duration-300 ${
                       idx === currentSlide
                         ? "w-5 bg-primary"
-                        : "w-1.5 bg-foreground/35"
+                        : "w-1.5 bg-white/40"
                     }`}
                   />
                 </button>
@@ -617,24 +633,24 @@ const SpotlightCarousel = ({
                   <div
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border flex items-center gap-2 backdrop-blur-md ${
                       isTV
-                        ? "bg-primary/15 text-primary border-primary/30"
-                        : "bg-card/75 text-foreground border-border/70"
+                        ? "bg-primary/20 text-primary border-primary/35"
+                        : "bg-black/45 text-white border-white/20"
                     }`}
                   >
                     {isTV ? <Tv size={14} /> : <Film size={14} />}
                     {isTV ? "Series" : "Movie"}
                   </div>
 
-                  <div className="px-3 py-1.5 rounded-lg text-xs font-medium uppercase tracking-wider bg-card/75 border border-border/70 text-foreground backdrop-blur-md flex items-center gap-2">
+                  <div className="px-3 py-1.5 rounded-lg text-xs font-medium uppercase tracking-wider bg-black/45 border border-white/15 text-white backdrop-blur-md flex items-center gap-2">
                     <Calendar size={14} />
                     {releaseYear}
                   </div>
 
                   {rating !== "N/A" && (
-                    <div className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 border border-amber-500/30 text-amber-500 backdrop-blur-md flex items-center gap-1.5">
+                    <div className="px-3 py-1.5 rounded-lg text-xs font-bold bg-yellow-500/20 border border-yellow-400/35 text-yellow-300 backdrop-blur-md flex items-center gap-1.5">
                       <Star
                         size={14}
-                        className="fill-amber-500 stroke-amber-500"
+                        className="fill-yellow-300 stroke-yellow-300"
                       />
                       <span>{rating}</span>
                     </div>
@@ -650,25 +666,25 @@ const SpotlightCarousel = ({
                         alt={title}
                         fill
                         priority
-                        className="object-contain object-left filter drop-shadow-[0_2px_10px_rgba(0,0,0,0.55)]"
+                        className="object-contain object-left filter drop-shadow-[0_4px_14px_rgba(0,0,0,0.65)]"
                       />
                     </div>
                   ) : (
-                    <h1 className="text-6xl lg:text-7xl font-black tracking-tight leading-none text-foreground drop-shadow-sm">
+                    <h1 className="text-6xl lg:text-7xl font-black tracking-tight leading-none text-white drop-shadow-md">
                       {title}
                     </h1>
                   )}
                 </div>
 
                 {/* Paragraph */}
-                <p className="text-foreground/80 text-base lg:text-lg max-w-2xl leading-relaxed line-clamp-3 font-normal">
+                <p className="text-white/85 text-base lg:text-lg max-w-2xl leading-relaxed line-clamp-3 font-normal drop-shadow-sm">
                   {description}
                 </p>
 
                 {/* Desktop Buttons */}
                 <div className="flex items-center gap-3 pt-2">
                   <Link href={href}>
-                    <button className="group flex items-center gap-3 bg-primary text-primary-foreground px-7 py-3.5 rounded-xl font-bold tracking-tight hover:scale-[1.03] hover:bg-primary/90 transition-all duration-300 shadow-xl shadow-primary/25">
+                    <button className="group flex items-center gap-3 bg-primary text-primary-foreground px-7 py-3.5 rounded-xl font-bold tracking-tight hover:scale-[1.03] hover:bg-primary/90 transition-all duration-300 shadow-xl shadow-primary/30">
                       <Play
                         size={19}
                         className="fill-primary-foreground group-hover:scale-110 transition-transform"
@@ -684,8 +700,8 @@ const SpotlightCarousel = ({
                     title={isFavorited ? "Saved to Library" : "Save to Library"}
                     className={`flex items-center justify-center w-12 h-12 rounded-xl border backdrop-blur-xl transition-all active:scale-95 ${
                       isFavorited
-                        ? "bg-rose-500/20 border-rose-500/50 text-rose-500"
-                        : "bg-card/75 border-border/70 text-foreground hover:bg-accent"
+                        ? "bg-rose-500/25 border-rose-400/50 text-rose-300"
+                        : "bg-white/12 border-white/25 text-white hover:bg-white/22"
                     }`}
                   >
                     <Heart size={18} className={isFavorited ? "fill-current" : ""} />
@@ -696,7 +712,7 @@ const SpotlightCarousel = ({
                     text={`Watch ${title}${releaseYear ? ` (${releaseYear})` : ""} on Cmoon`}
                     url={href}
                     label="Share"
-                    variant="icon"
+                    variant="glass"
                     align="left"
                     direction="up"
                   />
@@ -709,16 +725,16 @@ const SpotlightCarousel = ({
           <div className="col-span-4 lg:col-span-5 flex flex-col items-end justify-end space-y-4 pointer-events-auto">
             <div className="flex items-center gap-3">
               {/* Slide Counter Box */}
-              <div className="bg-card/75 border border-border/70 backdrop-blur-xl rounded-2xl px-5 h-14 flex flex-col justify-center min-w-[100px] relative overflow-hidden group shadow-lg">
-                <span className="font-mono text-sm font-medium tracking-widest text-muted-foreground relative z-10">
-                  <span className="text-foreground text-lg">
+              <div className="bg-black/45 border border-white/15 backdrop-blur-xl rounded-2xl px-5 h-14 flex flex-col justify-center min-w-[100px] relative overflow-hidden group shadow-lg">
+                <span className="font-mono text-sm font-medium tracking-widest text-white/60 relative z-10">
+                  <span className="text-white text-lg">
                     {String(currentSlide + 1).padStart(2, "0")}
                   </span>
                   <span className="opacity-50 mx-1">/</span>
                   {String(spotlights.length).padStart(2, "0")}
                 </span>
 
-                <div className="absolute bottom-0 left-0 h-[3px] bg-border/60 w-full">
+                <div className="absolute bottom-0 left-0 h-[3px] bg-white/15 w-full">
                   <motion.div
                     className="h-full bg-primary"
                     initial={{ width: "0%" }}
@@ -733,31 +749,31 @@ const SpotlightCarousel = ({
               </div>
 
               {/* Navigation Controls */}
-              <div className="h-14 bg-card/75 border border-border/70 backdrop-blur-xl rounded-2xl flex items-center p-1 gap-1 shadow-lg">
+              <div className="h-14 bg-black/45 border border-white/15 backdrop-blur-xl rounded-2xl flex items-center p-1 gap-1 shadow-lg">
                 <button
                   onClick={handlePrevSlide}
                   aria-label="Previous slide"
-                  className="w-12 h-full flex items-center justify-center rounded-xl hover:bg-accent text-muted-foreground hover:text-foreground transition-all"
+                  className="w-12 h-full flex items-center justify-center rounded-xl hover:bg-white/15 text-white/70 hover:text-white transition-all"
                 >
                   <ArrowRight size={20} className="rotate-180" />
                 </button>
 
-                <div className="w-[1px] h-6 bg-border/70" />
+                <div className="w-[1px] h-6 bg-white/15" />
 
                 <button
                   onClick={togglePause}
                   aria-label={isPaused ? "Resume autoplay" : "Pause autoplay"}
-                  className="w-12 h-full flex items-center justify-center rounded-xl hover:bg-accent text-foreground transition-all"
+                  className="w-12 h-full flex items-center justify-center rounded-xl hover:bg-white/15 text-white transition-all"
                 >
                   {isPaused ? <Play size={20} /> : <Pause size={20} />}
                 </button>
 
-                <div className="w-[1px] h-6 bg-border/70" />
+                <div className="w-[1px] h-6 bg-white/15" />
 
                 <button
                   onClick={handleNextSlide}
                   aria-label="Next slide"
-                  className="w-12 h-full flex items-center justify-center rounded-xl hover:bg-accent text-muted-foreground hover:text-foreground transition-all"
+                  className="w-12 h-full flex items-center justify-center rounded-xl hover:bg-white/15 text-white/70 hover:text-white transition-all"
                 >
                   <ArrowRight size={20} />
                 </button>
@@ -771,13 +787,14 @@ const SpotlightCarousel = ({
                 animate={{ opacity: 1 }}
                 onClick={toggleMute}
                 aria-label={isMuted ? "Unmute trailer" : "Mute trailer"}
-                className="w-10 h-10 flex items-center justify-center rounded-full bg-card/75 border border-border/70 text-foreground hover:bg-accent backdrop-blur-xl transition-all shadow-lg"
+                className="w-10 h-10 flex items-center justify-center rounded-full bg-black/45 border border-white/15 text-white hover:bg-black/65 backdrop-blur-xl transition-all shadow-lg"
               >
                 {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
               </motion.button>
             )}
           </div>
         </div>
+      </div>
       </div>
     </div>
   );
