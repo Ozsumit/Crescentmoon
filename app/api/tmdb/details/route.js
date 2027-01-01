@@ -49,9 +49,14 @@ export async function GET(request) {
       payload = await tmdbFetch(`/${type}/${id}`, {}, 3600);
     }
 
+    const isLongCache = kind === "videos_logo" || kind === "videos";
+    const cacheHeader = isLongCache
+      ? "public, s-maxage=86400, stale-while-revalidate=604800"
+      : "public, s-maxage=3600, stale-while-revalidate=7200";
+
     return NextResponse.json(payload, {
       headers: {
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=7200",
+        "Cache-Control": cacheHeader,
       },
     });
   } catch (error) {

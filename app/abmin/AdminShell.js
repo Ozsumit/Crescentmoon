@@ -214,15 +214,29 @@ export default function AdminShell({
         if (res.success) {
           setConfig(res.config);
           setSavedConfig(res.config);
-          useSettingsStore.getState().syncWithDatabase(true).catch(() => {});
+          // Optimistically prepend log entry instead of firing a redundant getActivityLogs round trip
+          if (res.logEntry) {
+            setLogs((prev) => [res.logEntry, ...(prev || [])].slice(0, 50));
+          }
+          // Update zustand cached site config in memory without forcing a full DB sync request
+          try {
+            const store = useSettingsStore.getState();
+            if (store && typeof useSettingsStore.setState === "function") {
+              useSettingsStore.setState({
+                cachedSiteConfig: res.config,
+                lastDbSyncAt: Date.now(),
+              });
+            }
+          } catch {
+            /* ignore */
+          }
           notify("Changes saved and published.");
-          refreshRecentLogs();
         } else {
           notify(res.error || "Failed to save configuration.", "error");
         }
       });
     },
-    [config, notify, refreshRecentLogs],
+    [config, notify],
   );
 
   useEffect(() => {

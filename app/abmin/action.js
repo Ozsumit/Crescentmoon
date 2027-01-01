@@ -374,16 +374,31 @@ export async function saveAdminConfig(nextConfig, summaryText = "") {
       return { success: false, error: "Invalid configuration payload." };
     }
     const saved = await saveSiteConfig(nextConfig);
-    await syncSnapshotToKv(saved);
+    const summary = summaryText || "Updated site configuration";
 
-    await recordAdminActivity({
-      action: "update",
-      entityType: "site_config",
-      entityId: "default",
-      summary: summaryText || "Updated site configuration",
-    });
+    // Run KV snapshot publish and activity logging in parallel instead of sequentially
+    await Promise.all([
+      syncSnapshotToKv(saved).catch(() => false),
+      recordAdminActivity({
+        action: "update",
+        entityType: "site_config",
+        entityId: "default",
+        summary,
+      }).catch(() => null),
+    ]);
 
-    return { success: true, config: saved };
+    return {
+      success: true,
+      config: saved,
+      logEntry: {
+        id: `local-${Date.now()}`,
+        action: "update",
+        entityType: "site_config",
+        entityId: "default",
+        summary,
+        createdAt: new Date().toISOString(),
+      },
+    };
   } catch (error) {
     console.error("Error saving site configuration:", error);
     return {

@@ -243,23 +243,29 @@ const SpotlightCarousel = ({
     }
   }, []);
 
-  // Fetch details for current and next slide
+  // Fetch details for current slide (and prefetch next slide only on desktop)
   useEffect(() => {
-    if (spotlights.length > 0) {
-      const currentItem = spotlights[currentSlide];
-      if (
-        currentItem &&
-        (!trailers[currentItem.id] || !logos[currentItem.id])
-      ) {
-        fetchMediaDetails(currentItem.id, currentItem.media_type);
-      }
+    if (spotlights.length === 0) return;
+    const currentItem = spotlights[currentSlide];
+    if (
+      currentItem &&
+      (!trailers[currentItem.id] || !logos[currentItem.id])
+    ) {
+      fetchMediaDetails(currentItem.id, currentItem.media_type);
+    }
+
+    if (isMobile) return;
+
+    const timer = setTimeout(() => {
       const nextSlide = (currentSlide + 1) % spotlights.length;
       const nextItem = spotlights[nextSlide];
       if (nextItem && (!trailers[nextItem.id] || !logos[nextItem.id])) {
         fetchMediaDetails(nextItem.id, nextItem.media_type);
       }
-    }
-  }, [currentSlide, spotlights, trailers, logos, fetchMediaDetails]);
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [currentSlide, spotlights, trailers, logos, fetchMediaDetails, isMobile]);
 
   const handleNextSlide = () => {
     setShowTrailer(false);
@@ -385,7 +391,6 @@ const SpotlightCarousel = ({
             )}
 
             {/* Desktop Overlay Gradients */}
-            <div className="absolute inset-0 opacity-[0.03] pointer-events-none z-10 bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
             <div className="absolute inset-x-0 bottom-0 h-3/4 z-10 pointer-events-none bg-gradient-to-t from-black via-black/40 to-transparent" />
             <div className="absolute inset-y-0 left-0 w-full lg:w-2/3 z-10 pointer-events-none bg-gradient-to-r from-black via-black/30 to-transparent" />
             <div className="absolute inset-x-0 top-0 h-32 z-10 pointer-events-none bg-gradient-to-b from-black/60 to-transparent" />
