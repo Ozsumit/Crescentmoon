@@ -97,22 +97,26 @@ export default function ThemeWrapper({ children, defaultSiteConfig = null }) {
 
   // Clean fallback mapping for colors inside raw SVG strings
   const primaryColor = `hsl(${currentTheme.colors.primary})`;
+  const bgContrast = `hsl(${currentTheme.colors.background})`;
   const accentColorValue = accentColor || `hsl(${currentTheme.colors.accent})`;
 
-  // 1. Raw SVG structures
+  // 1. Redesigned Crescent-inspired precision SVG cursors (same 16x16 hardware-level hotspot)
   const rawNormalSvg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
-      <circle cx="16" cy="16" r="10" stroke="${accentColorValue}" stroke-dasharray="3 2" stroke-opacity="0.6" stroke-width="1.5"/>
-      <circle cx="16" cy="16" r="14" stroke="${accentColorValue}" stroke-opacity="0.15" stroke-width="1"/>
-      <circle cx="16" cy="16" r="3" fill="${accentColorValue}"/>
+      <circle cx="16" cy="16" r="10.5" stroke="${bgContrast}" stroke-opacity="0.45" stroke-width="2.5"/>
+      <circle cx="16" cy="16" r="10.5" stroke="${primaryColor}" stroke-opacity="0.7" stroke-width="1.2"/>
+      <path d="M16 6.5A9.5 9.5 0 0 1 25.5 16" stroke="${accentColorValue}" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="16" cy="16" r="2.8" fill="${primaryColor}" stroke="${bgContrast}" stroke-width="1"/>
     </svg>
   `.trim();
 
   const rawHoverSvg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
-      <circle cx="16" cy="16" r="5" stroke="${primaryColor}" stroke-dasharray="1 1" stroke-width="1.5"/>
-      <circle cx="16" cy="16" r="15" stroke="${primaryColor}" stroke-opacity="0.5" stroke-width="1"/>
-      <circle cx="16" cy="16" r="4.5" fill="${primaryColor}"/>
+      <circle cx="16" cy="16" r="13" fill="${primaryColor}" fill-opacity="0.14"/>
+      <circle cx="16" cy="16" r="13" stroke="${bgContrast}" stroke-opacity="0.5" stroke-width="2.4"/>
+      <circle cx="16" cy="16" r="13" stroke="${primaryColor}" stroke-width="1.4"/>
+      <path d="M16 2v4M16 26v4M2 16h4M26 16h4" stroke="${primaryColor}" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="16" cy="16" r="3.4" fill="${primaryColor}" stroke="${bgContrast}" stroke-width="1.2"/>
     </svg>
   `.trim();
 
