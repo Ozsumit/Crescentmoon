@@ -7,6 +7,7 @@ import Footer from "@/components/footer/Footer";
 import CookieConsent from "@/components/cookies";
 import AnnouncementDisplay from "@/components/AnnouncementDisplay";
 import ChangelogDialog from "@/components/ChangelogDialog";
+import PwaManager from "@/components/PwaManager";
 import { Wrench } from "lucide-react";
 
 export default function PublicChrome({
@@ -55,6 +56,7 @@ export default function PublicChrome({
     <>
       <AnnouncementDisplay announcement={announcement} />
       <ChangelogDialog changelog={siteConfig?.general?.changelog} />
+      <PwaManager />
       <Header siteConfig={siteConfig} />
       <main
         style={{ paddingTop: "var(--announcement-height, 0px)" }}
