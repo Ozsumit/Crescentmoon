@@ -469,20 +469,23 @@ const MovieInfo = ({
   }, []);
 
   // Web Native Sharing Support (iOS / Android Native Share Sheet)
-  const handleNativeShare = useCallback((e) => {
-    if (navigator.share) {
-      navigator
-        .share({
-          title: MovieDetail.title,
-          text: MovieDetail.overview || `Watch ${MovieDetail.title}`,
-          url: window.location.href,
-        })
-        .catch(() => {});
-    } else {
-      setModalOrigin(captureTriggerOrigin(e));
-      setShowShareModal(true);
-    }
-  }, [MovieDetail]);
+  const handleNativeShare = useCallback(
+    (e) => {
+      if (navigator.share) {
+        navigator
+          .share({
+            title: MovieDetail.title,
+            text: MovieDetail.overview || `Watch ${MovieDetail.title}`,
+            url: window.location.href,
+          })
+          .catch(() => {});
+      } else {
+        setModalOrigin(captureTriggerOrigin(e));
+        setShowShareModal(true);
+      }
+    },
+    [MovieDetail],
+  );
 
   const dismissAd = useCallback(() => {
     sessionStorage.setItem("adblockerNoticeDismissed", "true");
@@ -698,21 +701,16 @@ const MovieInfo = ({
                     {isFavorite ? "Saved" : "Save"}
                   </span>
                 </button>
-                <ShareButton
-                  title={MovieDetail?.title || "Movie"}
-                  text={`Watch ${MovieDetail?.title || "this movie"} on Cmoon`}
-                  url={`/movie/${MovieDetail?.id}`}
-                  label="Share"
-                  variant="outline"
-                  align="right"
-                  direction="down"
-                  className="flex-1 min-w-0 sm:flex-none"
-                />
+
                 {canDownloadMovie && (
                   <button
                     onClick={(e) => {
                       if (downloadConfig.openInNewTab) {
-                        window.open(movieDownloadUrl, "_blank", "noopener,noreferrer");
+                        window.open(
+                          movieDownloadUrl,
+                          "_blank",
+                          "noopener,noreferrer",
+                        );
                       } else {
                         setModalOrigin(captureTriggerOrigin(e));
                         setShowDownloadPopup(true);
@@ -722,9 +720,21 @@ const MovieInfo = ({
                     title="Download Movie"
                   >
                     <Download size={18} />
-                    <span className="sm:hidden text-[11px] font-bold whitespace-nowrap">Download</span>
+                    <span className="sm:hidden text-[11px] font-bold whitespace-nowrap">
+                      Download
+                    </span>
                   </button>
                 )}
+                <ShareButton
+                  title={MovieDetail?.title || "Movie"}
+                  text={`Watch ${MovieDetail?.title || "this movie"} on Cmoon`}
+                  url={`/movie/${MovieDetail?.id}`}
+                  // label="Share"
+                  variant="outline"
+                  align="center"
+                  direction="down"
+                  className="flex-1 min-w-0 sm:flex-none"
+                />
               </div>
             </div>
 
@@ -1220,45 +1230,45 @@ const MovieInfo = ({
           contentClassName="max-w-4xl"
         >
           <div className="relative w-full max-w-4xl h-[85dvh] sm:h-[80vh] max-h-[calc(100dvh-1.5rem)] bg-background border border-border rounded-2xl overflow-hidden flex flex-col shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]">
-              {/* Header */}
-              <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-border bg-foreground/[0.02]">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shrink-0">
-                    <Download size={15} />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-bold text-xs sm:text-sm text-foreground uppercase tracking-wider truncate">
-                      {downloadConfig.modalTitle || "Download Options"}
-                    </h3>
-                    <p className="text-[10px] text-muted-foreground font-light truncate">
-                      {downloadConfig.modalNotice ||
-                        `${MovieDetail.title} — Download links${
-                          downloadConfig.providerName
-                            ? ` via ${downloadConfig.providerName}`
-                            : ""
-                        }`}
-                    </p>
-                  </div>
+            {/* Header */}
+            <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-border bg-foreground/[0.02]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shrink-0">
+                  <Download size={15} />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowDownloadPopup(false)}
-                  aria-label="Close download dialog"
-                  className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 text-muted-foreground hover:text-foreground bg-foreground/5 hover:bg-foreground/10 rounded-full transition-colors shrink-0"
-                >
-                  <X size={16} />
-                </button>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-xs sm:text-sm text-foreground uppercase tracking-wider truncate">
+                    {downloadConfig.modalTitle || "Download Options"}
+                  </h3>
+                  <p className="text-[10px] text-muted-foreground font-light truncate">
+                    {downloadConfig.modalNotice ||
+                      `${MovieDetail.title} — Download links${
+                        downloadConfig.providerName
+                          ? ` via ${downloadConfig.providerName}`
+                          : ""
+                      }`}
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowDownloadPopup(false)}
+                aria-label="Close download dialog"
+                className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 text-muted-foreground hover:text-foreground bg-foreground/5 hover:bg-foreground/10 rounded-full transition-colors shrink-0"
+              >
+                <X size={16} />
+              </button>
+            </div>
 
-              {/* Iframe Body */}
-              <div className="flex-1 bg-background relative">
-                <iframe
-                  src={movieDownloadUrl}
-                  className="w-full h-full absolute inset-0 z-10 border-0"
-                  allowFullScreen
-                  title="Download Portal"
-                />
-              </div>
+            {/* Iframe Body */}
+            <div className="flex-1 bg-background relative">
+              <iframe
+                src={movieDownloadUrl}
+                className="w-full h-full absolute inset-0 z-10 border-0"
+                allowFullScreen
+                title="Download Portal"
+              />
+            </div>
           </div>
         </OriginModal>
       </AnimatePresence>

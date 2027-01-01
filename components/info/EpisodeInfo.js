@@ -23,6 +23,8 @@ import {
   Download,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import ShareButton from "@/components/ShareButton";
+
 import { LiquidHeart } from "@/components/ui/liquid-heart";
 import { OriginModal } from "@/components/ui/origin-modal";
 import { captureTriggerOrigin } from "@/lib/motion";
@@ -117,6 +119,7 @@ const EpisodeInfo = ({
     initialRecommendations,
   );
   const [isFavorite, setIsFavorite] = useState(false);
+  const [synopsisExpanded, setSynopsisExpanded] = useState(false);
   const [toast, setToast] = useState(null);
   const [activeTab, setActiveTab] = useState("overview");
   const [showAdPopup, setShowAdPopup] = useState(false);
@@ -140,7 +143,10 @@ const EpisodeInfo = ({
   const lastSavedTime = useRef(0);
   const dropdownRef = useRef(null);
 
-  // Determine Next Episode
+  // Determine Prev & Next Episode
+  const prevEpisode = selectedSeason.episodes?.find(
+    (ep) => ep.episode_number === selectedEpisode.episode_number - 1,
+  );
   const nextEpisode = selectedSeason.episodes?.find(
     (ep) => ep.episode_number === selectedEpisode.episode_number + 1,
   );
@@ -382,30 +388,32 @@ const EpisodeInfo = ({
         <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background to-background z-10" />
         <img
           src={bgImage}
-          className="w-full h-full object-cover blur-[80px] opacity-20 scale-110"
-          alt="Background shadow"
+          decoding="async"
+          className="w-full h-full object-cover blur-[64px] opacity-20 scale-105"
+          alt=""
         />
       </div>
 
-      <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div className="max-w-[1800px] mx-auto px-3 sm:px-6 sm:pt-16 lg:px-8 relative z-10">
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
           {/* =========================================
               LEFT COLUMN: PLAYER & INFO
               ========================================= */}
-          <div className="flex-1 lg:w-[65%] xl:w-[70%] flex flex-col gap-6">
+          <div className="flex-1 min-w-0 lg:w-[65%] xl:w-[70%] flex flex-col gap-4 sm:gap-6">
             {/* 1. THE PLAYER */}
-            <div className="w-full aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-border relative group ring-1 ring-border">
+            <div className="w-full aspect-video bg-black rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-border relative group ring-1 ring-border">
               {isMounted && iframeSrc ? (
                 <iframe
                   src={iframeSrc}
                   className="w-full h-full absolute inset-0 z-10"
                   allowFullScreen
-                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allow="autoplay; encrypted-media; picture-in-picture; accelerometer; gyroscope"
+                  referrerPolicy="no-referrer"
                   title="Player"
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground text-sm gap-4 absolute inset-0 z-0 bg-background">
-                  <div className="w-10 h-10 rounded-full border-2 border-border border-t-primary animate-spin" />
+                <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground text-xs sm:text-sm gap-3 sm:gap-4 absolute inset-0 z-0 bg-background">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 border-border border-t-primary animate-spin" />
                   <span className="font-medium tracking-wide">
                     Loading Player...
                   </span>
@@ -413,55 +421,96 @@ const EpisodeInfo = ({
               )}
             </div>
 
-            {/* 2. HEADER INFO & METADATA */}
-            <div className="flex flex-col sm:flex-row gap-5 sm:gap-6 justify-between items-start bg-card/40 p-4 sm:p-5 rounded-2xl border border-border backdrop-blur-md">
-              <div className="flex-1 min-w-0">
-                <h1 className="text-xl sm:text-3xl lg:text-4xl font-black tracking-tight text-foreground mb-2 leading-tight break-words [overflow-wrap:anywhere]">
+            {/* 2. HEADER INFO & METADATA (Parity with MovieInfo) */}
+            <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-between items-start bg-card/40 p-4 sm:p-5 rounded-xl sm:rounded-2xl border border-border backdrop-blur-md">
+              <div className="flex-1 min-w-0 w-full">
+                {/* Episode & Rating Pills */}
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-2">
+                  <span className="text-primary font-bold bg-primary/10 px-2 sm:px-2.5 py-0.5 rounded-md text-[10px] sm:text-xs border border-primary/20">
+                    S{selectedEpisode.season_number} E{selectedEpisode.episode_number}
+                  </span>
+                  {selectedEpisode.vote_average > 0 && (
+                    <span className="text-primary font-bold flex items-center gap-1 bg-primary/10 px-2 py-0.5 rounded-md text-[10px] sm:text-xs border border-primary/20">
+                      <Star size={11} className="fill-current" />
+                      {selectedEpisode.vote_average.toFixed(1)}
+                    </span>
+                  )}
+                </div>
+
+                <h1 className="text-xl sm:text-3xl lg:text-4xl font-black tracking-tight text-foreground mb-1 leading-tight break-words [overflow-wrap:anywhere]">
                   {seriesData.name}
                 </h1>
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-medium mb-3">
-                  <span className="text-primary font-bold bg-primary/10 px-2 py-0.5 rounded text-xs border border-primary/20">
-                    S{selectedEpisode.season_number} E
-                    {selectedEpisode.episode_number}
-                  </span>
-                  <span className="text-foreground/90">
+                {selectedEpisode.name && (
+                  <p className="text-xs sm:text-sm text-foreground/85 font-semibold mb-2 break-words">
                     {selectedEpisode.name}
+                  </p>
+                )}
+
+                {/* Expandable Synopsis */}
+                <div className="mb-3">
+                  <p
+                    className={`text-xs sm:text-sm text-muted-foreground font-medium leading-relaxed ${
+                      synopsisExpanded ? "" : "line-clamp-3"
+                    }`}
+                  >
+                    {selectedEpisode.overview ||
+                      seriesData.overview ||
+                      "No synopsis available for this episode."}
+                  </p>
+                  {(selectedEpisode.overview || "").length > 140 && (
+                    <button
+                      type="button"
+                      onClick={() => setSynopsisExpanded((v) => !v)}
+                      className="mt-1 text-[11px] font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                    >
+                      {synopsisExpanded ? "Show less" : "Read more"}
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs sm:text-sm font-medium">
+                  <span className="text-muted-foreground flex items-center gap-1">
+                    <Clock size={13} /> {selectedEpisode.runtime || 24}m
                   </span>
                   <span className="text-foreground/30">•</span>
                   <span className="text-muted-foreground flex items-center gap-1">
-                    <Clock size={14} /> {selectedEpisode.runtime || 24}m
-                  </span>
-                  <span className="text-foreground/30">•</span>
-                  <span className="text-muted-foreground flex items-center gap-1">
-                    <Calendar size={14} />{" "}
+                    <Calendar size={13} />{" "}
                     {selectedEpisode.air_date?.split("-")[0] || "-"}
                   </span>
+                  {selectedSeason.episodes?.length > 0 && (
+                    <>
+                      <span className="text-foreground/30">•</span>
+                      <span className="text-muted-foreground text-xs">
+                        {selectedSeason.episodes.length} episodes
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex gap-3 shrink-0">
+              {/* Action Buttons (Unified Mobile Parity with MovieInfo) */}
+              <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border">
                 <button
+                  type="button"
                   onClick={toggleFav}
-                  className={`w-12 h-12 flex items-center justify-center rounded-xl transition-all active:scale-95 shadow-lg border ${
+                  className={`flex-1 min-w-0 sm:flex-none min-h-[44px] h-11 sm:w-12 sm:h-12 flex items-center justify-center gap-1.5 px-2 sm:px-0 rounded-xl transition-all active:scale-95 shadow-md border ${
                     isFavorite
                       ? "bg-destructive/10 border-destructive/20 text-destructive hover:bg-destructive/20"
                       : "bg-primary text-primary-foreground border-primary hover:opacity-90"
                   }`}
                   title="Save to Library"
+                  aria-label={isFavorite ? "Remove from Library" : "Save to Library"}
                 >
-                  <LiquidHeart active={isFavorite} size={20} />
+                  <LiquidHeart active={isFavorite} size={18} />
+                  <span className="sm:hidden text-[11px] font-bold whitespace-nowrap">
+                    {isFavorite ? "Saved" : "Save"}
+                  </span>
                 </button>
-                <button
-                  onClick={copyLink}
-                  className="w-12 h-12 flex items-center justify-center rounded-xl transition-all active:scale-95 shadow-lg bg-muted border border-border text-foreground hover:bg-muted/80"
-                  title="Share"
-                >
-                  <Share2 size={20} />
-                </button>
+
                 {canDownloadTv && (
                   <button
+                    type="button"
                     onClick={(e) => {
                       if (downloadConfig.openInNewTab && selectedEpisode) {
                         const url =
@@ -477,17 +526,65 @@ const EpisodeInfo = ({
                         setShowDownloadPopup(true);
                       }
                     }}
-                    className="w-12 h-12 flex items-center justify-center rounded-xl transition-all active:scale-95 shadow-lg border border-primary text-foreground hover:bg-primary/5"
+                    className="flex-1 min-w-0 sm:flex-none min-h-[44px] h-11 sm:w-12 sm:h-12 flex items-center justify-center gap-1.5 px-2 sm:px-0 rounded-xl transition-all active:scale-95 shadow-md border border-primary/50 text-foreground hover:bg-primary/5"
                     title="Download Episode"
+                    aria-label="Download Episode"
                   >
-                    <Download size={20} />
+                    <Download size={18} />
+                    <span className="sm:hidden text-[11px] font-bold whitespace-nowrap">
+                      Download
+                    </span>
                   </button>
                 )}
+
+                <ShareButton
+                  title={`${seriesData.name} — S${selectedEpisode?.season_number}E${selectedEpisode?.episode_number}`}
+                  text={`Watch ${seriesData.name} S${selectedEpisode?.season_number}E${selectedEpisode?.episode_number} (${selectedEpisode?.name || "Episode"}) on Cmoon`}
+                  url={`/series/${seriesId}/season/${selectedEpisode?.season_number}/${selectedEpisode?.episode_number}`}
+                  variant="outline"
+                  align="right"
+                  direction="down"
+                  className="flex-1 min-w-0 sm:flex-none justify-center"
+                />
               </div>
             </div>
 
+            {/* Prev / Next Episode Quick Switcher */}
+            {(prevEpisode || nextEpisode) && (
+              <div className="flex items-center gap-2 sm:gap-3">
+                {prevEpisode ? (
+                  <button
+                    type="button"
+                    onClick={() => handleEpisodeClick(prevEpisode)}
+                    className="flex-1 min-w-0 min-h-[44px] flex items-center justify-center gap-2 rounded-xl border border-border/70 bg-card/40 hover:bg-accent/60 px-3 py-2 text-xs font-semibold text-foreground transition-colors active:scale-[0.98]"
+                  >
+                    <ChevronRight size={14} className="rotate-180 shrink-0 text-muted-foreground" />
+                    <span className="truncate">
+                      Prev: E{prevEpisode.episode_number}
+                    </span>
+                  </button>
+                ) : (
+                  <div className="flex-1" />
+                )}
+                {nextEpisode ? (
+                  <button
+                    type="button"
+                    onClick={() => handleEpisodeClick(nextEpisode)}
+                    className="flex-1 min-w-0 min-h-[44px] flex items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/10 hover:bg-primary/20 px-3 py-2 text-xs font-semibold text-primary transition-colors active:scale-[0.98]"
+                  >
+                    <span className="truncate">
+                      Next: E{nextEpisode.episode_number}
+                    </span>
+                    <ChevronRight size={14} className="shrink-0" />
+                  </button>
+                ) : (
+                  <div className="flex-1" />
+                )}
+              </div>
+            )}
+
             {/* 3. SOURCE SELECTION GRID */}
-            <div className="bg-card/40 p-4 sm:p-5 rounded-2xl border border-border backdrop-blur-md">
+            <div className="bg-card/40 p-4 sm:p-5 rounded-xl sm:rounded-2xl border border-border backdrop-blur-md">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Server size={14} className="text-primary" />
@@ -960,54 +1057,54 @@ const EpisodeInfo = ({
           contentClassName="max-w-4xl"
         >
           <div className="relative w-full max-w-4xl h-[80dvh] sm:h-[80vh] max-h-[calc(100dvh-1.5rem)] bg-background border border-border rounded-2xl overflow-hidden flex flex-col shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]">
-              {/* Header */}
-              <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-border bg-foreground/[0.02]">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shrink-0">
-                    <Download size={16} />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="font-bold text-sm text-foreground uppercase tracking-wider truncate">
-                      {downloadConfig.modalTitle || "Download Options"}
-                    </h3>
-                    <p className="text-[10px] text-muted-foreground font-light truncate">
-                      {downloadConfig.modalNotice ||
-                        `S${selectedEpisode?.season_number} E${selectedEpisode?.episode_number} — Download links${
-                          downloadConfig.providerName
-                            ? ` via ${downloadConfig.providerName}`
-                            : ""
-                        }`}
-                    </p>
-                  </div>
+            {/* Header */}
+            <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-4 border-b border-border bg-foreground/[0.02]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shrink-0">
+                  <Download size={16} />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowDownloadPopup(false)}
-                  aria-label="Close download dialog"
-                  className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 shrink-0 text-muted-foreground hover:text-foreground bg-foreground/5 hover:bg-foreground/10 rounded-full transition-colors"
-                >
-                  <X size={16} />
-                </button>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm text-foreground uppercase tracking-wider truncate">
+                    {downloadConfig.modalTitle || "Download Options"}
+                  </h3>
+                  <p className="text-[10px] text-muted-foreground font-light truncate">
+                    {downloadConfig.modalNotice ||
+                      `S${selectedEpisode?.season_number} E${selectedEpisode?.episode_number} — Download links${
+                        downloadConfig.providerName
+                          ? ` via ${downloadConfig.providerName}`
+                          : ""
+                      }`}
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowDownloadPopup(false)}
+                aria-label="Close download dialog"
+                className="flex items-center justify-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 shrink-0 text-muted-foreground hover:text-foreground bg-foreground/5 hover:bg-foreground/10 rounded-full transition-colors"
+              >
+                <X size={16} />
+              </button>
+            </div>
 
-              {/* Iframe Body */}
-              <div className="flex-1 bg-background relative">
-                {selectedEpisode && (
-                  <iframe
-                    src={
-                      buildDownloadUrl(downloadConfig.tvUrlTemplate, {
-                        id: seriesId,
-                        season: selectedEpisode.season_number,
-                        episode: selectedEpisode.episode_number,
-                      }) ||
-                      `https://vidvault.to/tv/${seriesId}/${selectedEpisode.season_number}/${selectedEpisode.episode_number}`
-                    }
-                    className="w-full h-full absolute inset-0 z-10 border-0"
-                    allowFullScreen
-                    title="Download Portal"
-                  />
-                )}
-              </div>
+            {/* Iframe Body */}
+            <div className="flex-1 bg-background relative">
+              {selectedEpisode && (
+                <iframe
+                  src={
+                    buildDownloadUrl(downloadConfig.tvUrlTemplate, {
+                      id: seriesId,
+                      season: selectedEpisode.season_number,
+                      episode: selectedEpisode.episode_number,
+                    }) ||
+                    `https://vidvault.to/tv/${seriesId}/${selectedEpisode.season_number}/${selectedEpisode.episode_number}`
+                  }
+                  className="w-full h-full absolute inset-0 z-10 border-0"
+                  allowFullScreen
+                  title="Download Portal"
+                />
+              )}
+            </div>
           </div>
         </OriginModal>
       </AnimatePresence>
