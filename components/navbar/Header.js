@@ -51,6 +51,7 @@ const Header = ({ siteConfig = null }) => {
   const [settingsOrigin, setSettingsOrigin] = useState(null);
   const [showDomainNotice, setShowDomainNotice] = useState(true);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
 
   const pathname = usePathname();
   const lastScrollY = useRef(0);
@@ -535,6 +536,7 @@ const Header = ({ siteConfig = null }) => {
               type="button"
               onClick={(e) => {
                 setSettingsOrigin(captureTriggerOrigin(e));
+                setHasOpenedSettings(true);
                 setIsSettingsOpen(true);
               }}
               className={`hidden sm:flex items-center justify-center w-10 h-10 rounded-full transition-colors press-feedback ${
@@ -767,6 +769,7 @@ const Header = ({ siteConfig = null }) => {
                   onClick={(e) => {
                     setIsMobileMenuOpen(false);
                     setSettingsOrigin(captureTriggerOrigin(e));
+                    setHasOpenedSettings(true);
                     setIsSettingsOpen(true);
                   }}
                   className={`flex items-center justify-center gap-2 h-12 rounded-xl text-xs font-semibold bg-card/80 text-foreground border border-border/50 hover:bg-accent/70 transition-colors press-feedback ${
@@ -799,8 +802,8 @@ const Header = ({ siteConfig = null }) => {
         ignoreOutsideRefs={[mobileSearchToggleRef]}
       />
 
-      {/* SETTINGS MODAL */}
-      {isSettingsOpen && (
+      {/* SETTINGS MODAL (stays mounted after first open so exit animation returns to trigger) */}
+      {hasOpenedSettings && (
         <SettingsModal
           isOpen={isSettingsOpen}
           onClose={() => setIsSettingsOpen(false)}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { getModalOriginDelta, prefersReducedMotion } from "@/lib/motion";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/body-scroll-lock";
@@ -25,7 +25,11 @@ export function OriginModal({
   zIndexClass = "z-[150]",
   children,
 }) {
-  const [delta, setDelta] = useState({ dx: 0, dy: 0, scale: 0.94 });
+  const syncDelta = useMemo(
+    () => (isOpen ? getModalOriginDelta(origin) : { dx: 0, dy: 0, scale: 0.94 }),
+    [isOpen, origin],
+  );
+  const [delta, setDelta] = useState(syncDelta);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -33,15 +37,15 @@ export function OriginModal({
     const update = () => {
       setDelta(getModalOriginDelta(origin));
     };
-    update();
+    setDelta(syncDelta);
 
-    window.addEventListener("resize", update);
+    window.addEventListener("resize", update, { passive: true });
     window.addEventListener("scroll", update, { passive: true, capture: true });
     return () => {
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, { capture: true });
     };
-  }, [isOpen, origin]);
+  }, [isOpen, origin, syncDelta]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -104,9 +108,9 @@ export function OriginModal({
                 ? { opacity: 0 }
                 : {
                     opacity: 0,
-                    x: delta.dx,
-                    y: delta.dy,
-                    scale: delta.scale,
+                    x: syncDelta.dx,
+                    y: syncDelta.dy,
+                    scale: syncDelta.scale,
                   }
             }
             animate={
