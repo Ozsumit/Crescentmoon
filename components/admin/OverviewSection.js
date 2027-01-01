@@ -68,6 +68,67 @@ export default function OverviewSection({
         </div>
       )}
 
+      {/* Friendly Quick-Start Shortcuts */}
+      <SectionCard
+        title="What would you like to change?"
+        description="Jump straight into the most common tasks. Changes are saved when you click Save Changes in the top bar."
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {[
+            {
+              id: "homepage",
+              title: "Homepage & Card Style",
+              desc: "Pick layout, card design, grid spacing, and section order.",
+            },
+            {
+              id: "spotlight",
+              title: "Top Hero Banner",
+              desc: "Choose which movies or shows appear first on the homepage.",
+            },
+            {
+              id: "settings",
+              title: "Announcement, Changelog & Theme",
+              desc: "Edit top banner notices, release notes, logo, SEO, and password.",
+            },
+            {
+              id: "sources",
+              title: "Video Streaming Servers",
+              desc: "Add, reorder, disable, or change the default player server.",
+            },
+            {
+              id: "social",
+              title: "Social Links & Footer",
+              desc: "Update Discord, Instagram, GitHub, and other site links.",
+            },
+            {
+              id: "feedback",
+              title: "User Feedback Issues",
+              desc: "Read and close bug reports sent from the website.",
+            },
+          ].map((task) => (
+            <button
+              key={task.id}
+              type="button"
+              onClick={() => onNavigate(task.id)}
+              className="group text-left rounded-xl border border-border/60 bg-background/60 hover:bg-accent/40 hover:border-primary/40 p-3.5 transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
+                  {task.title}
+                </span>
+                <ArrowRight
+                  size={13}
+                  className="text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-transform shrink-0"
+                />
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
+                {task.desc}
+              </p>
+            </button>
+          ))}
+        </div>
+      </SectionCard>
+
       {/* System Connectivity Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-border bg-card/70 p-4">

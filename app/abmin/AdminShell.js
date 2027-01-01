@@ -31,6 +31,7 @@ import {
   Users,
   Navigation,
   PanelBottom,
+  Search,
 } from "lucide-react";
 import {
   saveAdminConfig,
@@ -114,52 +115,135 @@ const FooterSection = dynamic(
 
 const NAV_GROUPS = [
   {
-    label: "Core",
+    label: "Start Here",
     items: [
-      { id: "overview", label: "Overview", icon: LayoutDashboard },
-      { id: "homepage", label: "Homepage", icon: LayoutGrid },
-      { id: "content", label: "Content & TMDB", icon: Film },
-      { id: "spotlight", label: "Spotlight", icon: Sparkles },
-      { id: "discovery", label: "Discovery", icon: Compass },
+      {
+        id: "overview",
+        label: "Home",
+        description: "Quick shortcuts and site status at a glance",
+        keywords: "dashboard status overview home",
+        icon: LayoutDashboard,
+      },
+      {
+        id: "homepage",
+        label: "Homepage",
+        description: "Layout, card designs, section order, and presets",
+        keywords: "layout cards editorial grid density sections preset",
+        icon: LayoutGrid,
+      },
+      {
+        id: "spotlight",
+        label: "Hero Banner",
+        description: "Featured movies and shows in the top carousel",
+        keywords: "spotlight carousel hero banner slider",
+        icon: Sparkles,
+      },
+      {
+        id: "content",
+        label: "Movies & Shows",
+        description: "Override titles, hide items, or curate TMDB entries",
+        keywords: "tmdb content movies tv hide override",
+        icon: Film,
+      },
+      {
+        id: "discovery",
+        label: "Browse Rows",
+        description: "Moods, streaming services, world cinema, and decades",
+        keywords: "discovery moods services world decades premiered",
+        icon: Compass,
+      },
     ],
   },
   {
-    label: "Site & CMS",
+    label: "Website Content",
     items: [
-      { id: "navigation", label: "Navigation", icon: Navigation },
-      { id: "links", label: "Links", icon: Link2 },
-      { id: "social", label: "Social Media", icon: Share2 },
-      { id: "team", label: "Team", icon: Users },
-      { id: "footer", label: "Footer", icon: PanelBottom },
-      { id: "media", label: "Media Library", icon: ImageIcon },
+      {
+        id: "navigation",
+        label: "Top Menu",
+        description: "Desktop header links and dropdown menus",
+        keywords: "header menu navbar navigation dropdown",
+        icon: Navigation,
+      },
+      {
+        id: "footer",
+        label: "Footer",
+        description: "Footer columns, copyright text, and toggles",
+        keywords: "footer copyright columns bottom",
+        icon: PanelBottom,
+      },
+      {
+        id: "links",
+        label: "All Links",
+        description: "Manage legal, contact, support, and custom URLs",
+        keywords: "links urls legal privacy terms contact",
+        icon: Link2,
+      },
+      {
+        id: "social",
+        label: "Social Media",
+        description: "Discord, Instagram, X, GitHub, and other profiles",
+        keywords: "social discord instagram twitter x youtube github tiktok",
+        icon: Share2,
+      },
+      {
+        id: "team",
+        label: "Team Page",
+        description: "Edit member profiles shown on /team and homepage",
+        keywords: "team members bio founder",
+        icon: Users,
+      },
+      {
+        id: "media",
+        label: "Images & Files",
+        description: "Upload and manage images stored in Vercel Blob",
+        keywords: "media upload images blob files",
+        icon: ImageIcon,
+      },
     ],
   },
   {
-    label: "System",
+    label: "Playback & Settings",
     items: [
-      { id: "sources", label: "Video Sources", icon: PlayCircle },
-      { id: "downloads", label: "Downloads", icon: Download },
-      { id: "feedback", label: "Feedback", icon: MessageSquare },
-      { id: "settings", label: "Settings", icon: Settings },
-      { id: "health", label: "Health & Logs", icon: Activity },
+      {
+        id: "sources",
+        label: "Video Servers",
+        description: "Add, reorder, enable, or set default streaming servers",
+        keywords: "video sources servers embed player stream",
+        icon: PlayCircle,
+      },
+      {
+        id: "downloads",
+        label: "Downloads",
+        description: "Download links and desktop/mobile app buttons",
+        keywords: "downloads app mac windows android ios",
+        icon: Download,
+      },
+      {
+        id: "feedback",
+        label: "User Feedback",
+        description: "View and close feedback issues from your private repo",
+        keywords: "feedback bugs issues github reports",
+        icon: MessageSquare,
+      },
+      {
+        id: "settings",
+        label: "Site Settings",
+        description: "Brand, banner, changelog, theme, SEO, and password",
+        keywords: "settings announcement banner changelog password seo theme logo maintenance",
+        icon: Settings,
+      },
+      {
+        id: "health",
+        label: "Health & Logs",
+        description: "Clear caches and review recent admin activity",
+        keywords: "health cache logs activity status",
+        icon: Activity,
+      },
     ],
   },
 ];
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
-
-const CONFIG_DIRTY_IDS = new Set([
-  "homepage",
-  "spotlight",
-  "discovery",
-  "downloads",
-  "navigation",
-  "links",
-  "social",
-  "team",
-  "footer",
-  "settings",
-]);
 
 export default function AdminShell({
   initialConfig,
@@ -173,6 +257,7 @@ export default function AdminShell({
   const currentTheme = SITE_THEMES[siteTheme] || SITE_THEMES.midnight;
 
   const [activeNav, setActiveNav] = useState("overview");
+  const [navSearch, setNavSearch] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -342,52 +427,83 @@ export default function AdminShell({
           </button>
         </div>
 
+        {/* Quick Jump Search */}
+        {!sidebarCollapsed && (
+          <div className="px-2.5 pt-2.5">
+            <div className="relative">
+              <Search
+                size={13}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/70 pointer-events-none"
+              />
+              <input
+                type="text"
+                value={navSearch}
+                onChange={(e) => setNavSearch(e.target.value)}
+                placeholder="Find a setting..."
+                aria-label="Filter admin sections"
+                className="w-full rounded-lg border border-border/60 bg-background/70 pl-8 pr-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-ring/40"
+              />
+            </div>
+          </div>
+        )}
+
         {/* Navigation Groups */}
         <nav className="p-2.5 space-y-4" aria-label="Admin Navigation">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.label}>
-              {!sidebarCollapsed && (
-                <p className="px-2.5 mb-1.5 text-[10px] font-mono font-semibold uppercase tracking-widest text-muted-foreground/70">
-                  {group.label}
-                </p>
-              )}
-              <div className="space-y-0.5">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = activeNav === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveNav(item.id);
-                        setMobileNavOpen(false);
-                      }}
-                      title={sidebarCollapsed ? item.label : undefined}
-                      className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
-                        active
-                          ? "bg-primary/15 text-primary border border-primary/20"
-                          : "text-muted-foreground hover:text-foreground hover:bg-accent/50 border border-transparent"
-                      }`}
-                    >
-                      <Icon size={15} className="shrink-0" />
-                      {!sidebarCollapsed && (
-                        <span className="truncate flex-1 text-left">
-                          {item.label}
-                        </span>
-                      )}
-                      {isDirty && CONFIG_DIRTY_IDS.has(item.id) && (
-                        <span
-                          className="h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0"
-                          title="Unsaved changes"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
+          {NAV_GROUPS.map((group) => {
+            const q = navSearch.trim().toLowerCase();
+            const visibleItems = q
+              ? group.items.filter(
+                  (item) =>
+                    item.label.toLowerCase().includes(q) ||
+                    item.description.toLowerCase().includes(q) ||
+                    (item.keywords || "").toLowerCase().includes(q),
+                )
+              : group.items;
+            if (visibleItems.length === 0) return null;
+
+            return (
+              <div key={group.label}>
+                {!sidebarCollapsed && (
+                  <p className="px-2.5 mb-1.5 text-[10px] font-mono font-semibold uppercase tracking-widest text-muted-foreground/70">
+                    {group.label}
+                  </p>
+                )}
+                <div className="space-y-0.5">
+                  {visibleItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeNav === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveNav(item.id);
+                          setMobileNavOpen(false);
+                        }}
+                        title={
+                          sidebarCollapsed
+                            ? item.label
+                            : item.description
+                        }
+                        className={`w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
+                          active
+                            ? "bg-primary/15 text-primary border border-primary/20"
+                            : "text-muted-foreground hover:text-foreground hover:bg-accent/50 border border-transparent"
+                        }`}
+                      >
+                        <Icon size={15} className="shrink-0" />
+                        {!sidebarCollapsed && (
+                          <span className="truncate flex-1 text-left">
+                            {item.label}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </nav>
       </div>
 
@@ -502,6 +618,17 @@ export default function AdminShell({
 
         {/* Workspace Body */}
         <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">
+          {activeNav !== "overview" && activeMeta?.description && (
+            <div className="mb-4 pb-3 border-b border-border/40">
+              <h1 className="font-display text-lg font-bold tracking-tight text-foreground">
+                {activeMeta.label}
+              </h1>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {activeMeta.description}
+              </p>
+            </div>
+          )}
+
           {activeNav === "overview" && (
             <OverviewSection
               overview={initialOverview}
