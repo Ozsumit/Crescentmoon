@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Save, Loader2, Megaphone, RotateCcw, KeyRound, ShieldCheck, Sparkles, Plus, Trash2, Copy, Upload, FileJson, Check } from "lucide-react";
+import { Save, Loader2, Megaphone, RotateCcw, KeyRound, ShieldCheck, Sparkles, Plus, Trash2, Copy, Upload, FileJson, Check, Eye, ArrowUp, ArrowDown, Wrench, Zap } from "lucide-react";
 import { SITE_THEMES } from "@/lib/themes";
 import {
   CHATGPT_CHANGELOG_PROMPT,
@@ -46,6 +46,7 @@ export default function SettingsSection({
   const [importText, setImportText] = useState("");
   const [importError, setImportError] = useState("");
   const [promptCopied, setPromptCopied] = useState(false);
+  const [showChangelogPreview, setShowChangelogPreview] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -167,6 +168,15 @@ export default function SettingsSection({
   const removeChangelogEntry = (idx) => {
     const next = (changelog.entries || []).filter((_, i) => i !== idx);
     updateChangelog({ entries: next });
+  };
+
+  const moveChangelogEntry = (idx, delta) => {
+    const list = [...(changelog.entries || [])];
+    const target = idx + delta;
+    if (target < 0 || target >= list.length) return;
+    const [moved] = list.splice(idx, 1);
+    list.splice(target, 0, moved);
+    updateChangelog({ entries: list });
   };
 
   const handleCopyPrompt = async () => {
@@ -445,153 +455,204 @@ export default function SettingsSection({
                 </div>
               </div>
 
-              {/* Customizable Changelog Dialog */}
-              <div className="space-y-3 rounded-md border border-indigo-500/20 bg-indigo-500/5 p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-indigo-300">
-                    <Sparkles size={14} />
-                    <span>Changelog Dialog</span>
+              <div className="space-y-2.5 rounded-md border border-rose-500/20 bg-rose-500/5 p-3.5">
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-rose-300">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(config.general.maintenanceMode)}
+                    onChange={(e) =>
+                      setConfig((p) => ({
+                        ...p,
+                        general: {
+                          ...p.general,
+                          maintenanceMode: e.target.checked,
+                        },
+                      }))
+                    }
+                  />
+                  Enable Maintenance Mode
+                </label>
+                <textarea
+                  rows={5}
+                  className={adminInputCls}
+                  value={config.general.maintenanceMessage}
+                  onChange={(e) =>
+                    setConfig((p) => ({
+                      ...p,
+                      general: {
+                        ...p.general,
+                        maintenanceMessage: e.target.value,
+                      },
+                    }))
+                  }
+                />
+              </div>
+            </div>
+
+            {/* Full-Width Changelog Dialog Creator */}
+            <div className="rounded-2xl border border-border/60 bg-background/50 p-4 sm:p-5 space-y-4">
+              {/* Top Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/50">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary">
+                    <Sparkles size={15} />
                   </div>
-                  <div className="flex items-center gap-4">
-                    <label className="inline-flex items-center gap-1.5 text-xs text-zinc-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={changelog.autoOpen !== false}
-                        onChange={(e) =>
-                          updateChangelog({ autoOpen: e.target.checked })
-                        }
-                      />
-                      Auto-open once per version
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-200 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(changelog.enabled)}
-                        onChange={(e) =>
-                          updateChangelog({ enabled: e.target.checked })
-                        }
-                      />
-                      Enabled
-                    </label>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-sm font-semibold text-foreground">
+                      Changelog Dialog Creator
+                    </h3>
+                    <p className="text-[11px] text-muted-foreground">
+                      Write release notes manually or paste JSON / Markdown generated by ChatGPT.
+                    </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <FieldRow label="Version">
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowChangelogPreview((v) => !v)}
+                    className={adminBtnSecondary}
+                  >
+                    <Eye size={13} />
+                    {showChangelogPreview ? "Hide Preview" : "Preview"}
+                  </button>
+                  <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
                     <input
-                      className={adminInputCls}
-                      placeholder="e.g. 2.5.0"
-                      value={changelog.version || ""}
+                      type="checkbox"
+                      checked={changelog.autoOpen !== false}
                       onChange={(e) =>
-                        updateChangelog({ version: e.target.value })
+                        updateChangelog({ autoOpen: e.target.checked })
                       }
                     />
-                  </FieldRow>
-                  <FieldRow label="Dialog Title">
+                    Auto-open once
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground cursor-pointer">
                     <input
-                      className={adminInputCls}
-                      placeholder="What's New"
-                      value={changelog.title || ""}
+                      type="checkbox"
+                      checked={Boolean(changelog.enabled)}
                       onChange={(e) =>
-                        updateChangelog({ title: e.target.value })
+                        updateChangelog({ enabled: e.target.checked })
                       }
                     />
-                  </FieldRow>
-                  <FieldRow label="Badge Label">
-                    <input
-                      className={adminInputCls}
-                      placeholder="Update"
-                      value={changelog.badgeLabel || ""}
-                      onChange={(e) =>
-                        updateChangelog({ badgeLabel: e.target.value })
-                      }
-                    />
-                  </FieldRow>
+                    Enabled
+                  </label>
                 </div>
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div className="sm:col-span-2">
-                    <FieldRow label="Subtitle">
+              <div className={`grid grid-cols-1 gap-5 ${showChangelogPreview ? "xl:grid-cols-12" : ""}`}>
+                {/* Editor Column */}
+                <div className={`space-y-4 ${showChangelogPreview ? "xl:col-span-7" : ""}`}>
+                  {/* Meta fields */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <FieldRow label="Version">
+                      <input
+                        className={`${adminInputCls} font-mono`}
+                        placeholder="e.g. 2.6.0"
+                        value={changelog.version || ""}
+                        onChange={(e) =>
+                          updateChangelog({ version: e.target.value })
+                        }
+                      />
+                    </FieldRow>
+                    <FieldRow label="Dialog Title">
                       <input
                         className={adminInputCls}
-                        placeholder="Recent updates and improvements."
+                        placeholder="What's New"
+                        value={changelog.title || ""}
+                        onChange={(e) =>
+                          updateChangelog({ title: e.target.value })
+                        }
+                      />
+                    </FieldRow>
+                    <FieldRow label="Badge Label">
+                      <input
+                        className={adminInputCls}
+                        placeholder="Update"
+                        value={changelog.badgeLabel || ""}
+                        onChange={(e) =>
+                          updateChangelog({ badgeLabel: e.target.value })
+                        }
+                      />
+                    </FieldRow>
+                    <FieldRow label="Subtitle" className="sm:col-span-2">
+                      <input
+                        className={adminInputCls}
+                        placeholder="Short one-line summary of this release."
                         value={changelog.subtitle || ""}
                         onChange={(e) =>
                           updateChangelog({ subtitle: e.target.value })
                         }
                       />
                     </FieldRow>
+                    <FieldRow label="Button Label">
+                      <input
+                        className={adminInputCls}
+                        placeholder="Got it"
+                        value={changelog.ctaLabel || ""}
+                        onChange={(e) =>
+                          updateChangelog({ ctaLabel: e.target.value })
+                        }
+                      />
+                    </FieldRow>
                   </div>
-                  <FieldRow label="Button Label">
-                    <input
-                      className={adminInputCls}
-                      placeholder="Got it"
-                      value={changelog.ctaLabel || ""}
-                      onChange={(e) =>
-                        updateChangelog({ ctaLabel: e.target.value })
-                      }
-                    />
-                  </FieldRow>
-                </div>
 
-                <div className="space-y-2 pt-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {/* Action Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/50">
+                    <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
                       Entries ({(changelog.entries || []).length})
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleCopyPrompt}
+                        className={adminBtnSecondary}
+                      >
+                        {promptCopied ? (
+                          <Check size={12} className="text-emerald-400" />
+                        ) : (
+                          <Copy size={12} />
+                        )}
+                        {promptCopied ? "Prompt Copied" : "Copy ChatGPT Prompt"}
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
                           setImportOpen((v) => !v);
                           setImportError("");
                         }}
-                        className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-primary/20 whitespace-nowrap transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-medium text-primary hover:bg-primary/20 whitespace-nowrap transition-colors"
                       >
-                        <FileJson size={12} /> Import JSON / MD
+                        <FileJson size={13} /> Import JSON / MD
                       </button>
                       <button
                         type="button"
                         onClick={addChangelogEntry}
-                        className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/70 px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-accent whitespace-nowrap transition-colors"
+                        className={adminBtnSecondary}
                       >
-                        <Plus size={12} /> Add Entry
+                        <Plus size={13} /> Add Entry
                       </button>
                     </div>
                   </div>
 
+                  {/* Importer Panel */}
                   {importOpen && (
-                    <div className="rounded-xl border border-primary/25 bg-background/80 p-3.5 space-y-2.5 shadow-[0_8px_24px_-12px_hsl(var(--primary)/0.25)]">
+                    <div className="rounded-xl border border-primary/25 bg-card p-3.5 space-y-2.5 shadow-[0_8px_24px_-12px_hsl(var(--primary)/0.25)]">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-[11px] text-muted-foreground">
-                          Paste JSON or Markdown from ChatGPT, or upload a <code className="text-primary">.json</code> / <code className="text-primary">.md</code> file.
+                          Paste JSON or Markdown output from ChatGPT, or upload a <code className="text-primary">.json</code> / <code className="text-primary">.md</code> file.
                         </p>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={handleCopyPrompt}
-                            className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/70 px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-accent whitespace-nowrap transition-colors"
-                          >
-                            {promptCopied ? (
-                              <Check size={11} className="text-emerald-400" />
-                            ) : (
-                              <Copy size={11} />
-                            )}
-                            {promptCopied ? "Copied!" : "Copy ChatGPT Prompt"}
-                          </button>
-                          <label className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/70 px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-accent whitespace-nowrap cursor-pointer transition-colors">
-                            <Upload size={11} /> Upload File
-                            <input
-                              type="file"
-                              accept=".json,.md,.markdown,.txt,application/json,text/markdown,text/plain"
-                              className="sr-only"
-                              onChange={(e) => {
-                                handleImportFile(e.target.files?.[0]);
-                                e.target.value = "";
-                              }}
-                            />
-                          </label>
-                        </div>
+                        <label className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/70 px-2.5 py-1.5 text-[11px] font-medium text-foreground hover:bg-accent whitespace-nowrap cursor-pointer transition-colors">
+                          <Upload size={11} /> Upload File
+                          <input
+                            type="file"
+                            accept=".json,.md,.markdown,.txt,application/json,text/markdown,text/plain"
+                            className="sr-only"
+                            onChange={(e) => {
+                              handleImportFile(e.target.files?.[0]);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
                       </div>
 
                       <textarea
@@ -640,84 +701,179 @@ export default function SettingsSection({
                     </div>
                   )}
 
-                  {(changelog.entries || []).map((entry, idx) => (
-                    <div
-                      key={entry.id || idx}
-                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 rounded-md border border-zinc-800 bg-zinc-900/60 p-2.5"
-                    >
-                      <select
-                        className={`${adminSelectCls} sm:col-span-3`}
-                        value={entry.type || "new"}
-                        onChange={(e) =>
-                          updateChangelogEntry(idx, { type: e.target.value })
-                        }
-                      >
-                        <option value="new">New</option>
-                        <option value="improved">Improved</option>
-                        <option value="fixed">Fixed</option>
-                      </select>
-                      <input
-                        className={`${adminInputCls} sm:col-span-8`}
-                        placeholder="Entry title"
-                        value={entry.title || ""}
-                        onChange={(e) =>
-                          updateChangelogEntry(idx, { title: e.target.value })
-                        }
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeChangelogEntry(idx)}
-                        aria-label="Remove entry"
-                        className="sm:col-span-1 flex items-center justify-center rounded border border-zinc-800 text-zinc-400 hover:text-rose-400 hover:border-rose-500/40"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                      <input
-                        className={`${adminInputCls} sm:col-span-12`}
-                        placeholder="Short description..."
-                        value={entry.description || ""}
-                        onChange={(e) =>
-                          updateChangelogEntry(idx, {
-                            description: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
+                  {/* Entry Cards */}
+                  <div className="space-y-2.5">
+                    {(changelog.entries || []).length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+                        No entries yet. Click <strong>Add Entry</strong> or <strong>Import JSON / MD</strong> to get started.
+                      </div>
+                    ) : (
+                      (changelog.entries || []).map((entry, idx) => (
+                        <div
+                          key={entry.id || idx}
+                          className="rounded-xl border border-border/60 bg-card/70 p-3 space-y-2.5"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="inline-flex items-center gap-1 rounded-lg bg-muted/60 p-0.5">
+                              {[
+                                { id: "new", label: "New", activeCls: "bg-primary/15 text-primary border-primary/25" },
+                                { id: "improved", label: "Improved", activeCls: "bg-sky-500/15 text-sky-400 border-sky-500/25" },
+                                { id: "fixed", label: "Fixed", activeCls: "bg-emerald-500/15 text-emerald-400 border-emerald-500/25" },
+                              ].map((t) => {
+                                const selected = (entry.type || "new") === t.id;
+                                return (
+                                  <button
+                                    key={t.id}
+                                    type="button"
+                                    onClick={() =>
+                                      updateChangelogEntry(idx, { type: t.id })
+                                    }
+                                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
+                                      selected
+                                        ? t.activeCls
+                                        : "border-transparent text-muted-foreground hover:text-foreground"
+                                    }`}
+                                  >
+                                    {t.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
 
-              <div className="space-y-2.5 rounded-md border border-rose-500/20 bg-rose-500/5 p-3.5">
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-rose-300">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(config.general.maintenanceMode)}
-                    onChange={(e) =>
-                      setConfig((p) => ({
-                        ...p,
-                        general: {
-                          ...p.general,
-                          maintenanceMode: e.target.checked,
-                        },
-                      }))
-                    }
-                  />
-                  Enable Maintenance Mode
-                </label>
-                <textarea
-                  rows={5}
-                  className={adminInputCls}
-                  value={config.general.maintenanceMessage}
-                  onChange={(e) =>
-                    setConfig((p) => ({
-                      ...p,
-                      general: {
-                        ...p.general,
-                        maintenanceMessage: e.target.value,
-                      },
-                    }))
-                  }
-                />
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => moveChangelogEntry(idx, -1)}
+                                disabled={idx === 0}
+                                aria-label="Move entry up"
+                                className="p-1.5 rounded-md border border-border/60 text-muted-foreground hover:text-foreground disabled:opacity-30"
+                              >
+                                <ArrowUp size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => moveChangelogEntry(idx, 1)}
+                                disabled={idx === (changelog.entries || []).length - 1}
+                                aria-label="Move entry down"
+                                className="p-1.5 rounded-md border border-border/60 text-muted-foreground hover:text-foreground disabled:opacity-30"
+                              >
+                                <ArrowDown size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => removeChangelogEntry(idx)}
+                                aria-label="Remove entry"
+                                className="p-1.5 rounded-md text-muted-foreground hover:text-rose-400 hover:bg-rose-500/10"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          </div>
+
+                          <input
+                            className={adminInputCls}
+                            placeholder="Entry title (e.g. Faster Mobile Cards)"
+                            value={entry.title || ""}
+                            onChange={(e) =>
+                              updateChangelogEntry(idx, { title: e.target.value })
+                            }
+                          />
+                          <textarea
+                            rows={2}
+                            className={adminInputCls}
+                            placeholder="Short user-facing description..."
+                            value={entry.description || ""}
+                            onChange={(e) =>
+                              updateChangelogEntry(idx, {
+                                description: e.target.value,
+                              })
+                            }
+                          />
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Live Preview Column */}
+                {showChangelogPreview && (
+                  <div className="xl:col-span-5">
+                    <div className="sticky top-20 rounded-2xl border border-border bg-card shadow-[0_18px_48px_-20px_hsl(var(--primary)/0.25)] overflow-hidden">
+                      <div className="px-5 py-4 border-b border-border/70 bg-muted/20 space-y-1">
+                        <div className="flex items-center gap-2">
+                          {changelog.badgeLabel && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary/15 text-primary border border-primary/25">
+                              {changelog.badgeLabel}
+                            </span>
+                          )}
+                          <span className="text-[11px] font-mono text-muted-foreground">
+                            v{changelog.version || "1.0.0"}
+                          </span>
+                        </div>
+                        <h4 className="font-display text-lg font-black tracking-tight text-foreground">
+                          {changelog.title || "What's New"}
+                        </h4>
+                        {changelog.subtitle && (
+                          <p className="text-xs text-muted-foreground">
+                            {changelog.subtitle}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="p-4 space-y-2.5 max-h-80 overflow-y-auto">
+                        {(changelog.entries || []).length > 0 ? (
+                          (changelog.entries || []).map((entry, idx) => {
+                            const isFixed = entry.type === "fixed";
+                            const isImp = entry.type === "improved";
+                            const BadgeIcon = isFixed
+                              ? Wrench
+                              : isImp
+                                ? Zap
+                                : Sparkles;
+                            const badgeCls = isFixed
+                              ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/25"
+                              : isImp
+                                ? "bg-sky-500/15 text-sky-400 border-sky-500/25"
+                                : "bg-primary/15 text-primary border-primary/25";
+                            return (
+                              <div
+                                key={entry.id || idx}
+                                className="flex items-start gap-2.5 p-3 rounded-xl bg-background/60 border border-border/60"
+                              >
+                                <span
+                                  className={`mt-0.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider shrink-0 ${badgeCls}`}
+                                >
+                                  <BadgeIcon size={10} />
+                                  {entry.type || "new"}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold text-foreground">
+                                    {entry.title || "Untitled update"}
+                                  </p>
+                                  {entry.description && (
+                                    <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                                      {entry.description}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <p className="text-xs text-muted-foreground text-center py-6">
+                            Preview entries will appear here.
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="px-4 py-3 border-t border-border/70 bg-muted/15 flex justify-end">
+                        <span className="inline-flex h-8 items-center px-4 rounded-full bg-primary text-primary-foreground text-[11px] font-bold uppercase tracking-wider">
+                          {changelog.ctaLabel || "Got it"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
