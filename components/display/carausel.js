@@ -411,9 +411,9 @@ const SpotlightCarousel = ({
               }`}
               priority
             />
-            {/* Smooth theme-synced gradients */}
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/45 to-background/60" />
-            <div className="absolute inset-0 bg-gradient-to-b from-background/75 via-transparent to-background" />
+            {/* Smooth theme-synced gradients (tight so artwork stays vivid) */}
+            <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-background via-background/35 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-background/30 to-transparent" />
           </div>
 
           {/* Desktop Image (Backdrop Path) */}
@@ -452,10 +452,10 @@ const SpotlightCarousel = ({
               />
             )}
 
-            {/* Desktop Overlay Gradients (theme-synced) */}
-            <div className="absolute inset-x-0 bottom-0 h-3/4 z-10 pointer-events-none bg-gradient-to-t from-background via-background/45 to-transparent" />
-            <div className="absolute inset-y-0 left-0 w-full lg:w-2/3 z-10 pointer-events-none bg-gradient-to-r from-background via-background/35 to-transparent" />
-            <div className="absolute inset-x-0 top-0 h-32 z-10 pointer-events-none bg-gradient-to-b from-background/65 to-transparent" />
+            {/* Desktop Overlay Gradients (subtle & tight so light theme never washes out the image) */}
+            <div className="absolute inset-x-0 bottom-0 h-2/5 z-10 pointer-events-none bg-gradient-to-t from-background via-background/25 to-transparent" />
+            <div className="absolute inset-y-0 left-0 w-1/2 z-10 pointer-events-none bg-gradient-to-r from-background/85 via-background/25 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-20 z-10 pointer-events-none bg-gradient-to-b from-background/25 to-transparent" />
 
             {/* Cinematic Desktop Video Trailer */}
             {effectiveShowTrailers && isMounted && !isMobile && trailerKey && (
@@ -504,7 +504,7 @@ const SpotlightCarousel = ({
                     alt={title}
                     fill
                     priority
-                    className="object-contain object-center filter drop-shadow-[0_4px_12px_hsl(var(--background)/0.85)]"
+                    className="object-contain object-center filter drop-shadow-[0_2px_10px_rgba(0,0,0,0.55)]"
                   />
                 </div>
               ) : (
@@ -650,7 +650,7 @@ const SpotlightCarousel = ({
                         alt={title}
                         fill
                         priority
-                        className="object-contain object-left filter drop-shadow-[0_4px_12px_hsl(var(--background)/0.65)]"
+                        className="object-contain object-left filter drop-shadow-[0_2px_10px_rgba(0,0,0,0.55)]"
                       />
                     </div>
                   ) : (
