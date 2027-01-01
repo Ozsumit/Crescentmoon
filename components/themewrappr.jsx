@@ -1,9 +1,12 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, createContext, useContext } from "react";
 import { motion, MotionConfig } from "framer-motion";
 import useSettingsStore from "@/components/settings-store";
 import { SITE_THEMES } from "@/lib/themes";
 import { RADIUS_PRESETS } from "@/lib/cms-constants";
+
+const CardStyleContext = createContext("overlay");
+export const useCardStyle = () => useContext(CardStyleContext);
 
 export default function ThemeWrapper({ children, defaultSiteConfig = null }) {
   const {
@@ -14,8 +17,14 @@ export default function ThemeWrapper({ children, defaultSiteConfig = null }) {
     borderRadiusPreset,
     fontScale,
     reducedMotion,
+    cachedSiteConfig,
   } = useSettingsStore();
   const [isHovering, setIsHovering] = useState(false);
+  const resolvedCardStyle =
+    (cachedSiteConfig?.homepage?.cardStyle ||
+      defaultSiteConfig?.homepage?.cardStyle) === "editorial"
+      ? "editorial"
+      : "overlay";
   const effectiveRadiusKey =
     borderRadiusPreset || defaultSiteConfig?.visual?.borderRadius;
   const radiusPreset =
@@ -217,9 +226,11 @@ export default function ThemeWrapper({ children, defaultSiteConfig = null }) {
         }
       `}</style>
 
-      <MotionConfig reducedMotion={reducedMotion ? "always" : "user"}>
-        {children}
-      </MotionConfig>
+      <CardStyleContext.Provider value={resolvedCardStyle}>
+        <MotionConfig reducedMotion={reducedMotion ? "always" : "user"}>
+          {children}
+        </MotionConfig>
+      </CardStyleContext.Provider>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Heart, Star, Volume2, VolumeX } from "lucide-react";
 import { LiquidHeart } from "@/components/ui/liquid-heart";
+import { useCardStyle } from "@/components/themewrappr";
 
 const getImageUrl = (path, size = "w500") => {
   if (!path)
@@ -91,8 +92,10 @@ function toggleFavoriteOptimistic(movieCard) {
 // ==========================================
 // 1. PURE SWISS MINIMALIST HOME CARD
 // ==========================================
-const HomeCard = memo(({ MovieCard, showRating = true }) => {
+const HomeCard = memo(({ MovieCard, showRating = true, variant = null }) => {
   const [isFavorite, setIsFavorite] = useState(false);
+  const contextCardStyle = useCardStyle();
+  const cardStyle = variant || contextCardStyle || "overlay";
 
   useEffect(() => {
     const sync = (ids) => {
@@ -127,6 +130,66 @@ const HomeCard = memo(({ MovieCard, showRating = true }) => {
     },
     [MovieCard],
   );
+
+  // Alternative Editorial Caption Card (clean artwork above dedicated text footer)
+  if (cardStyle === "editorial") {
+    return (
+      <div className="group flex flex-col gap-2.5 w-full touch-manipulation [content-visibility:auto] [contain-intrinsic-size:200px_350px]">
+        <div className="relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-card border border-border/50 md:hover:-translate-y-1 active:scale-[0.97] transform-gpu transition-transform duration-150 ease-out">
+          <Link
+            href={linkPath}
+            prefetch={false}
+            className="absolute inset-0 block touch-manipulation"
+          >
+            <Image
+              src={getImageUrl(MovieCard.poster_path)}
+              alt={title || "Poster"}
+              fill
+              loading="lazy"
+              decoding="async"
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+              className="object-cover transition-transform duration-300 ease-out md:group-hover:scale-[1.03] transform-gpu"
+            />
+          </Link>
+
+          {showRating && rating && (
+            <span className="absolute top-2.5 left-2.5 z-10 pointer-events-none inline-flex items-center gap-1 rounded-full bg-background/85 backdrop-blur-sm border border-border/60 px-2 py-0.5 text-[11px] font-mono font-bold text-foreground shadow-sm">
+              <Star size={10} className="fill-primary text-primary" />
+              {rating}
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={handleFavoriteToggle}
+            aria-label={isFavorite ? `Remove ${title} from favorites` : `Add ${title} to favorites`}
+            aria-pressed={isFavorite}
+            className={`absolute top-2 right-2 z-10 flex items-center justify-center w-10 h-10 md:w-9 md:h-9 rounded-full transform-gpu transition-[transform,opacity] duration-150 active:scale-90 touch-manipulation ${
+              isFavorite
+                ? "bg-destructive text-destructive-foreground opacity-100 shadow-md"
+                : "bg-background/80 text-foreground border border-border/50 opacity-100 md:opacity-0 md:group-hover:opacity-100"
+            }`}
+          >
+            <LiquidHeart active={isFavorite} size={14} />
+          </button>
+        </div>
+
+        <Link
+          href={linkPath}
+          prefetch={false}
+          className="px-0.5 space-y-0.5 min-w-0 touch-manipulation"
+        >
+          <h3 className="font-display font-semibold text-sm sm:text-[15px] text-foreground tracking-tight line-clamp-1 md:group-hover:text-primary transition-colors">
+            {title}
+          </h3>
+          <p className="font-mono text-[11px] text-muted-foreground tracking-wide">
+            {year ? `${year} • ` : ""}
+            {isTV ? "SERIES" : "FILM"}
+          </p>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="group relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-card border border-border/50 md:hover:-translate-y-1.5 active:scale-[0.97] transform-gpu transition-transform duration-150 ease-out touch-manipulation [content-visibility:auto] [contain-intrinsic-size:200px_300px]">

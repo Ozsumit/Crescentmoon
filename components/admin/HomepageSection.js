@@ -365,6 +365,67 @@ export default function HomepageSection({
                 Allow visitors to switch Pagination / Infinite Scroll
               </label>
             </div>
+
+            <div className="pt-2 border-t border-border/60 space-y-2">
+              <p className="text-[11px] font-medium text-muted-foreground">
+                Media Card Design
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                {[
+                  {
+                    id: "overlay",
+                    label: "Classic Overlay",
+                    desc: "Full-bleed poster with overlaid title & meta (Default)",
+                  },
+                  {
+                    id: "editorial",
+                    label: "Editorial Caption",
+                    desc: "Unobstructed poster with clean caption row below",
+                  },
+                ].map((opt) => {
+                  const selected = (homepage.cardStyle || "overlay") === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          homepage: { ...prev.homepage, cardStyle: opt.id },
+                        }))
+                      }
+                      className={`rounded-lg border p-3 text-left transition-colors ${
+                        selected
+                          ? "border-primary/60 bg-primary/10 text-foreground"
+                          : "border-border bg-background/60 text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        {opt.id === "overlay" ? (
+                          <div className="w-7 h-10 rounded bg-muted border border-border/80 relative overflow-hidden shrink-0">
+                            <div className="absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-foreground/40 to-transparent" />
+                            <div className="absolute bottom-1 left-1 right-2 h-1 rounded-full bg-foreground/75" />
+                          </div>
+                        ) : (
+                          <div className="w-7 shrink-0 flex flex-col gap-1">
+                            <div className="w-7 h-8 rounded bg-muted border border-border/80" />
+                            <div className="h-1 w-6 rounded-full bg-foreground/75" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold truncate">
+                            {opt.label}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                            {opt.desc}
+                          </p>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </SectionCard>
 
