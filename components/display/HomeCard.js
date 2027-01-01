@@ -191,6 +191,115 @@ const HomeCard = memo(({ MovieCard, showRating = true, variant = null }) => {
     );
   }
 
+  // Alternative Minimal Framed Card (quiet hairline frame, single-line title)
+  if (cardStyle === "minimal") {
+    return (
+      <div className="group flex flex-col gap-2 w-full touch-manipulation [content-visibility:auto] [contain-intrinsic-size:200px_336px]">
+        <div className="relative w-full aspect-[2/3] rounded-xl overflow-hidden bg-card border border-border/60 active:scale-[0.97] transform-gpu transition-transform duration-150 ease-out">
+          <Link
+            href={linkPath}
+            prefetch={false}
+            className="absolute inset-0 block touch-manipulation"
+          >
+            <Image
+              src={getImageUrl(MovieCard.poster_path)}
+              alt={title || "Poster"}
+              fill
+              loading="lazy"
+              decoding="async"
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+              className="object-cover transform-gpu transition-transform duration-300 ease-out md:group-hover:scale-[1.03]"
+            />
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleFavoriteToggle}
+            aria-label={isFavorite ? `Remove ${title} from favorites` : `Add ${title} to favorites`}
+            aria-pressed={isFavorite}
+            className={`absolute top-2 right-2 z-10 flex items-center justify-center w-9 h-9 rounded-full transform-gpu transition-[transform,opacity] duration-150 active:scale-90 touch-manipulation ${
+              isFavorite
+                ? "bg-destructive text-destructive-foreground opacity-100"
+                : "bg-background/80 text-foreground opacity-100 md:opacity-0 md:group-hover:opacity-100"
+            }`}
+          >
+            <LiquidHeart active={isFavorite} size={13} />
+          </button>
+        </div>
+
+        <Link
+          href={linkPath}
+          prefetch={false}
+          className="flex items-baseline justify-between gap-2 px-0.5 min-w-0 touch-manipulation"
+        >
+          <h3 className="text-sm font-medium text-foreground truncate md:group-hover:text-primary transition-colors">
+            {title}
+          </h3>
+          {year && (
+            <span className="font-mono text-[10px] text-muted-foreground shrink-0">
+              {year}
+            </span>
+          )}
+        </Link>
+      </div>
+    );
+  }
+
+  // Alternative Glass Panel Card (frosted floating bar anchored on artwork)
+  if (cardStyle === "glass") {
+    return (
+      <div className="group relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-card border border-border/50 md:hover:-translate-y-1 active:scale-[0.97] transform-gpu transition-transform duration-150 ease-out touch-manipulation [content-visibility:auto] [contain-intrinsic-size:200px_300px]">
+        <Link
+          href={linkPath}
+          prefetch={false}
+          className="absolute inset-0 block touch-manipulation"
+        >
+          <Image
+            src={getImageUrl(MovieCard.poster_path)}
+            alt={title || "Poster"}
+            fill
+            loading="lazy"
+            decoding="async"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+            className="object-cover transform-gpu transition-transform duration-300 ease-out md:group-hover:scale-[1.04]"
+          />
+        </Link>
+
+        <button
+          type="button"
+          onClick={handleFavoriteToggle}
+          aria-label={isFavorite ? `Remove ${title} from favorites` : `Add ${title} to favorites`}
+          aria-pressed={isFavorite}
+          className={`absolute top-2 right-2 z-10 flex items-center justify-center w-10 h-10 md:w-9 md:h-9 rounded-full backdrop-blur-md border border-white/15 transform-gpu transition-[transform,opacity] duration-150 active:scale-90 touch-manipulation ${
+            isFavorite
+              ? "bg-destructive text-destructive-foreground opacity-100"
+              : "bg-black/45 text-white opacity-100 md:opacity-0 md:group-hover:opacity-100"
+          }`}
+        >
+          <LiquidHeart active={isFavorite} size={14} />
+        </button>
+
+        <div className="absolute inset-x-2 bottom-2 z-10 pointer-events-none rounded-xl bg-background/80 backdrop-blur-md border border-border/60 p-2.5 shadow-sm">
+          <h3 className="font-display font-bold text-xs sm:text-sm text-foreground leading-snug line-clamp-1">
+            {title}
+          </h3>
+          <div className="mt-0.5 flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground">
+            <span>
+              {year ? `${year} • ` : ""}
+              {isTV ? "TV" : "FILM"}
+            </span>
+            {showRating && rating && (
+              <span className="inline-flex items-center gap-0.5 text-foreground font-bold">
+                <Star size={9} className="fill-primary text-primary" />
+                {rating}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="group relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-card border border-border/50 md:hover:-translate-y-1.5 active:scale-[0.97] transform-gpu transition-transform duration-150 ease-out touch-manipulation [content-visibility:auto] [contain-intrinsic-size:200px_300px]">
       {/* Poster Image & Primary Link */}

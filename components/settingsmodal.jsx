@@ -4,6 +4,11 @@ import React, { useEffect, useState } from "react";
 import useSettingsStore from "@/components/settings-store";
 import { SITE_THEMES } from "@/lib/themes";
 import {
+  CARD_STYLE_OPTIONS,
+  GRID_DENSITY_OPTIONS,
+  DESIGN_PRESET_SETS,
+} from "@/lib/design-presets";
+import {
   Palette,
   Server,
   MousePointer2,
@@ -600,6 +605,105 @@ const SettingsModal = ({ isOpen, onClose, origin = null }) => {
                               type="button"
                               onClick={() => {
                                 settings.setFontScale(opt.id);
+                                triggerToast();
+                              }}
+                              className={`rounded-lg py-2 text-xs font-medium border transition-colors ${
+                                active
+                                  ? "border-primary bg-primary/15 text-primary"
+                                  : "border-border bg-muted/50 text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="space-y-2 pt-2 border-t border-border/50">
+                      <span className="text-xs font-bold text-foreground block">
+                        Look &amp; Feel Sets
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {DESIGN_PRESET_SETS.map((preset) => (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              settings.applyDesignPreset(preset);
+                              triggerToast();
+                            }}
+                            className="rounded-lg border border-border bg-muted/40 hover:bg-accent hover:border-primary/40 p-2.5 text-left transition-colors"
+                          >
+                            <p className="text-xs font-semibold text-foreground">
+                              {preset.label}
+                            </p>
+                            <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">
+                              {preset.desc}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 pt-2 border-t border-border/50">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-foreground">
+                          Card Style
+                        </span>
+                        {settings.cardStyle && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              settings.setCardStyle(null);
+                              triggerToast();
+                            }}
+                            className="text-[11px] text-primary hover:underline"
+                          >
+                            Auto
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {CARD_STYLE_OPTIONS.map((opt) => {
+                          const active = settings.cardStyle === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                settings.setCardStyle(opt.id);
+                                triggerToast();
+                              }}
+                              className={`rounded-lg p-2 text-left border transition-colors ${
+                                active
+                                  ? "border-primary bg-primary/15 text-primary"
+                                  : "border-border bg-muted/50 text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              <p className="text-xs font-semibold">{opt.label}</p>
+                              <p className="text-[10px] opacity-80 mt-0.5 leading-snug">
+                                {opt.desc}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 pt-2 border-t border-border/50">
+                      <span className="text-xs font-bold text-foreground block">
+                        Grid Density
+                      </span>
+                      <div className="grid grid-cols-3 gap-2">
+                        {GRID_DENSITY_OPTIONS.map((opt) => {
+                          const active =
+                            (settings.gridDensity || "comfortable") === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                settings.setGridDensity(opt.id);
                                 triggerToast();
                               }}
                               className={`rounded-lg py-2 text-xs font-medium border transition-colors ${

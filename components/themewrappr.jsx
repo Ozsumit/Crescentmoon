@@ -15,16 +15,35 @@ export default function ThemeWrapper({ children, defaultSiteConfig = null }) {
     siteTheme,
     customTheme,
     borderRadiusPreset,
+    cardStyle: userCardStyle,
+    gridDensity: userGridDensity,
+    homepageLayout,
     fontScale,
     reducedMotion,
     cachedSiteConfig,
   } = useSettingsStore();
   const [isHovering, setIsHovering] = useState(false);
+
+  const activeLayout =
+    homepageLayout ||
+    cachedSiteConfig?.homepage?.defaultLayout ||
+    defaultSiteConfig?.homepage?.defaultLayout ||
+    "default";
+  const adminCardStyle =
+    cachedSiteConfig?.homepage?.cardStyle ||
+    defaultSiteConfig?.homepage?.cardStyle ||
+    "overlay";
+  // When user chooses editorial layout and hasn't explicitly picked a card style, default to editorial card
   const resolvedCardStyle =
-    (cachedSiteConfig?.homepage?.cardStyle ||
-      defaultSiteConfig?.homepage?.cardStyle) === "editorial"
+    userCardStyle ||
+    (activeLayout === "editorial" && adminCardStyle === "overlay"
       ? "editorial"
-      : "overlay";
+      : adminCardStyle);
+  const resolvedGridDensity =
+    userGridDensity ||
+    cachedSiteConfig?.homepage?.gridDensity ||
+    defaultSiteConfig?.homepage?.gridDensity ||
+    "comfortable";
   const effectiveRadiusKey =
     borderRadiusPreset || defaultSiteConfig?.visual?.borderRadius;
   const radiusPreset =
@@ -103,6 +122,8 @@ export default function ThemeWrapper({ children, defaultSiteConfig = null }) {
 
   return (
     <div
+      data-card-style={resolvedCardStyle}
+      data-grid-density={resolvedGridDensity}
       className={`relative flow-root min-h-screen transition-colors duration-700 ${currentTheme.type === "dark" ? "dark" : ""}`}
       style={{
         "--accent-color": accentColor,

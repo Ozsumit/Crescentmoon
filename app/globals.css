@@ -248,6 +248,14 @@ button,
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Grid Density presets (controlled from Admin or User Settings) */
+[data-grid-density="compact"] .grid {
+  gap: 0.625rem;
+}
+[data-grid-density="spacious"] .grid {
+  gap: 1.5rem;
+}
+
 .accordion-grid {
   display: grid;
   grid-template-rows: 0fr;

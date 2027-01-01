@@ -42,6 +42,8 @@ const useSettingsStore = create(
       homepageLayout: null, // null = follow admin default ("default" | "editorial")
       homepageBrowseMode: null, // null = follow admin default ("pagination" | "infinite")
       borderRadiusPreset: null, // null = follow admin default ("sharp" | "compact" | "default" | "soft")
+      cardStyle: null, // null = auto (editorial layout -> editorial card, else admin default)
+      gridDensity: null, // null = follow admin default ("compact" | "comfortable" | "spacious")
       fontScale: "default", // "small" | "default" | "large"
       reducedMotion: false,
       customTheme: {
@@ -175,6 +177,19 @@ const useSettingsStore = create(
       setHomepageLayout: (layout) => set({ homepageLayout: layout }),
       setHomepageBrowseMode: (mode) => set({ homepageBrowseMode: mode }),
       setBorderRadiusPreset: (preset) => set({ borderRadiusPreset: preset }),
+      setCardStyle: (style) => set({ cardStyle: style }),
+      setGridDensity: (density) => set({ gridDensity: density }),
+      applyDesignPreset: (preset) => {
+        if (!preset || typeof preset !== "object") return;
+        set({
+          ...(preset.layout !== undefined ? { homepageLayout: preset.layout } : {}),
+          ...(preset.cardStyle !== undefined ? { cardStyle: preset.cardStyle } : {}),
+          ...(preset.gridDensity !== undefined ? { gridDensity: preset.gridDensity } : {}),
+          ...(preset.borderRadiusPreset !== undefined
+            ? { borderRadiusPreset: preset.borderRadiusPreset }
+            : {}),
+        });
+      },
       setFontScale: (scale) => set({ fontScale: scale }),
       setReducedMotion: (enabled) => set({ reducedMotion: Boolean(enabled) }),
       setCustomTheme: (theme) =>
@@ -207,6 +222,8 @@ const useSettingsStore = create(
           homepageLayout: null,
           homepageBrowseMode: null,
           borderRadiusPreset: null,
+          cardStyle: null,
+          gridDensity: null,
           fontScale: "default",
           reducedMotion: false,
           customTheme: {

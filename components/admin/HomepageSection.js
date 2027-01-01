@@ -28,6 +28,11 @@ import {
 } from "./ui";
 import { searchTmdbAdmin } from "@/app/abmin/action";
 import { DEFAULT_SITE_CONFIG } from "@/lib/config-schema";
+import {
+  CARD_STYLE_OPTIONS,
+  GRID_DENSITY_OPTIONS,
+  DESIGN_PRESET_SETS,
+} from "@/lib/design-presets";
 
 export default function HomepageSection({
   config,
@@ -366,64 +371,108 @@ export default function HomepageSection({
               </label>
             </div>
 
-            <div className="pt-2 border-t border-border/60 space-y-2">
-              <p className="text-[11px] font-medium text-muted-foreground">
-                Media Card Design
-              </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                {[
-                  {
-                    id: "overlay",
-                    label: "Classic Overlay",
-                    desc: "Full-bleed poster with overlaid title & meta (Default)",
-                  },
-                  {
-                    id: "editorial",
-                    label: "Editorial Caption",
-                    desc: "Unobstructed poster with clean caption row below",
-                  },
-                ].map((opt) => {
-                  const selected = (homepage.cardStyle || "overlay") === opt.id;
-                  return (
+            <div className="pt-2 border-t border-border/60 space-y-3">
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  Quick Design Sets (applies layout + card + density + corners)
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {DESIGN_PRESET_SETS.map((preset) => (
                     <button
-                      key={opt.id}
+                      key={preset.id}
                       type="button"
                       onClick={() =>
                         setConfig((prev) => ({
                           ...prev,
-                          homepage: { ...prev.homepage, cardStyle: opt.id },
+                          visual: {
+                            ...(prev.visual || {}),
+                            borderRadius: preset.borderRadiusPreset,
+                          },
+                          homepage: {
+                            ...prev.homepage,
+                            defaultLayout: preset.layout,
+                            cardStyle: preset.cardStyle,
+                            gridDensity: preset.gridDensity,
+                          },
                         }))
                       }
-                      className={`rounded-lg border p-3 text-left transition-colors ${
-                        selected
-                          ? "border-primary/60 bg-primary/10 text-foreground"
-                          : "border-border bg-background/60 text-muted-foreground hover:text-foreground"
-                      }`}
+                      className="rounded-lg border border-border/70 bg-background/60 hover:bg-accent/50 hover:border-primary/40 p-2.5 text-left transition-colors"
                     >
-                      <div className="flex items-start gap-2.5">
-                        {opt.id === "overlay" ? (
-                          <div className="w-7 h-10 rounded bg-muted border border-border/80 relative overflow-hidden shrink-0">
-                            <div className="absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-foreground/40 to-transparent" />
-                            <div className="absolute bottom-1 left-1 right-2 h-1 rounded-full bg-foreground/75" />
-                          </div>
-                        ) : (
-                          <div className="w-7 shrink-0 flex flex-col gap-1">
-                            <div className="w-7 h-8 rounded bg-muted border border-border/80" />
-                            <div className="h-1 w-6 rounded-full bg-foreground/75" />
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold truncate">
-                            {opt.label}
-                          </p>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                            {opt.desc}
-                          </p>
-                        </div>
-                      </div>
+                      <p className="text-xs font-semibold text-foreground">
+                        {preset.label}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">
+                        {preset.desc}
+                      </p>
                     </button>
-                  );
-                })}
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  Media Card Design
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {CARD_STYLE_OPTIONS.map((opt) => {
+                    const selected = (homepage.cardStyle || "overlay") === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          setConfig((prev) => ({
+                            ...prev,
+                            homepage: { ...prev.homepage, cardStyle: opt.id },
+                          }))
+                        }
+                        className={`rounded-lg border p-2.5 text-left transition-colors ${
+                          selected
+                            ? "border-primary/60 bg-primary/10 text-foreground"
+                            : "border-border bg-background/60 text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <p className="text-xs font-semibold truncate">
+                          {opt.label}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">
+                          {opt.desc}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  Grid Density
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {GRID_DENSITY_OPTIONS.map((opt) => {
+                    const selected =
+                      (homepage.gridDensity || "comfortable") === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          setConfig((prev) => ({
+                            ...prev,
+                            homepage: { ...prev.homepage, gridDensity: opt.id },
+                          }))
+                        }
+                        className={`rounded-lg border py-1.5 text-xs font-medium transition-colors ${
+                          selected
+                            ? "border-primary/60 bg-primary/10 text-primary"
+                            : "border-border bg-background/60 text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
