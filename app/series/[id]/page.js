@@ -27,9 +27,12 @@ export async function generateMetadata({ params }) {
       data.overview?.slice(0, 155) ||
       `Watch ${data.name} online in HD quality on Cmoon.`;
 
-    const poster = data.poster_path
-      ? `https://image.tmdb.org/t/p/w780${data.poster_path}`
-      : `${BASE_URL}/og-banner.jpg`;
+    // Prefer 16:9 backdrop for social share cards (WhatsApp, X, Facebook, Discord)
+    const ogImage = data.backdrop_path
+      ? `https://image.tmdb.org/t/p/w1280${data.backdrop_path}`
+      : data.poster_path
+        ? `https://image.tmdb.org/t/p/w780${data.poster_path}`
+        : `${BASE_URL}/og-banner.jpg`;
 
     const keywords = [
       data.name,
@@ -56,7 +59,7 @@ export async function generateMetadata({ params }) {
         siteName: "Cmoon",
         images: [
           {
-            url: poster,
+            url: ogImage,
             width: 1280,
             height: 720,
             alt: data.name,
@@ -70,7 +73,7 @@ export async function generateMetadata({ params }) {
         card: "summary_large_image",
         title,
         description,
-        images: [poster],
+        images: [ogImage],
       },
 
       robots: {

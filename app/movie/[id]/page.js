@@ -18,15 +18,21 @@ export async function generateMetadata({ params }) {
   try {
     const { data, genreArr } = await getMovieDetails(id);
 
-    const title = `${data.title} (${data.release_date?.slice(0, 4)}) - | Cmoon`;
+    const year = data.release_date?.slice(0, 4);
+    const title = year
+      ? `${data.title} (${year}) — Watch Online | Cmoon`
+      : `${data.title} — Watch Online | Cmoon`;
 
     const description =
       data.overview?.slice(0, 155) ||
       `Watch ${data.title} online in HD quality on Cmoon.`;
 
-    const poster = data.poster_path
-      ? `https://image.tmdb.org/t/p/w780${data.poster_path}`
-      : `${BASE_URL}/og-image.jpg`;
+    // Prefer 16:9 backdrop for social share cards (WhatsApp, X, Facebook, Discord)
+    const ogImage = data.backdrop_path
+      ? `https://image.tmdb.org/t/p/w1280${data.backdrop_path}`
+      : data.poster_path
+        ? `https://image.tmdb.org/t/p/w780${data.poster_path}`
+        : `${BASE_URL}/og-banner.jpg`;
 
     const keywords = [
       data.title,
@@ -51,7 +57,7 @@ export async function generateMetadata({ params }) {
         siteName: "Cmoon",
         images: [
           {
-            url: poster,
+            url: ogImage,
             width: 1280,
             height: 720,
             alt: data.title,
@@ -64,7 +70,7 @@ export async function generateMetadata({ params }) {
         card: "summary_large_image",
         title,
         description,
-        images: [poster],
+        images: [ogImage],
       },
       robots: {
         index: true,

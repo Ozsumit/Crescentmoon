@@ -28,8 +28,10 @@ export async function generateMetadata({ params }) {
       `Watch ${episodeData.name} from ${seriesData.name} online in HD quality on Cmoon.`;
 
     const image = episodeData.still_path
-      ? `https://image.tmdb.org/t/p/w780${episodeData.still_path}`
-      : `${BASE_URL}/og-banner.jpg`;
+      ? `https://image.tmdb.org/t/p/w1280${episodeData.still_path}`
+      : seriesData.backdrop_path
+        ? `https://image.tmdb.org/t/p/w1280${seriesData.backdrop_path}`
+        : `${BASE_URL}/og-banner.jpg`;
 
     return {
       title,
