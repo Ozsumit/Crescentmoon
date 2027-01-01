@@ -227,11 +227,22 @@ html {
 }
 
 .press-feedback {
-  transition: transform 130ms cubic-bezier(0.16, 1, 0.3, 1);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateZ(0);
 }
 
 .press-feedback:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: translateZ(0) scale(0.96);
+}
+
+/* Instant tap response across all interactive controls on mobile */
+a,
+button,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .accordion-grid {

@@ -62,7 +62,7 @@ const HorizontalHomeCard = memo(({ MovieCard, className }) => {
 
   return (
     <div
-      className="w-full transform-gpu relative group animate-in fade-in duration-500 ease-out"
+      className="w-full transform-gpu relative group [content-visibility:auto] [contain-intrinsic-size:320px_160px]"
     >
       {/* FAVORITE BUTTON */}
       <button
@@ -70,10 +70,10 @@ const HorizontalHomeCard = memo(({ MovieCard, className }) => {
         onClick={handleFavoriteToggle}
         aria-label={isFavorite ? `Remove ${title} from favorites` : `Add ${title} to favorites`}
         aria-pressed={isFavorite}
-        className={`absolute top-2 right-2 sm:top-3 sm:right-3 z-20 w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-full shadow-md border transition-transform duration-300 ease-out hover:scale-110 active:scale-90 ${
+        className={`absolute top-2 right-2 sm:top-3 sm:right-3 z-20 w-11 h-11 sm:w-9 sm:h-9 flex items-center justify-center rounded-full shadow-md border transform-gpu transition-transform duration-150 ease-out md:hover:scale-110 active:scale-90 touch-manipulation ${
           isFavorite
             ? "bg-destructive border-destructive text-destructive-foreground"
-            : "bg-background/80 border-border text-foreground hover:bg-background"
+            : "bg-background/85 border-border text-foreground md:hover:bg-background"
         }`}
       >
         <LiquidHeart
@@ -86,7 +86,8 @@ const HorizontalHomeCard = memo(({ MovieCard, className }) => {
       {/* MAIN CARD LINK */}
       <Link
         href={linkPath}
-        className={`flex w-full h-40 bg-card rounded-[2rem] overflow-hidden border border-border shadow-md hover:shadow-2xl hover:border-foreground/20 hover:bg-card/80 transition-all duration-300 ${className || ""}`}
+        prefetch={false}
+        className={`flex w-full h-40 bg-card rounded-[2rem] overflow-hidden border border-border shadow-md md:hover:shadow-xl md:hover:border-foreground/20 active:scale-[0.98] transform-gpu transition-transform duration-150 ease-out touch-manipulation ${className || ""}`}
       >
         {/* --- LEFT: IMAGE --- */}
         <div className="p-2 h-full w-[104px] min-[400px]:w-[120px] flex-shrink-0">
@@ -96,13 +97,13 @@ const HorizontalHomeCard = memo(({ MovieCard, className }) => {
               alt={title}
               fill
               loading="lazy"
-              sizes="120px" // Optimized for exact container bounds
-              className={`object-cover transition-all duration-700 ${
-                imageLoaded ? "opacity-100 blur-0" : "opacity-0 blur-md"
-              } group-hover:scale-110`}
-              onLoad={() => setImageLoaded(true)} // Replaced deprecated onLoad
+              decoding="async"
+              sizes="120px"
+              className={`object-cover transform-gpu transition-[opacity,transform] duration-200 ease-out ${
+                imageLoaded ? "opacity-100" : "opacity-0"
+              } md:group-hover:scale-105`}
+              onLoad={() => setImageLoaded(true)}
             />
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
           </div>
         </div>
 

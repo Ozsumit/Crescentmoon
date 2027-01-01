@@ -129,9 +129,13 @@ const HomeCard = memo(({ MovieCard, showRating = true }) => {
   );
 
   return (
-    <div className="group relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-card border border-border/50 hover:-translate-y-1.5 transform-gpu transition-transform duration-300 ease-out [content-visibility:auto] [contain-intrinsic-size:200px_300px]">
+    <div className="group relative w-full aspect-[2/3] rounded-2xl overflow-hidden bg-card border border-border/50 md:hover:-translate-y-1.5 active:scale-[0.97] transform-gpu transition-transform duration-150 ease-out touch-manipulation [content-visibility:auto] [contain-intrinsic-size:200px_300px]">
       {/* Poster Image & Primary Link */}
-      <Link href={linkPath} className="absolute inset-0 block">
+      <Link
+        href={linkPath}
+        prefetch={false}
+        className="absolute inset-0 block touch-manipulation"
+      >
         <Image
           src={getImageUrl(MovieCard.poster_path)}
           alt={title || "Poster"}
@@ -139,11 +143,11 @@ const HomeCard = memo(({ MovieCard, showRating = true }) => {
           loading="lazy"
           decoding="async"
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-          className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+          className="object-cover transition-transform duration-300 ease-out md:group-hover:scale-[1.04] transform-gpu"
         />
 
         {/* Minimal Dark Gradient for Text Legibility */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-background/10 to-transparent opacity-40 group-hover:opacity-95 transition-opacity" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-background/10 to-transparent opacity-60 md:opacity-40 md:group-hover:opacity-95 transition-opacity duration-200" />
       </Link>
 
       {/* Top Right: Unobtrusive Favorite Heart */}
@@ -152,7 +156,7 @@ const HomeCard = memo(({ MovieCard, showRating = true }) => {
         onClick={handleFavoriteToggle}
         aria-label={isFavorite ? `Remove ${title} from favorites` : `Add ${title} to favorites`}
         aria-pressed={isFavorite}
-        className={`absolute top-2 right-2 md:top-3 md:right-3 z-10 flex items-center justify-center w-11 h-11 md:w-auto md:h-auto p-2 rounded-full transition-all duration-200 active:scale-90 ${
+        className={`absolute top-2 right-2 md:top-3 md:right-3 z-10 flex items-center justify-center w-11 h-11 md:w-auto md:h-auto p-2 rounded-full transform-gpu transition-[transform,opacity] duration-150 active:scale-90 touch-manipulation ${
           isFavorite
             ? "bg-destructive text-destructive-foreground opacity-100 shadow-md"
             : "bg-black/50 text-white opacity-100 md:opacity-0 md:group-hover:opacity-100"
@@ -162,9 +166,9 @@ const HomeCard = memo(({ MovieCard, showRating = true }) => {
       </button>
 
       {/* Bottom: Unadorned Swiss Typography (Directly on Image) */}
-      <div className="absolute  text-white bottom-0 inset-x-0 p-4 z-10 pointer-events-none flex flex-col gap-1">
+      <div className="absolute text-white bottom-0 inset-x-0 p-3.5 sm:p-4 z-10 pointer-events-none flex flex-col gap-1">
         {/* Bold Swiss Uppercase Title */}
-        <h3 className="font-sans font-bold text-base sm:text-lg text-white tracking-tight line-clamp-2 transition-colors">
+        <h3 className="font-sans font-bold text-base sm:text-lg text-white tracking-tight line-clamp-2">
           {title}
         </h3>
 
