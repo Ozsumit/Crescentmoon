@@ -606,8 +606,8 @@ const MovieInfo = ({
         <img
           src={bgImage}
           decoding="async"
-          className="w-full h-full object-cover blur-[80px] opacity-20 scale-110"
-          alt="Background shadow"
+          className="w-full h-full object-cover blur-[48px] opacity-20 scale-105"
+          alt=""
         />
       </div>
 

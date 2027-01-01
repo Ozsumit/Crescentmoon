@@ -120,7 +120,7 @@ const SeasonInfo = (props) => {
     : "https://via.placeholder.com/500x750?text=No+Image";
 
   const backdropPath = SeasonInfos.poster_path
-    ? `https://image.tmdb.org/t/p/original${SeasonInfos.poster_path}`
+    ? `https://image.tmdb.org/t/p/w780${SeasonInfos.poster_path}`
     : posterPath;
 
   const showNotification = (message) => {

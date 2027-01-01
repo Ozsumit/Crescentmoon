@@ -378,8 +378,8 @@ const EpisodeInfo = ({
   };
 
   const bgImage = seriesData.backdrop_path
-    ? `https://image.tmdb.org/t/p/original${seriesData.backdrop_path}`
-    : `https://image.tmdb.org/t/p/original${seriesData.poster_path}`;
+    ? `https://image.tmdb.org/t/p/w780${seriesData.backdrop_path}`
+    : `https://image.tmdb.org/t/p/w780${seriesData.poster_path}`;
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans pt-20 lg:pt-[90px] lg:mt-[2rem] pb-16 selection:bg-primary/30 relative">
@@ -389,7 +389,7 @@ const EpisodeInfo = ({
         <img
           src={bgImage}
           decoding="async"
-          className="w-full h-full object-cover blur-[64px] opacity-20 scale-105"
+          className="w-full h-full object-cover blur-[48px] opacity-20 scale-105"
           alt=""
         />
       </div>

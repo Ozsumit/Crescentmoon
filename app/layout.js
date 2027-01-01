@@ -1,5 +1,20 @@
 import "./globals.css";
+import { Inter, Space_Grotesk } from "next/font/google";
 import Script from "next/script"; // <--- Make sure this line is here!
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800", "900"],
+  display: "swap",
+  variable: "--font-inter",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  display: "swap",
+  variable: "--font-space-grotesk",
+});
 import nextDynamic from "next/dynamic";
 import ThemeWrapper from "@/components/themewrappr";
 import PublicChrome from "@/components/PublicChrome";
@@ -136,7 +151,7 @@ export default async function RootLayout({ children }) {
   const enableFeedback = siteConfig?.general?.featureFlags?.enableFeedback !== false;
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`} suppressHydrationWarning>
       <head>
         {/* Theme Color */}
 
